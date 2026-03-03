@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="color-scheme" content="light">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <meta name="description" content="Complete Business Management, Billing, and Accounting for Enterprise.">
+    <meta name="theme-color" content="#0061a4">
+    
+    <title>SOLLO ERP</title>
+    
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+</head>
+<body>
+
+    <div id="splash-screen" class="splash-screen">
+        <div class="logo-circle-large" style="margin-bottom: 24px;">
+            <svg xmlns="http://www.w3.org/2000/svg" height="48" viewBox="0 -960 960 960" width="48" fill="white">
+                <path d="M160-120v-720h320v160h320v560H160Zm80-80h160v-80H240v80Zm0-160h160v-80H240v80Zm0-160h160v-80H240v80Zm240 320h240v-400H480v400Zm80-240h80v-80h-80v80Zm0 160h80v-80h-80v80Z"/>
+            </svg>
+        </div>
+        <h1 style="color: white; margin: 0; font-size: 24px;">SOLLO ERP</h1>
+        <p style="color: rgba(255,255,255,0.8); margin-top: 8px;">Loading Database...</p>
+        <div class="loader-spinner" style="margin-top: 32px;"></div>
+    </div>
+    <div id="side-drawer-overlay" class="drawer-overlay hidden" onclick="UI.toggleDrawer()"></div>
+    <div id="side-drawer" class="side-drawer">
+        <div class="drawer-header">
+            <div class="logo-circle"><span class="material-symbols-outlined" style="color: white; font-size: 32px;">domain</span></div>
+            <div style="margin-left: 16px;">
+                <div style="color: white; font-weight: bold; font-size: 18px;">SOLLO ERP</div>
+                <div style="color: rgba(255,255,255,0.8); font-size: 14px;">Enterprise Edition</div>
+            </div>
+        </div>
+        <div style="padding: 16px 0;">
+            <div class="drawer-item" onclick="UI.toggleDrawer(); UI.openActivity('activity-business-profile')"><span class="material-symbols-outlined">storefront</span>Business Profile</div>
+            <div class="drawer-item" onclick="UI.toggleDrawer(); UI.switchTab('tab-dashboard', 'Dashboard', document.getElementById('nav-dash'))"><span class="material-symbols-outlined">dashboard</span>Dashboard</div>
+            <div class="drawer-item" onclick="UI.toggleDrawer(); UI.openMasterView('products', 'Inventory Master')"><span class="material-symbols-outlined">inventory_2</span>Products / Inventory</div>
+            <div class="drawer-item" onclick="UI.toggleDrawer(); UI.openMasterView('customers', 'Customer Master')"><span class="material-symbols-outlined">groups</span>Customers / Receivables</div>
+            <div class="drawer-item" onclick="UI.toggleDrawer(); UI.openMasterView('suppliers', 'Supplier Master')"><span class="material-symbols-outlined">local_shipping</span>Suppliers / Payables</div>
+            
+            <div class="drawer-item" onclick="UI.toggleDrawer(); UI.switchTab('tab-expenses', 'Expense Ledger', null)"><span class="material-symbols-outlined">receipt</span>Expense Ledger</div>
+            
+            <div style="height: 1px; background: var(--md-surface-variant); margin: 16px 0;"></div>
+            
+            <div class="drawer-item" onclick="UI.toggleDrawer(); app.refreshAll()"><span class="material-symbols-outlined" style="color: var(--md-primary);">refresh</span>Refresh / Sync Data</div>
+            
+            <div class="drawer-item" onclick="UI.toggleDrawer(); alert('Database Sync & Cloud Backup coming soon!')"><span class="material-symbols-outlined">cloud_sync</span>Cloud Sync</div>
+            <div class="drawer-item" onclick="UI.toggleDrawer(); Utils.exportData()"><span class="material-symbols-outlined">download</span>Export Backup</div>
+            <div class="drawer-item" onclick="UI.toggleDrawer(); document.getElementById('import-file').click()"><span class="material-symbols-outlined">upload</span>Import Backup</div>
+            <input type="file" id="import-file" style="display:none;" accept=".json" onchange="Utils.importData(event)">
+        </div>
+    </div>
+
+    <div id="app-shell">
+        <main class="main-content">
+            
+            <div id="tab-dashboard" class="screen-section active-screen">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <strong style="font-size: 18px;">Business Overview</strong>
+                    <select id="dashboard-date-filter" style="width: auto; padding: 4px 8px; font-size: 14px; border:none; background:var(--md-surface-variant); border-radius:16px;" onchange="UI.renderDashboard()">
+                        <option value="today">Today</option>
+                        <option value="month" selected>This Month</option>
+                        <option value="year">This Year</option>
+                        <option value="all">All Time</option>
+                    </select>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px;">
+                    <div class="m3-card">
+                        <small style="color: var(--md-text-muted);">Total Sales</small>
+                        <div class="large-text color-primary" id="dash-total-sales" style="font-size: 20px; margin-top: 4px;">&#8377;0.00</div>
+                    </div>
+                    <div class="m3-card">
+                        <small style="color: var(--md-text-muted);">True Net Profit</small>
+                        <div class="large-text" id="dash-net-profit" style="font-size: 20px; margin-top: 4px; color: var(--md-success);">&#8377;0.00</div>
+                        <small id="profit-breakdown" style="font-size: 10px; color: var(--md-text-muted); display: block; margin-top: 4px;"></small>
+                    </div>
+                </div>
+
+                <div id="overdue-reminders-container" class="m3-card hidden" style="border-left: 4px solid var(--md-error); margin-bottom: 16px;">
+                    <div style="display: flex; align-items: center; gap: 8px; color: var(--md-error); margin-bottom: 12px;">
+                        <span class="material-symbols-outlined">warning</span>
+                        <strong>Overdue Collections</strong>
+                    </div>
+                    <p id="overdue-text" style="font-size: 14px; margin-bottom: 12px;"></p>
+                    <ul class="list-view" id="list-overdue"></ul>
+                </div>
+            </div>
+
+            <div id="tab-masters" class="screen-section hidden">
+                <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
+                    
+                    <div class="m3-card tap-target" style="display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 0;" onclick="UI.openMasterView('products', 'Inventory Master')">
+                        <div class="icon-circle" style="background: #e3f2fd; color: #0061a4; width: 48px; height: 48px; flex-shrink: 0;"><span class="material-symbols-outlined">inventory_2</span></div>
+                        <div style="flex: 1;"><strong class="large-text">Products / Inventory</strong><br><small style="color: var(--md-text-muted);">Manage your items and stock</small></div>
+                        <span class="material-symbols-outlined" style="color: var(--md-outline-variant);">chevron_right</span>
+                    </div>
+
+                    <div class="m3-card tap-target" style="display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 0;" onclick="UI.openMasterView('customers', 'Customer Master')">
+                        <div class="icon-circle" style="background: #e8f5e9; color: #2e7d32; width: 48px; height: 48px; flex-shrink: 0;"><span class="material-symbols-outlined">groups</span></div>
+                        <div style="flex: 1;"><strong class="large-text">Customers / Receivables</strong><br><small style="color: var(--md-text-muted);">Manage buyers and dues</small></div>
+                        <span class="material-symbols-outlined" style="color: var(--md-outline-variant);">chevron_right</span>
+                    </div>
+
+                    <div class="m3-card tap-target" style="display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 0;" onclick="UI.openMasterView('suppliers', 'Supplier Master')">
+                        <div class="icon-circle" style="background: #fff0f2; color: #ba1a1a; width: 48px; height: 48px; flex-shrink: 0;"><span class="material-symbols-outlined">local_shipping</span></div>
+                        <div style="flex: 1;"><strong class="large-text">Suppliers / Payables</strong><br><small style="color: var(--md-text-muted);">Manage vendors and bills</small></div>
+                        <span class="material-symbols-outlined" style="color: var(--md-outline-variant);">chevron_right</span>
+                    </div>
+
+                    <div class="m3-card tap-target" style="display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 0;" onclick="UI.openMasterView('contacts', 'Address Book')">
+                        <div class="icon-circle" style="background: #f3e5f5; color: #6a1b9a; width: 48px; height: 48px; flex-shrink: 0;"><span class="material-symbols-outlined">contact_phone</span></div>
+                        <div style="flex: 1;"><strong class="large-text">Address Book</strong><br><small style="color: var(--md-text-muted);">All saved contacts</small></div>
+                        <span class="material-symbols-outlined" style="color: var(--md-outline-variant);">chevron_right</span>
+                    </div>
+
+                    <div class="m3-card tap-target" style="display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 0;" onclick="UI.openMasterView('adjustments', 'Stock Audit Log')">
+                        <div class="icon-circle" style="background: #fff8e1; color: #f57f17; width: 48px; height: 48px; flex-shrink: 0;"><span class="material-symbols-outlined">build</span></div>
+                        <div style="flex: 1;"><strong class="large-text">Stock Adjustments</strong><br><small style="color: var(--md-text-muted);">Audit logs and corrections</small></div>
+                        <span class="material-symbols-outlined" style="color: var(--md-outline-variant);">chevron_right</span>
+                    </div>
+
+                </div>
+            </div>
+
+            <div id="tab-documents" class="screen-section hidden">
+                <div style="display: flex; gap: 8px; margin-bottom: 16px; background: var(--md-surface-variant); padding: 4px; border-radius: 8px;">
+                    <div id="btn-toggle-sales" class="tap-target" style="flex: 1; text-align: center; padding: 8px; background: var(--md-surface); border-radius: 6px; font-weight: bold; box-shadow: var(--elevation-1);" onclick="document.getElementById('doc-sales-view').classList.remove('hidden'); document.getElementById('doc-purchase-view').classList.add('hidden'); this.style.background='var(--md-surface)'; this.style.boxShadow='var(--elevation-1)'; document.getElementById('btn-toggle-purchases').style.background='transparent'; document.getElementById('btn-toggle-purchases').style.boxShadow='none';">Sales</div>
+                    <div id="btn-toggle-purchases" class="tap-target" style="flex: 1; text-align: center; padding: 8px; border-radius: 6px; font-weight: bold;" onclick="document.getElementById('doc-purchase-view').classList.remove('hidden'); document.getElementById('doc-sales-view').classList.add('hidden'); this.style.background='var(--md-surface)'; this.style.boxShadow='var(--elevation-1)'; document.getElementById('btn-toggle-sales').style.background='transparent'; document.getElementById('btn-toggle-sales').style.boxShadow='none';">Purchases</div>
+                </div>
+
+                <div id="doc-sales-view">
+                    <div class="search-bar"><span class="material-symbols-outlined">search</span><input type="text" id="search-sales" placeholder="Search Invoices..."></div>
+                    <div class="filter-chips">
+                        <div class="chip active" onclick="UI.setFilter('sales', 'All', this)">All</div>
+                        <div class="chip" onclick="UI.setFilter('sales', 'Open', this)">Drafts</div>
+                        <div class="chip" onclick="UI.setFilter('sales', 'To Receive', this)">To Receive</div>
+                        <div class="chip" onclick="UI.setFilter('sales', 'Completed', this)">Completed</div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; padding: 0 4px;">
+                        <small style="color:var(--md-text-muted);">Sum: <strong id="sum-sales" style="color:var(--md-on-surface);">&#8377;0.00</strong></small>
+                        <select id="sort-sales" style="border:none; background:transparent; font-size:12px; color:var(--md-primary);" onchange="UI.applyFilters('sales')">
+                            <option value="date-desc">Newest First</option><option value="date-asc">Oldest First</option><option value="amt-desc">Highest Amount</option>
+                        </select>
+                    </div>
+                    <div id="sales-history-container"></div>
+                </div>
+
+                <div id="doc-purchase-view" class="hidden">
+                    <div class="search-bar"><span class="material-symbols-outlined">search</span><input type="text" id="search-purchases" placeholder="Search POs..."></div>
+                    <div class="filter-chips">
+                        <div class="chip active" onclick="UI.setFilter('purchases', 'All', this)">All</div>
+                        <div class="chip" onclick="UI.setFilter('purchases', 'To Pay', this)">To Pay</div>
+                        <div class="chip" onclick="UI.setFilter('purchases', 'Completed', this)">Completed</div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; padding: 0 4px;">
+                        <small style="color:var(--md-text-muted);">Sum: <strong id="sum-purchases" style="color:var(--md-on-surface);">&#8377;0.00</strong></small>
+                        <select id="sort-purchases" style="border:none; background:transparent; font-size:12px; color:var(--md-primary);" onchange="UI.applyFilters('purchases')">
+                            <option value="date-desc">Newest First</option><option value="date-asc">Oldest First</option><option value="amt-desc">Highest Amount</option>
+                        </select>
+                    </div>
+                    <div id="purchase-history-container"></div>
+                </div>
+            </div>
+            <div id="tab-cashbook" class="screen-section hidden">
+                <div id="bank-balances-container" style="display: flex; gap: 12px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; scrollbar-width: none;">
+                </div>
+                <div class="search-bar"><span class="material-symbols-outlined">search</span><input type="text" id="search-cashbook" placeholder="Search transactions..."></div>
+                <div class="filter-chips">
+                    <div class="chip active" onclick="UI.setFilter('cashbook', 'All', this)">All</div>
+                    <div class="chip" onclick="UI.setFilter('cashbook', 'In', this)">Money In</div>
+                    <div class="chip" onclick="UI.setFilter('cashbook', 'Out', this)">Money Out</div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; margin-bottom: 12px; padding: 0 4px;">
+                    <select id="sort-cashbook" style="border:none; background:transparent; font-size:12px; color:var(--md-primary);" onchange="UI.applyFilters('cashbook')">
+                        <option value="date-desc">Newest First</option><option value="date-asc">Oldest First</option>
+                    </select>
+                </div>
+                <div id="cashbook-container"></div>
+            </div>
+
+            <div id="tab-expenses" class="screen-section hidden">
+                <div class="search-bar"><span class="material-symbols-outlined">search</span><input type="text" id="search-expenses" placeholder="Search expenses..."></div>
+                <div class="filter-chips">
+                    <div class="chip active" onclick="UI.setFilter('expenses', 'All', this)">All</div>
+                    <div class="chip" onclick="UI.setFilter('expenses', 'Salary', this)">Salary</div>
+                    <div class="chip" onclick="UI.setFilter('expenses', 'Rent', this)">Rent</div>
+                    <div class="chip" onclick="UI.setFilter('expenses', 'Other', this)">Other</div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; padding: 0 4px;">
+                    <small style="color:var(--md-text-muted);">Total Expenses: <strong id="sum-expenses" style="color:var(--md-error);">&#8377;0.00</strong></small>
+                    <select id="sort-expenses" style="border:none; background:transparent; font-size:12px; color:var(--md-primary);" onchange="UI.applyFilters('expenses')">
+                        <option value="date-desc">Newest First</option>
+                        <option value="date-asc">Oldest First</option>
+                        <option value="amt-desc">Highest Amount</option>
+                    </select>
+                </div>
+                <div id="expense-history-container"></div>
+            </div>
+            
+            <div style="height: 80px;"></div>
+        </main>
+        
+        <button id="main-fab" class="floating-action-button tap-target" onclick="UI.handleFabClick()">
+            <span class="material-symbols-outlined">add</span>
+        </button>
+
+        <nav class="bottom-nav">
+            <div id="nav-dash" class="nav-item active" onclick="UI.switchTab('tab-dashboard', 'Dashboard', this)"><span class="material-symbols-outlined">dashboard</span><span>Home</span></div>
+            <div id="nav-masters" class="nav-item" onclick="UI.switchTab('tab-masters', 'Master Data', this)"><span class="material-symbols-outlined">database</span><span>Masters</span></div>
+            <div id="nav-docs" class="nav-item" onclick="UI.switchTab('tab-documents', 'Documents', this)"><span class="material-symbols-outlined">receipt_long</span><span>Docs</span></div>
+            <div id="nav-cashbook" class="nav-item" onclick="UI.switchTab('tab-cashbook', 'Cashbook', this)"><span class="material-symbols-outlined">account_balance_wallet</span><span>Bank</span></div>
+            <div class="nav-item" onclick="UI.toggleDrawer()"><span class="material-symbols-outlined">menu</span><span>Menu</span></div>
+        </nav>
+    </div>
+    <div id="activity-master-view" class="activity-screen hidden">
+        <div class="activity-header">
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeActivity('activity-master-view')">arrow_back</span>
+            <span id="master-view-title" style="font-size: 18px; font-weight: 500;">Master List</span>
+            <span id="btn-master-action" class="tap-target hidden" style="color: var(--md-primary); font-weight: 500; margin-left: auto;">Action</span>
+        </div>
+        <div class="activity-content" style="padding: 16px;">
+            
+            <div class="search-bar" style="padding-right: 8px;">
+                <span class="material-symbols-outlined" style="color: var(--md-outline);">search</span>
+                <input type="text" id="search-master-view" placeholder="Search..." style="flex: 1; min-width: 0;">
+                
+                <div style="width: 1px; height: 20px; background: var(--md-outline-variant); margin: 0 4px;"></div>
+                
+                <span class="material-symbols-outlined tap-target" style="color: var(--md-primary); padding: 6px; border-radius: 50%;" onclick="UI.openBottomSheet('sheet-master-sort')">tune</span>
+            </div>
+            
+            <div id="master-list-container"></div>
+        </div>
+    </div>
+
+    <div id="activity-sales-form" class="activity-screen hidden">
+        <div class="activity-header">
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeActivity('activity-sales-form')">close</span>
+            <span id="form-title-sales" style="font-size: 18px; font-weight: 500;">New Sales Invoice</span>
+            <div style="display: flex; gap: 16px; margin-left: auto;">
+                <span class="material-symbols-outlined tap-target hidden" id="btn-delete-sales" onclick="app.deleteRecord('sales')" style="color: var(--md-error);">delete</span>
+                <span class="tap-target" onclick="app.generatePDF('sales')" style="display:flex; align-items:center; gap:4px; color:var(--md-primary); font-size:14px; font-weight:500;"><span class="material-symbols-outlined">share</span> Print / Share</span>
+            </div>
+        </div>
+        <div class="activity-content">
+            <form id="form-sales">
+                <div class="m3-card" style="margin-bottom: 12px; background: var(--md-surface-variant); display: flex; justify-content: space-between; align-items: center;" onclick="UI.openBottomSheet('sheet-customers')">
+                    <div>
+                        <small style="color: var(--md-text-muted);">Billed To *</small>
+                        <div id="sales-customer-display" class="large-text" style="color: var(--md-text-muted);">Select Customer...</div>
+                        <input type="hidden" id="sales-customer-id" required>
+                    </div>
+                    <span class="material-symbols-outlined">chevron_right</span>
+                </div>
+
+                <div id="sales-return-ref-group" class="form-group hidden" style="background: #fff0f2; padding: 12px; border-radius: 8px; border: 1px solid var(--md-error);">
+                    <label style="color: var(--md-error);">Original Invoice Reference *</label>
+                    <select id="sales-original-ref" onchange="app.loadReturnItems(this.value, 'sales')">
+                        <option value="">Select Customer First...</option>
+                    </select>
+                </div>
+
+                <div class="m3-card" style="margin-bottom: 12px; display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px;">
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;"><label>Invoice No *</label><input type="text" id="sales-invoice-no" required></div>
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;"><label>Date *</label><input type="date" id="sales-date" required></div>
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;">
+                        <label>Status</label>
+                        <select id="sales-order-status" onchange="UI.toggleDates('sales')">
+                            <option value="Open">Draft / Open</option>
+                            <option value="Shipped">Shipped</option>
+                            <option value="Completed" selected>Completed</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;"><label>Tax Type</label><select id="sales-invoice-type" onchange="UI.calcSalesTotals()"><option value="B2B">B2B (GST)</option><option value="B2C">B2C (GST)</option><option value="Non-GST">Bill of Supply (No GST)</option></select></div>
+                </div>
+
+                <div class="m3-card" style="margin-bottom: 12px; display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px;">
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;"><label>Order Ref</label><input type="text" id="sales-order-no"></div>
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;"><label>Order Date</label><input type="date" id="sales-order-date"></div>
+                    <div class="form-group hidden" id="sales-shipped-date-group" style="min-width: 140px; margin-bottom: 0;"><label>Dispatch Date</label><input type="date" id="sales-shipped-date"></div>
+                    <div class="form-group hidden" id="sales-completed-date-group" style="min-width: 140px; margin-bottom: 0;"><label>Delivery Date</label><input type="date" id="sales-completed-date"></div>
+                </div>
+
+                <div class="m3-card" style="margin-bottom: 12px; padding: 0;">
+                    <div style="padding: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--md-surface-variant);">
+                        <strong class="large-text">Items</strong>
+                        <button type="button" class="btn-primary-small" onclick="UI.openBottomSheet('sheet-products')">+ Add Item</button>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table style="width: 100%; min-width: 600px; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: var(--md-surface-variant); text-align: left;">
+                                    <th style="padding: 8px;">Product</th>
+                                    <th style="padding: 8px; width: 60px;">HSN</th>
+                                    <th style="padding: 8px; width: 60px;">Qty</th>
+                                    <th style="padding: 8px; width: 50px;">UOM</th>
+                                    <th style="padding: 8px; width: 80px;">Rate</th>
+                                    <th style="padding: 8px; width: 50px;">GST%</th>
+                                    <th style="padding: 8px; text-align: right;">Total</th>
+                                    <th style="padding: 8px; width: 40px; text-align: center;">Act</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sales-items-body"></tbody>
+                        </table>
+                    </div>
+                    <div id="sales-empty-items" style="padding: 24px; text-align: center; color: var(--md-text-muted);">No items added yet.</div>
+                </div>
+
+                <div class="m3-card" style="margin-bottom: 12px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;"><span>Subtotal:</span><strong id="sales-subtotal">&#8377;0.00</strong></div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span>Discount:</span>
+                        <div style="display: flex; gap: 4px; width: 140px;">
+                            <input type="number" id="sales-discount" value="0" min="0" step="any" oninput="UI.calcSalesTotals()" style="width: 70%;">
+                            <select id="sales-discount-type" onchange="UI.calcSalesTotals()" style="width: 30%; padding: 4px;"><option value="&#8377;">&#8377;</option><option value="%">%</option></select>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;"><span>Total GST:</span><strong id="sales-gst-total">&#8377;0.00</strong></div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span>Freight:</span>
+                        <input type="number" id="sales-freight" value="0" step="any" oninput="UI.calcSalesTotals()" style="width: 100px; text-align: right;">
+                    </div>
+                    <hr style="border:none; border-top:1px dashed var(--md-outline-variant); margin: 12px 0;">
+                    <div style="display: flex; justify-content: space-between; font-size: 18px; color: var(--md-primary);"><strong>Grand Total:</strong><strong id="sales-grand-total">&#8377;0.00</strong></div>
+                </div>
+
+                <div class="m3-card" style="margin-bottom: 24px; background: #e8f5e9;">
+                    <strong style="display: block; margin-bottom: 12px; color: var(--md-success);">Instant Payment Receipt (Optional)</strong>
+                    <div style="display: flex; gap: 12px;">
+                        <div class="form-group" style="flex: 1; margin-bottom: 0;"><label>Amount Received</label><input type="number" id="sales-amount-paid" value="0" min="0" step="any"></div>
+                        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                            <label>Mode</label>
+                            <input type="text" id="sales-payment-mode" value="Cash" required>
+                            <div class="filter-chips" style="margin-top: 6px; padding-bottom: 0;">
+                                <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('sales-payment-mode').value='Cash'">Cash</div>
+                                <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('sales-payment-mode').value='UPI'">UPI</div>
+                                <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('sales-payment-mode').value='Bank'">Bank</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top: 12px; margin-bottom: 0;">
+                        <label>Deposit To Account</label>
+                        <select id="sales-account-id"><option value="cash">Cash Drawer</option></select>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-save-sales" class="btn-primary" style="width: 100%; margin-bottom: 40px;">Save Invoice</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="activity-purchase-form" class="activity-screen hidden">
+        <div class="activity-header">
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeActivity('activity-purchase-form')">close</span>
+            <span id="form-title-purchase" style="font-size: 18px; font-weight: 500;">New Purchase Bill</span>
+            <div style="display: flex; gap: 16px; margin-left: auto;">
+                <span class="material-symbols-outlined tap-target hidden" id="btn-delete-purchase" onclick="app.deleteRecord('purchase')" style="color: var(--md-error);">delete</span>
+                <span class="tap-target" onclick="app.generatePDF('purchase')" style="display:flex; align-items:center; gap:4px; color:var(--md-primary); font-size:14px; font-weight:500;"><span class="material-symbols-outlined">share</span> Print / Share</span>
+            </div>
+        </div>
+        <div class="activity-content">
+            <form id="form-purchase">
+                <div class="m3-card" style="margin-bottom: 12px; background: var(--md-surface-variant); display: flex; justify-content: space-between; align-items: center;" onclick="UI.openBottomSheet('sheet-suppliers')">
+                    <div>
+                        <small style="color: var(--md-text-muted);">Purchased From *</small>
+                        <div id="purchase-supplier-display" class="large-text" style="color: var(--md-text-muted);">Select Supplier...</div>
+                        <input type="hidden" id="purchase-supplier-id" required>
+                    </div>
+                    <span class="material-symbols-outlined">chevron_right</span>
+                </div>
+
+                <div id="purchase-return-ref-group" class="form-group hidden" style="background: #e8f5e9; padding: 12px; border-radius: 8px; border: 1px solid var(--md-success);">
+                    <label style="color: var(--md-success);">Original PO/Bill Reference *</label>
+                    <select id="purchase-original-ref" onchange="app.loadReturnItems(this.value, 'purchase')">
+                        <option value="">Select Supplier First...</option>
+                    </select>
+                </div>
+
+                <div class="m3-card" style="margin-bottom: 12px; display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px;">
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;"><label>Bill / PO No *</label><input type="text" id="purchase-po-no" required></div>
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;"><label>Bill Date *</label><input type="date" id="purchase-date" required></div>
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;">
+                        <label>Status</label>
+                        <select id="purchase-order-status" onchange="UI.toggleDates('purchase')">
+                            <option value="Open">Draft PO</option>
+                            <option value="Shipped">In Transit</option>
+                            <option value="Completed" selected>Received</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;"><label>Tax Type</label><select id="purchase-invoice-type" onchange="UI.calcPurchaseTotals()"><option value="B2B">B2B (ITC Claimable)</option><option value="Non-GST">Non-GST / Exempt</option></select></div>
+                </div>
+
+                <div class="m3-card" style="margin-bottom: 12px; display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px;">
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;"><label>Our Order Ref</label><input type="text" id="purchase-order-no"></div>
+                    <div class="form-group" style="min-width: 140px; margin-bottom: 0;"><label>Order Date</label><input type="date" id="purchase-order-date"></div>
+                    <div class="form-group hidden" id="purchase-shipped-date-group" style="min-width: 140px; margin-bottom: 0;"><label>Dispatch Date</label><input type="date" id="purchase-shipped-date"></div>
+                    <div class="form-group hidden" id="purchase-completed-date-group" style="min-width: 140px; margin-bottom: 0;"><label>Received Date</label><input type="date" id="purchase-completed-date"></div>
+                </div>
+
+                <div class="m3-card" style="margin-bottom: 12px; padding: 0;">
+                    <div style="padding: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--md-surface-variant);">
+                        <strong class="large-text">Items Received</strong>
+                        <button type="button" class="btn-primary-small" onclick="UI.openBottomSheet('sheet-products')">+ Add Item</button>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table style="width: 100%; min-width: 600px; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: var(--md-surface-variant); text-align: left;">
+                                    <th style="padding: 8px;">Product</th>
+                                    <th style="padding: 8px; width: 60px;">HSN</th>
+                                    <th style="padding: 8px; width: 60px;">Qty</th>
+                                    <th style="padding: 8px; width: 50px;">UOM</th>
+                                    <th style="padding: 8px; width: 80px;">Buy Rate</th>
+                                    <th style="padding: 8px; width: 50px;">GST%</th>
+                                    <th style="padding: 8px; text-align: right;">Total</th>
+                                    <th style="padding: 8px; width: 40px; text-align: center;">Act</th>
+                                </tr>
+                            </thead>
+                            <tbody id="purchase-items-body"></tbody>
+                        </table>
+                    </div>
+                    <div id="purchase-empty-items" style="padding: 24px; text-align: center; color: var(--md-text-muted);">No items added yet.</div>
+                </div>
+
+                <div class="m3-card" style="margin-bottom: 12px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;"><span>Subtotal:</span><strong id="purchase-subtotal">&#8377;0.00</strong></div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span>Discount:</span>
+                        <div style="display: flex; gap: 4px; width: 140px;">
+                            <input type="number" id="purchase-discount" value="0" min="0" step="any" oninput="UI.calcPurchaseTotals()" style="width: 70%;">
+                            <select id="purchase-discount-type" onchange="UI.calcPurchaseTotals()" style="width: 30%; padding: 4px;"><option value="&#8377;">&#8377;</option><option value="%">%</option></select>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;"><span>Total Input GST:</span><strong id="purchase-gst-total" style="color:var(--md-success);">&#8377;0.00</strong></div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span>Freight / Extra Charges:</span>
+                        <input type="number" id="purchase-freight" value="0" step="any" oninput="UI.calcPurchaseTotals()" style="width: 100px; text-align: right;">
+                    </div>
+                    <hr style="border:none; border-top:1px dashed var(--md-outline-variant); margin: 12px 0;">
+                    <div style="display: flex; justify-content: space-between; font-size: 18px; color: var(--md-primary);"><strong>Grand Total:</strong><strong id="purchase-grand-total">&#8377;0.00</strong></div>
+                </div>
+
+                <div class="m3-card" style="margin-bottom: 24px; background: #fff0f2;">
+                    <strong style="display: block; margin-bottom: 12px; color: var(--md-error);">Instant Payment Made (Optional)</strong>
+                    <div style="display: flex; gap: 12px;">
+                        <div class="form-group" style="flex: 1; margin-bottom: 0;"><label>Amount Paid</label><input type="number" id="purchase-amount-paid" value="0" min="0" step="any"></div>
+                        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                            <label>Mode</label>
+                            <input type="text" id="purchase-payment-mode" value="Cash" required>
+                            <div class="filter-chips" style="margin-top: 6px; padding-bottom: 0;">
+                                <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('purchase-payment-mode').value='Cash'">Cash</div>
+                                <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('purchase-payment-mode').value='UPI'">UPI</div>
+                                <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('purchase-payment-mode').value='Bank'">Bank</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top: 12px; margin-bottom: 0;">
+                        <label>Paid From Account</label>
+                        <select id="purchase-account-id"><option value="cash">Cash Drawer</option></select>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-save-purchase" class="btn-primary" style="width: 100%; margin-bottom: 40px;">Save Purchase</button>
+            </form>
+        </div>
+    </div>
+    <div id="activity-expense-form" class="activity-screen hidden">
+        <div class="activity-header">
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeActivity('activity-expense-form')">close</span>
+            <span style="font-size: 18px; font-weight: 500;">Log Expense</span>
+            <span class="material-symbols-outlined tap-target hidden" id="btn-delete-expense" onclick="app.deleteRecord('expense')" style="color: var(--md-error); margin-left: auto;">delete</span>
+        </div>
+        <div class="activity-content">
+            <form id="form-expense">
+                <div class="form-group"><label>Date *</label><input type="date" id="expense-date" name="date" required></div>
+                                <div class="form-group">
+                    <label>Category *</label>
+                    <input type="text" name="category" list="expense-categories" placeholder="e.g., Salary, Server Hosting..." required>
+                    <datalist id="expense-categories">
+                        <option value="Salary"></option>
+                        <option value="Rent"></option>
+                        <option value="Electricity"></option>
+                        <option value="Transport"></option>
+                        <option value="Office Supplies"></option>
+                        <option value="Marketing"></option>
+                        <option value="Maintenance"></option>
+                        <option value="Other"></option>
+                    </datalist>
+                </div>
+                <div class="form-group"><label>Amount (&#8377;) *</label><input type="number" name="amount" min="0" step="any" required></div>
+                
+                <div class="form-group">
+                    <label>Paid From Account *</label>
+                    <select id="expense-account-id" name="accountId">
+                        <option value="cash">Cash Drawer</option>
+                    </select>
+                </div>
+
+                <div class="form-group"><label>Notes / Ref</label><input type="text" name="notes" placeholder="e.g., March Electricity Bill"></div>
+                
+                <div class="form-group">
+                    <label>Attach Bill / Receipt</label>
+                    <input type="file" accept="image/*" onchange="const file = this.files[0]; if(file){ const reader = new FileReader(); reader.onload = function(e){ const img = document.getElementById('expense-attachment-preview'); img.src = e.target.result; img.classList.remove('hidden'); }; reader.readAsDataURL(file); }">
+                    <img id="expense-attachment-preview" class="hidden" style="max-width: 100px; height: auto; margin-top: 8px; border-radius: 4px; border: 1px solid var(--md-outline-variant);">
+                </div>
+
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 16px;">Save Expense</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="activity-product-form" class="activity-screen hidden">
+        <div class="activity-header">
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeActivity('activity-product-form')">close</span>
+            <span style="font-size: 18px; font-weight: 500;">Product Details</span>
+            <span class="material-symbols-outlined tap-target hidden" id="btn-delete-product" onclick="app.deleteRecord('product')" style="color: var(--md-error); margin-left: auto;">delete</span>
+        </div>
+        <div class="activity-content">
+            <form id="form-product">
+                <div class="form-group"><label>Product Name *</label><input type="text" name="name" required></div>
+                
+                <div class="form-group">
+                    <label>Product Image</label>
+                    <input type="file" accept="image/*" onchange="const file = this.files[0]; if(file){ const reader = new FileReader(); reader.onload = function(e){ const img = document.getElementById('product-image-preview'); img.src = e.target.result; img.classList.remove('hidden'); }; reader.readAsDataURL(file); }">
+                    <img id="product-image-preview" class="hidden" style="max-width: 100px; height: auto; margin-top: 8px; border-radius: 4px; border: 1px solid var(--md-outline-variant);">
+                </div>
+
+                <div style="display: flex; gap: 12px;">
+                    <div class="form-group" style="flex: 1;"><label>Sell Price (&#8377;) *</label><input type="number" name="sellPrice" min="0" step="any" required></div>
+                    <div class="form-group" style="flex: 1;"><label>Buy Price (&#8377;)</label><input type="number" name="buyPrice" min="0" step="any"></div>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <div class="form-group" style="flex: 1;"><label>Opening Stock</label><input type="number" name="stock" value="0" step="any"></div>
+                    <div class="form-group" style="flex: 1;"><label>Unit (UOM)</label><input type="text" name="uom" list="uom-options" value="Pcs"></div>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <div class="form-group" style="flex: 1;"><label>Low Stock Alert</label><input type="number" name="minStock" value="5" step="any"></div>
+                    <div class="form-group" style="flex: 1;"><label>GST %</label><input type="number" name="gst" value="0" min="0" max="100" step="any"></div>
+                </div>
+                <div class="form-group"><label>HSN / SAC Code</label><input type="text" name="hsn"></div>
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 16px;">Save Product</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="activity-ledger-form" class="activity-screen hidden">
+        <div class="activity-header">
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeActivity('activity-ledger-form')">close</span>
+            <span style="font-size: 18px; font-weight: 500;">Party Details</span>
+            <span class="material-symbols-outlined tap-target hidden" id="btn-delete-ledger" onclick="app.deleteRecord('ledger')" style="color: var(--md-error); margin-left: auto;">delete</span>
+        </div>
+        <div class="activity-content">
+            <form id="form-ledger">
+                <div class="form-group"><label>Party Name *</label><input type="text" name="name" required></div>
+                <div class="form-group">
+                    <label>Type *</label>
+                    <select name="type" required><option value="Customer">Customer</option><option value="Supplier">Supplier</option></select>
+                </div>
+                <div class="form-group"><label>Phone Number</label><input type="tel" name="phone"></div>
+                <div class="form-group"><label>GSTIN</label><input type="text" name="gst" style="text-transform: uppercase;"></div>
+                <div class="form-group"><label>Billing Address</label><textarea name="address" rows="3" style="width:100%; padding:12px; border:1px solid var(--md-outline-variant); border-radius:8px;"></textarea></div>
+                <div class="m3-card" style="margin-bottom: 16px; background: #e3f2fd;">
+                    <strong style="display:block; margin-bottom:8px; color: var(--md-primary);">Opening Balance</strong>
+                    <div style="display: flex; gap: 12px;">
+                        <div class="form-group" style="flex: 1; margin-bottom: 0;"><label>Amount (&#8377;)</label><input type="number" name="openingBalance" value="0" min="0" step="any"></div>
+                        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                            <label>Balance Type</label>
+                            <select name="balanceType"><option value="To Receive / Debit">To Receive (Debit)</option><option value="To Pay / Credit">To Pay (Credit)</option></select>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%;">Save Party</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="activity-account-form" class="activity-screen hidden">
+        <div class="activity-header">
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeActivity('activity-account-form')">arrow_back</span>
+            <span id="form-title-account" style="font-size: 18px; font-weight: 500;">New Bank/Cash Account</span>
+            <span class="material-symbols-outlined tap-target hidden" id="btn-delete-account" onclick="app.deleteRecord('account')" style="color: var(--md-error); margin-left: auto;">delete</span>
+        </div>
+        <div class="activity-content">
+            <form id="form-account">
+                <div class="form-group"><label>Account Name *</label><input type="text" id="account-name" name="name" placeholder="e.g., HDFC Current" required></div>
+                <div class="form-group">
+                    <label>Account Type *</label>
+                    <select id="account-type" name="type" required>
+                        <option value="Bank">Bank Account</option>
+                        <option value="Cash">Cash Drawer</option>
+                        <option value="Wallet">Digital Wallet</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Account Number / UPI ID</label><input type="text" id="account-number" name="accountNumber"></div>
+                <div class="form-group"><label>Opening Balance (&#8377;)</label><input type="number" id="account-opening-balance" name="openingBalance" step="any" value="0"></div>
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 16px;">Save Account</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="activity-business-profile" class="activity-screen hidden">
+        <div class="activity-header">
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeActivity('activity-business-profile')">arrow_back</span>
+            <span style="font-size: 18px; font-weight: 500;">Business Settings</span>
+        </div>
+        <div class="activity-content">
+            <form id="form-business-profile">
+                <div style="display: flex; gap: 12px;">
+                    <div class="form-group" style="flex: 1;">
+                        <label>Business Logo</label>
+                        <input type="file" accept="image/*" onchange="const file = this.files[0]; if(file){ const reader = new FileReader(); reader.onload = function(e){ const img = document.getElementById('profile-logo-preview'); img.src = e.target.result; img.classList.remove('hidden'); }; reader.readAsDataURL(file); }">
+                        <img id="profile-logo-preview" class="hidden" style="max-width: 100px; height: auto; margin-top: 8px; border-radius: 4px; border: 1px solid var(--md-outline-variant);">
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>Authorized Signature</label>
+                        <input type="file" accept="image/*" onchange="const file = this.files[0]; if(file){ const reader = new FileReader(); reader.onload = function(e){ const img = document.getElementById('profile-signature-preview'); img.src = e.target.result; img.classList.remove('hidden'); }; reader.readAsDataURL(file); }">
+                        <img id="profile-signature-preview" class="hidden" style="max-width: 100px; height: auto; margin-top: 8px; border-radius: 4px; border: 1px solid var(--md-outline-variant);">
+                    </div>
+                </div>
+
+                <div class="form-group"><label>Business Name *</label><input type="text" id="profile-name" required></div>
+                <div class="form-group"><label>Phone Number *</label><input type="tel" id="profile-phone" required></div>
+                <div class="form-group"><label>Email</label><input type="email" id="profile-email"></div>
+                <div class="form-group"><label>GSTIN</label><input type="text" id="profile-gst" style="text-transform: uppercase;"></div>
+                <div class="form-group"><label>Address</label><textarea id="profile-address" rows="3" style="width:100%; padding:12px; border:1px solid var(--md-outline-variant); border-radius:8px;"></textarea></div>
+                <div class="form-group"><label>State (For GST Splitting)</label><input type="text" id="profile-state"></div>
+                <div class="form-group"><label>Bank Details (For Invoices)</label><textarea id="profile-bank" rows="2" style="width:100%; padding:12px; border:1px solid var(--md-outline-variant); border-radius:8px;"></textarea></div>
+                <div class="form-group"><label>Terms & Conditions</label><textarea id="profile-terms" rows="2" style="width:100%; padding:12px; border:1px solid var(--md-outline-variant); border-radius:8px;"></textarea></div>
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 16px;">Save Settings</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="activity-report-viewer" class="activity-screen hidden">
+        <div class="activity-header" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeActivity('activity-report-viewer')">arrow_back</span>
+            <div style="flex: 1;">
+                <div id="report-party-name" style="font-size: 16px; font-weight: 500;">Party Name</div>
+                <div id="report-party-balance" style="font-size: 14px; color: var(--md-text-muted);">Closing Balance: &#8377;0.00</div>
+            </div>
+            
+            <span id="btn-edit-ledger" class="material-symbols-outlined tap-target" style="margin-right: 12px;">edit</span>
+            
+            <span class="material-symbols-outlined tap-target" onclick="Utils.downloadStatementPDF()">download</span>
+        </div>
+        <div class="activity-content" style="background: var(--md-background); padding: 12px;">
+            <div class="filter-chips" style="margin-bottom: 16px; border-bottom: none; padding-bottom: 0;">
+                <div class="chip active" onclick="UI.setFilter('timeline', 'All', this)">All</div>
+                <div class="chip" onclick="UI.setFilter('timeline', 'Invoices', this)">Invoices</div>
+                <div class="chip" onclick="UI.setFilter('timeline', 'Payments', this)">Payments</div>
+            </div>
+            <div class="search-bar" style="margin-bottom: 16px;"><span class="material-symbols-outlined">search</span><input type="text" id="search-timeline" placeholder="Search transactions..."></div>
+            <div id="timeline-list">
+                <p class="empty-state">Loading statement...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="sheet-overlay" class="sheet-overlay hidden" onclick="UI.closeAllBottomSheets()"></div>
+
+    <div id="sheet-fab-menu" class="bottom-sheet">
+        <div class="sheet-header">
+            <span style="font-size: 18px; font-weight: 500;">Create New</span>
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeBottomSheet('sheet-fab-menu')">close</span>
+        </div>
+        <div style="padding: 16px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; text-align: center;">
+            <div class="tap-target" onclick="app.openForm('sales', null, 'invoice')"><div class="icon-circle" style="margin: 0 auto 8px; background: #e3f2fd; color: #0061a4;"><span class="material-symbols-outlined">receipt_long</span></div><small>Sale Inv</small></div>
+            <div class="tap-target" onclick="app.openNewPayment('in')"><div class="icon-circle" style="margin: 0 auto 8px; background: #e8f5e9; color: #2e7d32;"><span class="material-symbols-outlined">payments</span></div><small>Payment In</small></div>
+            <div class="tap-target" onclick="app.openForm('purchase', null, 'invoice')"><div class="icon-circle" style="margin: 0 auto 8px; background: #fbe9e7; color: #d84315;"><span class="material-symbols-outlined">local_shipping</span></div><small>Purchase</small></div>
+            <div class="tap-target" onclick="app.openNewPayment('out')"><div class="icon-circle" style="margin: 0 auto 8px; background: #fff0f2; color: #ba1a1a;"><span class="material-symbols-outlined">outbox</span></div><small>Payment Out</small></div>
+            <div class="tap-target" onclick="app.openForm('expense')"><div class="icon-circle" style="margin: 0 auto 8px; background: #f3e5f5; color: #6a1b9a;"><span class="material-symbols-outlined">account_balance_wallet</span></div><small>Expense</small></div>
+            
+            <div class="tap-target" onclick="app.openForm('sales', null, 'return')"><div class="icon-circle" style="margin: 0 auto 8px; background: #fff0f2; color: #ba1a1a;"><span class="material-symbols-outlined">assignment_return</span></div><small>Credit Note</small></div>
+            <div class="tap-target" onclick="app.openForm('purchase', null, 'return')"><div class="icon-circle" style="margin: 0 auto 8px; background: #e8f5e9; color: #2e7d32;"><span class="material-symbols-outlined">assignment_returned</span></div><small>Debit Note</small></div>
+            
+            <div class="tap-target" onclick="app.openForm('product')"><div class="icon-circle" style="margin: 0 auto 8px; background: var(--md-surface-variant); color: var(--md-on-surface);"><span class="material-symbols-outlined">inventory_2</span></div><small>Product</small></div>
+            <div class="tap-target" onclick="app.openForm('ledger')"><div class="icon-circle" style="margin: 0 auto 8px; background: var(--md-surface-variant); color: var(--md-on-surface);"><span class="material-symbols-outlined">person_add</span></div><small>Party</small></div>
+            
+            <div class="tap-target" onclick="UI.openBottomSheet('sheet-stock-adjustment')"><div class="icon-circle" style="margin: 0 auto 8px; background: #fff8e1; color: #f57f17;"><span class="material-symbols-outlined">build</span></div><small>Adj Stock</small></div>
+            <div class="tap-target" onclick="app.openForm('account')"><div class="icon-circle" style="margin: 0 auto 8px; background: #e0f7fa; color: #006064;"><span class="material-symbols-outlined">account_balance</span></div><small>Bank A/c</small></div>
+        </div>
+    </div>
+
+    <div id="sheet-stock-adjustment" class="bottom-sheet">
+        <div class="sheet-header">
+            <span style="font-size: 18px; font-weight: 500;">Adjust Inventory</span>
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeBottomSheet('sheet-stock-adjustment')">close</span>
+        </div>
+        <div style="padding: 16px;">
+            <form id="form-stock-adjustment">
+                <div class="form-group">
+                    <label>Select Product *</label>
+                    <select id="adj-product-id" required></select>
+                </div>
+                
+                <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+                    <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                        <label>Adjustment Type *</label>
+                        <select id="adj-type" required>
+                            <option value="add">Add Stock (+)</option>
+                            <option value="reduce">Reduce Stock (-)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                        <label>Quantity *</label>
+                        <input type="number" id="adj-qty" min="0.01" step="any" required>
+                    </div>
+                </div>
+                
+                <div class="form-group"><label>Date *</label><input type="date" id="adj-date" required></div>
+                <div class="form-group"><label>Reason / Notes *</label><input type="text" id="adj-notes" placeholder="e.g., Damaged, Audit Correction" required></div>
+                
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 16px;">Save Adjustment</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="sheet-master-sort" class="bottom-sheet">
+        <div class="sheet-header">
+            <span style="font-size: 18px; font-weight: 500;">Sort & Filter</span>
+            <span class="material-symbols-outlined tap-target" onclick="UI.closeBottomSheet('sheet-master-sort')">close</span>
+        </div>
+        <div style="padding: 16px;">
+            <div class="form-group">
+                <label>Filter By Status</label>
+                <select id="filter-master-view" onchange="UI.applyFilters('masters')">
+                    <option value="All">All Records</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Sort By</label>
+                <select id="sort-master-view" onchange="UI.applyFilters('masters')">
+                    <option value="name-asc">A to Z</option>
+                    <option value="stock-asc">Lowest Stock First</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div id="sheet-payment-in" class="bottom-sheet">
+        <div class="sheet-header">
+            <span style="font-size: 18px; font-weight: 500;">Payment Received In</span>
+            <div style="display: flex; gap: 16px; margin-left: auto;">
+                <span class="material-symbols-outlined tap-target hidden" id="btn-delete-receipt-in" onclick="app.deleteRecord('receipt-in')" style="color: var(--md-error);">delete</span>
+                <span class="material-symbols-outlined tap-target" onclick="UI.closeBottomSheet('sheet-payment-in')">close</span>
+            </div>
+        </div>
+        <div style="padding: 16px; overflow-y: auto; max-height: 70vh;">
+            <form id="form-payment-in">
+                <div class="form-group"><label>Date *</label><input type="date" id="pay-in-date" required></div>
+                <div class="form-group">
+                    <label>Customer (Received From) *</label>
+                    <select id="pay-in-customer" required onchange="app.loadPendingInvoices(this.value, 'in')"></select>
+                </div>
+                
+                <div class="form-group" style="background: #e3f2fd; padding: 8px; border-radius: 8px; border: 1px solid var(--md-primary);">
+                    <label style="color: var(--md-primary);">Settle Pending Invoice</label>
+                    <select id="pay-in-invoice-ref">
+                        <option value="">On Account / Advance</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <div class="form-group" style="flex: 1;"><label>Amount (&#8377;) *</label><input type="number" id="pay-in-amount" min="0" step="any" required></div>
+                    
+                    <div class="form-group" style="flex: 1;">
+                        <label>Mode *</label>
+                        <input type="text" id="pay-in-mode" value="Cash" required>
+                        <div class="filter-chips" style="margin-top: 6px; padding-bottom: 0;">
+                            <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('pay-in-mode').value='Cash'">Cash</div>
+                            <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('pay-in-mode').value='UPI'">UPI</div>
+                            <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('pay-in-mode').value='Bank'">Bank</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Deposit To Account *</label>
+                    <select id="pay-in-account" required><option value="cash">Cash Drawer</option></select>
+                </div>
+                <div class="form-group"><label>Reference / UTR</label><input type="text" id="pay-in-ref"></div>
+                <div class="form-group"><label>Notes</label><input type="text" id="pay-in-notes" placeholder="Optional notes"></div>
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 16px; background: var(--md-success);">Save Receipt</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="sheet-payment-out" class="bottom-sheet">
+        <div class="sheet-header">
+            <span style="font-size: 18px; font-weight: 500;">Payment Made Out</span>
+            <div style="display: flex; gap: 16px; margin-left: auto;">
+                <span class="material-symbols-outlined tap-target hidden" id="btn-delete-receipt-out" onclick="app.deleteRecord('receipt-out')" style="color: var(--md-error);">delete</span>
+                <span class="material-symbols-outlined tap-target" onclick="UI.closeBottomSheet('sheet-payment-out')">close</span>
+            </div>
+        </div>
+        <div style="padding: 16px; overflow-y: auto; max-height: 70vh;">
+            <form id="form-payment-out">
+                <div class="form-group"><label>Date *</label><input type="date" id="pay-out-date" required></div>
+                <div class="form-group">
+                    <label>Supplier (Paid To) *</label>
+                    <select id="pay-out-supplier" required onchange="app.loadPendingInvoices(this.value, 'out')"></select>
+                </div>
+                
+                <div class="form-group" style="background: #fff0f2; padding: 8px; border-radius: 8px; border: 1px solid var(--md-error);">
+                    <label style="color: var(--md-error);">Settle Pending Bill / PO</label>
+                    <select id="pay-out-invoice-ref">
+                        <option value="">On Account / Advance</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <div class="form-group" style="flex: 1;"><label>Amount (&#8377;) *</label><input type="number" id="pay-out-amount" min="0" step="any" required></div>
+                    
+                    <div class="form-group" style="flex: 1;">
+                        <label>Mode *</label>
+                        <input type="text" id="pay-out-mode" value="Cash" required>
+                        <div class="filter-chips" style="margin-top: 6px; padding-bottom: 0;">
+                            <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('pay-out-mode').value='Cash'">Cash</div>
+                            <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('pay-out-mode').value='UPI'">UPI</div>
+                            <div class="chip" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('pay-out-mode').value='Bank'">Bank</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Paid From Account *</label>
+                    <select id="pay-out-account" required><option value="cash">Cash Drawer</option></select>
+                </div>
+                <div class="form-group"><label>Reference / UTR</label><input type="text" id="pay-out-ref"></div>
+                <div class="form-group"><label>Notes</label><input type="text" id="pay-out-notes" placeholder="Optional notes"></div>
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 16px; background: var(--md-error);">Save Payment</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="sheet-customers" class="bottom-sheet" style="height: 80vh;">
+        <div class="sheet-header"><span style="font-size: 18px; font-weight: 500;">Select Customer</span><span class="material-symbols-outlined tap-target" onclick="UI.closeBottomSheet('sheet-customers')">close</span></div>
+        <div style="padding: 16px; height: calc(100% - 60px); display: flex; flex-direction: column;">
+            <div class="search-bar"><span class="material-symbols-outlined">search</span><input type="text" id="search-customers" placeholder="Search customers..."></div>
+            <ul class="list-view" id="list-customers" style="flex: 1; overflow-y: auto;"></ul>
+            <button class="btn-primary-small mt-2" style="width: 100%;" onclick="UI.closeBottomSheet('sheet-customers'); app.openForm('ledger')">+ New Customer</button>
+        </div>
+    </div>
+
+    <div id="sheet-suppliers" class="bottom-sheet" style="height: 80vh;">
+        <div class="sheet-header"><span style="font-size: 18px; font-weight: 500;">Select Supplier</span><span class="material-symbols-outlined tap-target" onclick="UI.closeBottomSheet('sheet-suppliers')">close</span></div>
+        <div style="padding: 16px; height: calc(100% - 60px); display: flex; flex-direction: column;">
+            <div class="search-bar"><span class="material-symbols-outlined">search</span><input type="text" id="search-suppliers" placeholder="Search suppliers..."></div>
+            <ul class="list-view" id="list-suppliers" style="flex: 1; overflow-y: auto;"></ul>
+            <button class="btn-primary-small mt-2" style="width: 100%;" onclick="UI.closeBottomSheet('sheet-suppliers'); app.openForm('ledger')">+ New Supplier</button>
+        </div>
+    </div>
+
+    <div id="sheet-products" class="bottom-sheet" style="height: 85vh;">
+        <div class="sheet-header"><span style="font-size: 18px; font-weight: 500;">Add Products</span><span class="material-symbols-outlined tap-target" onclick="UI.closeBottomSheet('sheet-products')">close</span></div>
+        <div style="padding: 16px; height: calc(100% - 60px); display: flex; flex-direction: column;">
+            <div class="search-bar"><span class="material-symbols-outlined">search</span><input type="text" id="search-products" placeholder="Search products..."></div>
+            <ul class="list-view" id="list-products" style="flex: 1; overflow-y: auto;"></ul>
+            <div style="display: flex; gap: 8px; margin-top: 12px;">
+                <button class="btn-primary-small" style="flex: 1; background: var(--md-surface-variant); color: var(--md-on-surface);" onclick="UI.closeBottomSheet('sheet-products'); app.openForm('product')">+ New Product</button>
+                <button class="btn-primary" style="flex: 2;" onclick="UI.confirmProducts()">Add Selected</button>
+            </div>
+        </div>
+    </div>
+
+    <datalist id="uom-options"><option value="Pcs"></option><option value="Kg"></option><option value="Mtr"></option><option value="Ltr"></option><option value="Box"></option><option value="Dozen"></option><option value="Tonnes"></option></datalist>
+
+    <div id="print-area" class="print-only"></div>
+    
+    <script src="utils.js"></script>
+    <script src="db.js"></script>
+    <script src="ui.js"></script>
+    <script src="app.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = typeof Utils !== 'undefined' && Utils.getLocalDate ? Utils.getLocalDate() : new Date().toISOString().split('T')[0];
+            const dateInputs = [
+                'sales-date', 'sales-order-date', 'sales-shipped-date', 'sales-completed-date', 
+                'purchase-date', 'purchase-order-date', 'purchase-shipped-date', 'purchase-completed-date', 
+                'expense-date', 'pay-in-date', 'pay-out-date', 'adj-date'
+            ];
+            dateInputs.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && !el.value) el.value = today;
+            });
+        });
+    </script>
+</body>
+</html>
