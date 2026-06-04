@@ -1,0 +1,5090 @@
+/* ==========================================
+   PREMIUM APP POLISH: "ANTI-WEB" SHIELD
+   ========================================== */
+body {
+    /* 🚨 ENTERPRISE SHIELD: Locks BOTH X and Y axes to prevent Pull-to-Refresh AND accidental iOS Swipe-Back data loss! */
+    overscroll-behavior: none !important; 
+    /* Disable text selection on UI elements */
+    user-select: none;
+    -webkit-user-select: none;
+    /* Remove the blue flash when tapping */
+    -webkit-tap-highlight-color: transparent;
+    /* Completely destroys the native 300ms mobile click delay! */
+    touch-action: manipulation;
+    /* Prevents Chrome from randomly inflating text sizes when the phone rotates */
+    -webkit-text-size-adjust: 100%;
+}
+
+/* 🚨 ENTERPRISE SECURITY: IMAGE THEFT SHIELD */
+/* Prevents users from long-pressing and stealing Legal Signatures or Logos! */
+img {
+    -webkit-touch-callout: none !important; /* Disables the iOS "Save Image" Popup */
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    pointer-events: none !important; 
+}
+
+/* Ensure icons within buttons remain clickable */
+.tap-target img, .icon-circle img {
+    pointer-events: auto !important;
+}
+
+/* ENTERPRISE FIX: Added 'select' so iOS Safari doesn't permanently lock dropdown menus! */
+input, textarea, select {
+    user-select: auto;
+    -webkit-user-select: auto;
+}
+
+/* ENTERPRISE FIX: Prevent iPhones from violently auto-zooming the screen when tapping small inputs */
+input[type="text"], input[type="number"], input[type="tel"], input[type="date"], select, textarea {
+    font-size: 16px !important;
+}
+/* ==========================================
+   SOLLO ERP - MASTER STYLESHEET (v6.1 Enterprise)
+   ========================================== */
+
+/* 🚨 Injecting the official Android system font! */
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap');
+
+:root {
+    /* 🚨 BIZOPS NATIVE THEME: High-Contrast Android Native Palette */
+    --md-primary: #1A237E; /* Deep Android Indigo */
+    --md-on-primary: #ffffff;
+    --md-primary-container: #E8EAF6; 
+    --md-on-primary-container: #1A237E;
+    --md-secondary: #455A64; /* Sharp Blue-Grey */
+    --md-on-secondary: #ffffff;
+    --md-surface: #ffffff; /* Stark White Surfaces for maximum data clarity */
+    --md-background: #EFEFEF; /* Classic Android App Background */
+    --md-on-surface: #000000; /* Pure Black Text for severe contrast */
+    --md-surface-variant: #F5F5F5; /* Crisp Native Gray */
+    --md-on-surface-variant: #424242;
+    --md-outline: #BDBDBD;
+    --md-outline-variant: #E0E0E0;
+    
+    /* Strict Status Colors */
+    --md-error: #D32F2F; /* Native Android Red */
+    --md-on-error: #ffffff;
+    --md-success: #2E7D32; /* Native Android Green */
+    --md-text-muted: #757575;
+
+    /* Native Android Elevation Shadows (Harder, shorter shadows) */
+    --elevation-1: 0 2px 4px -1px rgba(0,0,0,0.2), 0 4px 5px 0 rgba(0,0,0,0.14), 0 1px 10px 0 rgba(0,0,0,0.12);
+    --elevation-2: 0 4px 5px -2px rgba(0,0,0,0.2), 0 7px 10px 1px rgba(0,0,0,0.14), 0 2px 16px 1px rgba(0,0,0,0.12);
+    --elevation-3: 0 8px 10px -5px rgba(0,0,0,0.2), 0 16px 24px 2px rgba(0,0,0,0.14), 0 6px 30px 5px rgba(0,0,0,0.12);
+
+    /* ENTERPRISE UPGRADE: Z-INDEX DICTIONARY */
+    --z-base: 10;
+    --z-header: 100;
+    --z-bottom-nav: 1000;
+    --z-fab: 1500;
+    --z-bottom-sheet: 3000;
+    --z-activity-screen: 4000;
+    --z-overlay: 5000;
+    --z-toast: 6000;
+    --z-dialog: 9999;
+    
+    /* ENTERPRISE UPGRADE: REUSABLE GLASSMORPHISM */
+    --glass-blur: blur(16px) saturate(180%);
+    
+    /* Switch entire app to Roboto Font */
+    --app-font: 'Roboto', 'Inter', sans-serif;
+}
+
+/* ==========================================
+   BASE RESETS & NATIVE APP TYPOGRAPHY
+   ========================================== */
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent; /* Removes web grey tap highlight */
+    scrollbar-width: none; /* Firefox: Hide scrollbars */
+}
+
+/* Chrome/Safari/Edge: Hide scrollbars globally for native feel */
+::-webkit-scrollbar {
+    display: none;
+    width: 0px;
+    background: transparent;
+}
+
+/* 🚨 BIZOPS FIX: Kills ugly Android focus squares when tapping buttons */
+*:focus:not(:focus-visible) {
+    outline: none !important;
+}
+
+/* 🚨 ANDROID UPGRADE: Native OS Typography Engine */
+body {
+    /* 🚨 BIZOPS THEME: Forces the official Android 'Roboto' font globally! */
+    font-family: var(--app-font); 
+    font-variant-numeric: tabular-nums; 
+    color: var(--md-on-surface);
+    overflow: hidden; 
+    overscroll-behavior-y: none; 
+    
+    /* Prevent text highlighting, long-press menus, and magnifying glass */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* Re-enable text selection ONLY for inputs so users can type and edit */
+input, textarea, select {
+    -webkit-user-select: auto;
+    user-select: auto;
+}
+
+/* NEW: Force instant clicks ONLY on interactive elements to preserve scrolling */
+a, button, input, select, textarea, .nav-item, .chip {
+    touch-action: manipulation;
+}
+
+/* ==========================================
+   MATERIAL SYMBOLS LIGATURE FIX
+   ========================================== */
+.material-symbols-outlined {
+    font-family: 'Material Symbols Outlined', sans-serif;
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ==========================================
+   APP SHELL & LAYOUT
+   ========================================== */
+#app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh; 
+    max-width: 600px;
+    margin: 0 auto;
+    background: var(--md-background);
+    position: relative;
+    
+    /* ENTERPRISE UPGRADE: 3D Pushback Transition Engine */
+    transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), border-radius 0.4s ease;
+    transform-origin: center top; 
+}
+
+/* THE MAGIC: Shrinks the entire app backward when ANY menu or screen opens (iOS Style) */
+body:has(.sheet-overlay.open) #app-shell,
+body:has(.bottom-sheet.open) #app-shell,
+body:has(.activity-screen.open) #app-shell {
+    transform: scale(0.93) translateY(12px);
+    border-radius: 20px;
+    overflow: hidden;
+    /* Adds a cinematic dimming effect to the background app so the new screen pops */
+    filter: brightness(0.65); 
+}
+
+.app-header {
+    height: 64px;
+    padding-top: env(safe-area-inset-top, 0px);
+    background-color: var(--md-primary);
+    color: var(--md-on-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 16px;
+    padding-right: 16px;
+    z-index: var(--z-header, 100); /* FIX: Upgraded from 10 */
+    flex-shrink: 0;
+}
+
+
+.main-content {
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+    background-color: var(--md-background);
+    
+    /* Hardware Acceleration and Native Android Scroll Momentum */
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch; /* RESTORED: Vital for smooth iOS momentum scrolling */
+}
+
+/* Hide the ghost title text to prevent layout shifts */
+#screen-title {
+    display: none !important;
+}
+
+.screen-section {
+    padding: 16px;
+    /* ENTERPRISE FIX: Protects content from the physical Camera Notch! */
+    padding-top: calc(16px + env(safe-area-inset-top, 0px)) !important;
+    /* NEW: Dynamic bottom padding to account for Android Gesture Bars */
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); 
+}
+
+/* ==========================================
+   BOTTOM NAVIGATION & FAB
+   ========================================== */
+.bottom-nav {
+    position: fixed; 
+    bottom: 0; left: 0; right: 0; margin: 0 auto;
+    width: 100%; max-width: 600px;
+    height: calc(72px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    display: flex; justify-content: space-around; align-items: center;
+    border-top: 1px solid rgba(195, 199, 207, 0.3); 
+    z-index: 1000;
+    
+    /* UPGRADE: Native Android Glassmorphism Bottom Nav */
+    background: rgba(253, 252, 255, 0.85); 
+    backdrop-filter: blur(16px);
+    
+    /* FIX: Smooth slide transition for scroll-hide feature */
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s ease;
+    will-change: transform;
+}
+body.dark-mode .bottom-nav {
+    background: rgba(26, 28, 30, 0.85);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.nav-item {
+    position: relative; /* UPGRADE 2: Needed for badge positioning */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--md-text-muted);
+    width: 64px;
+    height: 64px;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+/* UPGRADE 2: Bottom Nav Badges */
+.nav-badge {
+    position: absolute;
+    top: 4px;
+    right: 12px;
+    background: var(--md-error);
+    color: white;
+    font-size: 10px;
+    font-weight: bold;
+    padding: 2px 6px;
+    border-radius: 12px;
+    border: 2px solid var(--md-surface);
+    pointer-events: none;
+    z-index: 5;
+}
+
+/* UPGRADE 1: Swipe-to-Action Gestures */
+.swipe-container {
+    position: relative;
+    border-radius: 16px;
+    margin-bottom: 16px;
+    background: var(--md-error);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    overflow: hidden;
+}
+.swipe-action-btn {
+    position: absolute;
+    right: 0;
+    padding: 0 24px;
+    color: white;
+    display: flex;
+    align-items: center;
+}
+.swipe-card {
+    background: var(--md-surface);
+    width: 100%;
+    border-radius: 16px;
+    padding: 20px;
+    transition: transform 0.2s ease;
+    box-shadow: var(--elevation-1);
+    position: relative;
+    z-index: 2;
+}
+body.dark-mode .swipe-card {
+    border: 1px solid var(--md-outline-variant);
+    box-shadow: none;
+}
+
+/* UPGRADE 4: View Transitions API */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.3s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.nav-item span:last-child {
+    font-size: 11px;
+    font-weight: 500;
+    margin-top: 4px;
+}
+
+.nav-item.active {
+    color: var(--md-primary); /* UPGRADE: Changed from black to Primary Blue */
+    font-weight: bold;
+}
+
+/* Elite Spring Physics applied to ALL tabs */
+.nav-item .material-symbols-outlined {
+    transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); 
+    border-radius: 24px;
+    padding: 4px; /* Default resting padding */
+}
+
+/* The Jelly Spring expansion when a tab becomes active */
+.nav-item.active .material-symbols-outlined {
+    background: var(--md-primary-container);
+    color: var(--md-primary); 
+    padding: 4px 20px; 
+    /* The spring curve above makes this width expansion physically 'bounce' */
+}
+
+/* 🚨 BIZOPS NATIVE THEME: True Circular Floating Action Button */
+.floating-action-button {
+    position: fixed;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px)); 
+    right: 20px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%; /* Perfect Circle */
+    background: var(--md-primary); /* Deep Indigo Background */
+    color: var(--md-on-primary); /* Pure White Icon */
+    border: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3); /* Stronger Native Android Shadow */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, background 0.2s ease;
+}
+
+/* UPGRADE: Auto-hide FAB class */
+.floating-action-button.fab-hidden {
+    transform: translateY(150px) scale(0.8);
+}
+
+.floating-action-button:active {
+    /* 3D Magnetic Tilt Effect */
+    transform: scale(0.92) rotate(-3deg) translateY(4px);
+    background: var(--md-primary);
+    color: var(--md-on-primary);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.1s ease;
+}
+
+.floating-action-button .material-symbols-outlined {
+    font-size: 28px; 
+}
+
+/* ==========================================
+   UI COMPONENTS (Cards, Buttons, Inputs, Lists)
+   ========================================== */
+/* 🚨 BIZOPS NATIVE THEME: Flat, Professional Material Cards */
+.m3-card {
+    background: var(--md-surface);
+    border-radius: 8px; /* Sharper Android corners */
+    padding: 12px 16px; /* High-density padding */
+    margin-bottom: 8px; /* Tighter stacking */
+    border: 1px solid var(--md-outline-variant); /* Flat, strict border */
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); /* Very subtle flat shadow */
+    transition: background-color 0.2s ease; /* Removed the bouncy 3D transforms */
+}
+
+/* UPGRADE 3: Advanced Native Android Tap Feedback & Ink Ripple */
+.m3-card.tap-target, .btn-primary, .list-view li {
+    position: relative;
+    overflow: hidden;
+}
+.m3-card.tap-target::after, .btn-primary::after, .list-view li::after {
+    content: "";
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.1);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+    border-radius: 50%;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    pointer-events: none;
+}
+body.dark-mode .m3-card.tap-target::after, body.dark-mode .btn-primary::after, body.dark-mode .list-view li::after {
+    background: rgba(255, 255, 255, 0.1);
+}
+.m3-card.tap-target:active::after, .btn-primary:active::after, .list-view li:active::after {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(2);
+    transition: 0s; /* Instant ripple trigger on tap */
+}
+.m3-card.tap-target:active {
+    background-color: var(--md-surface-variant);
+    transform: scale(0.96); /* Deeper press feel */
+}
+
+.form-group {
+    margin-bottom: 16px; 
+    position: relative;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.form-group label {
+    display: inline-block;
+    font-size: 12px; 
+    margin-bottom: 4px; 
+    color: var(--md-text-muted);
+    font-weight: 500; 
+    transform-origin: left bottom; 
+    transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); 
+}
+.form-group:focus-within label {
+    color: var(--md-primary); 
+    font-weight: 600; 
+    transform: translateY(-2px) scale(1.05); 
+}
+
+input[type="text"], input[type="number"], input[type="tel"], input[type="email"], input[type="date"], select, textarea {
+    width: 100%;
+    padding: 10px 12px; 
+    border-radius: 8px; 
+    font-size: 14px;
+    min-height: 44px;
+    font-family: inherit;
+    color: var(--md-on-surface);
+    border: 1px solid transparent; 
+    background: rgba(0, 0, 0, 0.02); 
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.03), 0 1px 0 rgba(255, 255, 255, 0.9);
+    /* Lock transitions to colors and transforms to keep typing ultra-fast */
+    transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+input:focus, select:focus, textarea:focus {
+    background: #ffffff !important;
+    border: 1px solid var(--md-primary) !important;
+    /* 🚨 ENTERPRISE UPGRADE: The "Stripe" Double-Ring Focus */
+    box-shadow: 0 0 0 4px var(--md-primary-container), 0 1px 2px rgba(0,0,0,0.05) !important;
+    transform: translateY(0) !important; /* Keep it perfectly stable */
+    outline: none !important;
+    z-index: 10;
+    position: relative;
+}
+body.dark-mode input:focus, body.dark-mode select:focus, body.dark-mode textarea:focus {
+    box-shadow: 0 0 0 4px rgba(143, 203, 251, 0.15) !important;
+    border-color: var(--md-primary) !important;
+}
+
+.btn-primary {
+    background: var(--md-primary);
+    color: var(--md-on-primary);
+    border: none;
+    /* UPGRADE: 56px Tall Ergonomic Standard */
+    min-height: 56px; 
+    padding: 0 32px;
+    border-radius: 28px; /* Perfectly half of 56px for a true pill shape */
+    font-size: 15px; /* Slightly larger text for the bigger button */
+    font-weight: 600; /* Bolder call-to-action */
+    letter-spacing: 0.3px;
+    display: inline-flex; /* Ensures text stays perfectly centered */
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--elevation-1);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+/* NEW: Native Button Press Animation */
+.btn-primary:active {
+    transform: scale(0.96);
+    box-shadow: none;
+    opacity: 0.9;
+}
+
+.btn-primary-small {
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    border: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.1s ease;
+}
+
+.btn-primary-small:active {
+    transform: scale(0.94);
+    background: var(--md-outline-variant);
+}
+
+/* 🚨 BIZOPS NATIVE THEME: High-Density Ledger Lists */
+.list-view {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--md-outline-variant); /* Wraps the whole list in a clean box */
+    border-radius: 8px;
+    background: var(--md-surface);
+    overflow: hidden;
+}
+
+.list-view li {
+    padding: 10px 12px; /* Tighter padding to fit 30% more rows on screen */
+    border-bottom: 1px solid var(--md-surface-variant);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    border-radius: 0; /* Flat edges to touch the list container perfectly */
+    transition: background-color 0.2s ease;
+    gap: 12px;
+    overflow: hidden;
+}
+
+/* Zebra Striping for high-speed reading */
+.list-view li:nth-child(even) {
+    background-color: var(--md-surface-variant);
+}
+
+.list-view li:last-child {
+    border-bottom: none; /* Keeps the bottom of the list box clean */
+}
+
+/* UPGRADE: Smart text truncation for long item/party names */
+.list-view li span:first-child, .list-view li div:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1; /* Pushes the price cleanly to the far right */
+}
+
+/* NEW: List Item Tap Feedback */
+.list-view li:active {
+    background-color: var(--md-surface-variant);
+}
+
+.search-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--md-surface-variant);
+    padding: 8px 16px;
+    border-radius: 24px;
+    margin-bottom: 16px;
+}
+
+.search-bar input {
+    border: none;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    outline: none;
+    font-size: 16px;
+}
+
+/* ==========================================
+   🚨 BIZOPS NATIVE THEME: Material Pill Chips
+   ========================================== */
+.filter-chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: none; 
+    margin: 0 -16px; /* Forces the scroll track to the glass edges of the phone */
+    padding-left: 16px; /* Buffers the first chip */
+    padding-right: 16px; /* Buffers the last chip */
+}
+
+.chip {
+    padding: 6px 16px;
+    border: 1px solid var(--md-outline-variant); /* Softer native border */
+    border-radius: 50px; /* True Android Pill Shape */
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    color: var(--md-on-surface-variant);
+    background: var(--md-surface);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.chip:active {
+    transform: scale(0.95);
+    background-color: var(--md-surface-variant);
+}
+
+.chip.active {
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    border-color: transparent;
+    font-weight: 500;
+}
+
+/* ==========================================
+   FULL-SCREEN ACTIVITIES & BOTTOM SHEETS
+   ========================================== */
+.sheet-overlay { 
+    position: fixed; 
+    inset: 0; 
+    /* PREMIUM UPGRADE: Soft Blur Overlay */
+    background: rgba(0,0,0,0.35); 
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0; 
+    pointer-events: none; 
+    transition: opacity 0.3s ease;
+}
+
+.sheet-overlay { z-index: 2500; } 
+
+.sheet-overlay.open { 
+    opacity: 1; 
+    pointer-events: auto; 
+}
+
+/* UPGRADE 4: Full Screen Activities (Native iOS/Android Horizontal Slide) */
+.activity-screen { 
+    position: fixed; 
+    top: 0; left: 0; right: 0; bottom: 0; 
+    background-color: var(--md-background) !important; 
+    z-index: 4000; 
+    display: flex; 
+    flex-direction: column; 
+    /* CHANGED: Now slides in from the right edge of the screen */
+    transform: translateX(100%); 
+    opacity: 0; 
+    /* Slightly faster transition to match native swipe speeds */
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease; 
+    /* REMOVED will-change to unlock inner scrolling */
+}
+
+.activity-screen.open { 
+    transform: translateX(0); 
+    opacity: 1;
+}
+
+/* FIX: Completely hide the bottom menu and FAB when a full-screen form/document is open */
+body:has(.activity-screen.open) .bottom-nav,
+body:has(.activity-screen.open) .floating-action-button {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(100px) !important; /* Slides them down off the screen seamlessly */
+}
+
+.activity-header { 
+    display: flex; align-items: center; justify-content: space-between; 
+    padding: 12px 16px; 
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    /* 🚨 BIZOPS NATIVE THEME: Solid Primary Color Action Bar */
+    background-color: var(--md-primary); 
+    color: var(--md-on-primary); /* Forces text and icons to be white */
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.2); /* Classic Android Elevation Drop Shadow */
+    border-bottom: none; 
+    z-index: var(--z-header, 100); 
+}
+
+/* Ensure icons inside the new dark header remain visible */
+.activity-header .material-symbols-outlined {
+    color: var(--md-on-primary);
+}
+
+/* Fix specific button circles inside the new dark header so they pop */
+.activity-header .icon-circle {
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
+}
+
+body.dark-mode .activity-header {
+    background-color: rgba(26, 28, 30, 0.85); 
+    border-bottom: 1px solid rgba(67, 71, 78, 0.3); 
+}
+
+.activity-content { 
+    flex: 1; 
+    overflow-y: auto; 
+    padding: 16px; 
+    padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); 
+    -webkit-overflow-scrolling: touch; /* ADDED for smooth scrolling */
+}
+
+/* Bottom Sheets (Slide Up) */
+.bottom-sheet { 
+    position: fixed; 
+    bottom: 0; left: 0; right: 0; 
+    background-color: var(--md-surface) !important; 
+    border-radius: 28px 28px 0 0; 
+    z-index: 3000; 
+    box-shadow: none; 
+    display: flex; flex-direction: column; 
+    height: auto;
+    max-height: 85vh; 
+    padding-bottom: env(safe-area-inset-bottom, 0px); 
+    
+    /* 🚀 ENTERPRISE UPGRADE: GPU HARDWARE ACCELERATION */
+    transform: translateY(100%) translateZ(0); 
+    will-change: transform;
+    backface-visibility: hidden;
+    perspective: 1000px;
+    
+    transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.3s ease; 
+}
+
+/* UPGRADE: Native Drag Handle Pill */
+.bottom-sheet::before {
+    content: '';
+    display: block;
+    width: 48px;
+    height: 5px;
+    background: rgba(0, 0, 0, 0.15); /* Softer contrast */
+    border-radius: 5px; /* Perfect pill */
+    margin: 12px auto 0;
+    flex-shrink: 0;
+}
+body.dark-mode .bottom-sheet::before {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.bottom-sheet.open { 
+    /* Maintains GPU 3D lock while open */
+    transform: translateY(0) translateZ(0); 
+    box-shadow: 0 -4px 24px rgba(0,0,0,0.4); 
+}
+
+.sheet-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px; border-bottom: 1px solid var(--md-surface-variant);
+}
+
+/* ==========================================
+   UTILITIES & ANIMATIONS
+   ========================================== */
+.hidden { display: none !important; }
+.tap-target { cursor: pointer; }
+.color-primary { color: var(--md-primary); }
+.large-text { font-size: 16px; font-weight: 500; }
+.mt-2 { margin-top: 8px !important; }
+
+/* UPGRADE 3: Visual Empty States */
+.empty-state { 
+    display: flex !important; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 40px 20px !important; 
+    font-weight: 600;
+    
+    /* ENTERPRISE UPGRADE: Silver Shimmer Animation */
+    background: linear-gradient(110deg, var(--md-text-muted) 35%, var(--md-on-surface) 50%, var(--md-text-muted) 65%);
+    background-size: 200% auto;
+    color: transparent !important;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: text-shimmer 2.5s linear infinite;
+}
+
+@keyframes text-shimmer {
+    to { background-position: -200% center; }
+}
+
+/* INJECT: Beautiful grey icon into basic empty states (ignores the ones that already have custom SVGs!) */
+.empty-state:not(:has(svg))::before {
+    content: "receipt_long"; 
+    font-family: 'Material Symbols Outlined';
+    font-size: 56px;
+    color: var(--md-outline-variant);
+    margin-bottom: 12px;
+    opacity: 0.5;
+    font-weight: normal;
+}
+
+/* 🚨 BIZOPS NATIVE THEME: Left-Aligned Material Subheaders */
+.date-divider {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 5 !important;
+    background: var(--md-surface-variant) !important; /* Solid Android grey */
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    margin: 0 -16px !important; /* Stretch to screen edges */
+    padding: 8px 16px !important;
+    display: flex !important;
+    justify-content: flex-start !important; /* Push text to the left */
+    border-bottom: 1px solid var(--md-outline-variant) !important;
+}
+.date-divider span {
+    background: transparent !important;
+    color: var(--md-on-surface-variant) !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    pointer-events: auto !important;
+    text-transform: uppercase !important; /* Sharp native look */
+}
+body.dark-mode .date-divider {
+    background: #2a2d31 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.icon-circle {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    /* ENTERPRISE UPGRADE: Dynamic Neon Glow */
+    box-shadow: 0 8px 16px color-mix(in srgb, currentColor 25%, transparent);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.splash-screen {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background-color: var(--md-primary);
+    z-index: 9999;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    transition: opacity 0.5s ease;
+}
+
+.logo-circle, .logo-circle-large {
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    display: flex; justify-content: center; align-items: center;
+}
+.logo-circle { width: 56px; height: 56px; }
+.logo-circle-large { width: 96px; height: 96px; }
+
+.loader-spinner {
+    width: 40px; height: 40px;
+    border: 4px solid rgba(255,255,255,0.3);
+    border-top: 4px solid white;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.fade-out { opacity: 0 !important; pointer-events: none; }
+
+/* UPGRADE 5: Skeleton Loader Animation */
+.skeleton {
+    background: #eee;
+    background: linear-gradient(110deg, #ececec 8%, #f5f5f5 18%, #ececec 33%);
+    border-radius: 8px;
+    background-size: 200% 100%;
+    animation: 1.5s shine linear infinite;
+    color: transparent !important; /* Hides text while loading */
+}
+body.dark-mode .skeleton {
+    background: #2a2d31;
+    background: linear-gradient(110deg, #2a2d31 8%, #3a3d42 18%, #2a2d31 33%);
+    background-size: 200% 100%;
+}
+@keyframes shine {
+    to { background-position-x: -200%; }
+}
+
+/* Print Handling & PDF Engine Fix */
+.print-only { 
+    position: absolute !important; 
+    left: -9999px !important; 
+    top: -9999px !important;
+    visibility: hidden;
+    width: 800px; 
+}
+
+@media print {
+    /* Hide all app UI elements */
+    .bottom-nav, #main-fab, .activity-header, .search-bar, 
+    .bottom-sheet, .sheet-overlay, .floating-action-button, #update-banner {
+        display: none !important;
+    }
+    
+    /* Reset app backgrounds to pure white to save ink and kill blank pages */
+    body, .main-content, .activity-screen, #app-shell, html {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        height: auto !important; 
+        min-height: auto !important;
+        /* 🚨 CRITICAL FIX: Kills position fixed so long invoices don't get sliced in half! */
+        position: relative !important; 
+        transform: none !important;
+    }
+    
+    /* Ensure the generated PDF area takes up the full physical page */
+    #print-area {
+        display: block !important;
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        background: #ffffff !important;
+        z-index: 999999 !important;
+    }
+
+    /* Force browsers to print the colored header backgrounds and shaded total boxes */
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    /* PREVENT PRINTER FROM SLICING INVOICE ROWS IN HALF */
+    tr, .invoice-row, .m3-card, li {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    /* Kill default browser margins that push content onto page 2 */
+    @page {
+        margin: 0.5cm; 
+    }
+}
+/* ========================================== */
+/* NEW CODE: DARK MODE & TOAST NOTIFICATIONS  */
+/* ========================================== */
+
+/* 1. Dark Mode Color Overrides */
+body.dark-mode {
+    --md-primary: #8fcbfb;
+    --md-on-primary: #000000;
+    --md-primary-container: #004a7a;
+    --md-on-primary-container: #cce5ff;
+    /* TRUE BLACK AMOLED FIX */
+    --md-surface: #0c0c0c; 
+    --md-background: #000000; 
+    --md-on-surface: #e2e2e6;
+    --md-surface-variant: #1c1c1e;
+    --md-on-surface-variant: #c3c7cf;
+    --md-text-muted: #8d9199;
+    --md-outline-variant: #2c2c2e;
+    
+    background-color: var(--md-background);
+    color: var(--md-on-surface);
+    color-scheme: dark; /* NATIVE BROWSER DARK MODE TIE-IN */
+}
+
+/* Fix card borders and shadows in Dark Mode */
+body.dark-mode .m3-card, body.dark-mode .app-bar, body.dark-mode .bottom-bar {
+    border: 1px solid rgba(255, 255, 255, 0.08) !important; 
+    border-bottom: 1px solid rgba(0, 0, 0, 1) !important; 
+    /* TRUE BLACK AMOLED SHADOWS */
+    background: #0c0c0c !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* --- NEW: Strict A4 Document Formatting --- */
+.a4-document {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    padding: 15mm;
+    background: white;
+    box-sizing: border-box;
+    box-shadow: 0 0 15px rgba(0,0,0,0.15);
+    color: black;
+    font-size: 12px;
+}
+
+@media print {
+    .a4-document {
+        width: 100%;
+        min-height: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+    }
+}
+/* 🚨 ENTERPRISE UPGRADE: Floating Dynamic Offline Pill */
+.offline-banner {
+    position: fixed !important; 
+    /* Safely pushes it below the physical camera notch and status bar! */
+    top: calc(12px + env(safe-area-inset-top, 0px)) !important; 
+    left: 50% !important;
+    
+    /* Centers it perfectly and hides it off-screen by default */
+    transform: translateX(-50%) translateY(-150%) !important; 
+    
+    width: auto !important;
+    min-width: 220px;
+    
+    /* Premium Translucent Red Glass */
+    background: rgba(186, 26, 26, 0.90) !important; 
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    
+    color: #ffffff !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px !important;
+    text-align: center !important;
+    padding: 10px 24px !important;
+    border-radius: 50px !important; /* Perfect Pill Shape */
+    
+    /* 3D Drop Shadow so it pops off the background */
+    box-shadow: 0 12px 24px rgba(186, 26, 26, 0.3), 0 2px 8px rgba(0,0,0,0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    
+    z-index: 99999 !important; /* Absolute top layer, nothing covers it */
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.4s ease, box-shadow 0.4s ease !important;
+    
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+}
+
+/* The Apple-style spring bounce when it drops down */
+.offline-banner.show {
+    transform: translateX(-50%) translateY(0) !important;
+}
+
+/* Smooth transition to Neon Green when the internet reconnects */
+.offline-banner.online {
+    background: rgba(20, 108, 46, 0.90) !important;
+    box-shadow: 0 12px 24px rgba(20, 108, 46, 0.3), 0 2px 8px rgba(0,0,0,0.1) !important;
+}
+/* UPGRADE 2: Fintech Success Animation */
+.success-circle {
+    width: 80px; height: 80px; 
+    background: var(--md-success); 
+    border-radius: 50%;
+    display: flex; justify-content: center; align-items: center;
+    transform: scale(0); 
+    animation: popIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    box-shadow: 0 8px 32px rgba(20, 108, 46, 0.4);
+}
+.success-circle .check-mark {
+    color: white; font-size: 48px; opacity: 0;
+    animation: checkShow 0.3s ease 0.3s forwards;
+}
+@keyframes popIn { 
+    0% { transform: scale(0); } 
+    80% { transform: scale(1.1); } 
+    100% { transform: scale(1); } 
+}
+@keyframes checkShow { to { opacity: 1; } }
+/* ==========================================
+   FINAL PREMIUM NATIVE UX UPGRADES
+   ========================================== */
+
+/* UPGRADE 1: Material Design Ripple */
+.tap-target {
+    overflow: hidden;
+}
+/* Prevent overriding the fixed FAB */
+.tap-target:not(.floating-action-button) {
+    position: relative;
+}
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    animation: ripple-anim 0.6s linear forwards;
+    background: rgba(150, 150, 150, 0.3);
+    pointer-events: none;
+    z-index: 10;
+}
+@keyframes ripple-anim {
+    to { transform: scale(4); opacity: 0; }
+}
+
+/* UPGRADE 2: Sticky Date Headers */
+.date-divider {
+    position: sticky !important;
+    top: 0;
+    z-index: 5;
+    background: rgba(253, 252, 255, 0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    margin: 0 -16px;
+    padding: 8px 16px;
+}
+body.dark-mode .date-divider {
+    background: rgba(26, 28, 30, 0.85);
+}
+
+/* UPGRADE 3: Skeleton Loading Screens */
+.skeleton-card {
+    height: 68px; 
+    background: var(--md-surface-variant);
+    border-radius: 12px; 
+    margin-bottom: 8px;
+    animation: pulse-bg 1.5s infinite ease-in-out;
+}
+@keyframes pulse-bg {
+    0% { opacity: 0.6; } 
+    50% { opacity: 0.3; } 
+    100% { opacity: 0.6; }
+}
+/* ==========================================
+   PREMIUM NATIVE UI/UX UPGRADES 
+   ========================================== */
+
+/* 2. iOS-Style Glassmorphism (Sticky Blur Headers) */
+.activity-header, .date-divider {
+    background: rgba(253, 252, 255, 0.85) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(0,0,0,0.05) !important;
+}
+.dark-mode .activity-header, .dark-mode .date-divider {
+    background: rgba(17, 19, 21, 0.85) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.05) !important;
+}
+/* 🚨 BIZOPS NATIVE THEME: Strict Android Square Checkboxes */
+input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: transparent;
+    margin: 0;
+    font: inherit;
+    color: currentColor;
+    width: 20px; /* Slightly more compact for Android data grids */
+    height: 20px;
+    border: 2px solid var(--md-outline-variant);
+    border-radius: 2px; /* Classic Android slight geometric curve */
+    display: grid;
+    place-content: center;
+    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+input[type="checkbox"]::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    transform: scale(0);
+    transform-origin: bottom left;
+    transition: 120ms transform ease-in-out;
+    box-shadow: inset 1em 1em white;
+    background-color: white;
+}
+input[type="checkbox"]:checked {
+    background-color: var(--md-primary);
+    border-color: var(--md-primary);
+}
+input[type="checkbox"]:checked::before {
+    transform: scale(1);
+}
+/* ==========================================
+   ELITE UI UPGRADES (WATERFALL & FROSTED GLASS)
+   ========================================== */
+
+/* 1. Smooth Native Tab Fade-In */
+.active-screen {
+    animation: screenFadeIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes screenFadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* OPTION 2: Waterfall Cascade Animation */
+@keyframes waterfallFadeSlide {
+    0% { opacity: 0; transform: translateY(25px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Apply the animation to all cards when their screen becomes active */
+.active-screen .m3-card,
+.activity-content .m3-card,
+#timeline-list .m3-card {
+    animation: waterfallFadeSlide 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* Stagger the delays so they flow in beautifully one by one */
+.active-screen .m3-card:nth-child(1), .activity-content .m3-card:nth-child(1) { animation-delay: 0.00s; }
+.active-screen .m3-card:nth-child(2), .activity-content .m3-card:nth-child(2) { animation-delay: 0.05s; }
+.active-screen .m3-card:nth-child(3), .activity-content .m3-card:nth-child(3) { animation-delay: 0.10s; }
+.active-screen .m3-card:nth-child(4), .activity-content .m3-card:nth-child(4) { animation-delay: 0.15s; }
+.active-screen .m3-card:nth-child(5), .activity-content .m3-card:nth-child(5) { animation-delay: 0.20s; }
+.active-screen .m3-card:nth-child(6), .activity-content .m3-card:nth-child(6) { animation-delay: 0.25s; }
+.active-screen .m3-card:nth-child(7), .activity-content .m3-card:nth-child(7) { animation-delay: 0.30s; }
+.active-screen .m3-card:nth-child(8), .activity-content .m3-card:nth-child(8) { animation-delay: 0.35s; }
+.active-screen .m3-card:nth-child(9), .activity-content .m3-card:nth-child(9) { animation-delay: 0.40s; }
+.active-screen .m3-card:nth-child(n+10), .activity-content .m3-card:nth-child(n+10) { animation-delay: 0.45s; }
+
+/* OPTION 3: Frosted Glass Sticky Search Bars */
+.search-bar {
+    position: sticky !important;
+    /* FIX: Removed 'env()' to fix Android WebView misalignment */
+    top: -1px !important; 
+    z-index: 45 !important; /* FIX: Kept high enough to float over lists, but well below sheets/overlays */
+    
+    /* The Glassmorphism Magic */
+    background: rgba(223, 226, 235, 0.7) !important; 
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06) !important;
+    border: 1px solid rgba(255,255,255,0.4) !important;
+    transition: all 0.3s ease;
+}
+
+/* Adjust the frosted glass for Dark Mode automatically */
+body.dark-mode .search-bar {
+    background: rgba(67, 71, 78, 0.7) !important;
+    border: 1px solid rgba(0,0,0,0.2) !important;
+}
+/* ==========================================
+   THE FINAL UI POLISH: MICRO-INTERACTIONS
+   ========================================== */
+
+/* 1. Dynamic Glass Toast Notifications (Apple/Material 3 Hybrid) */
+#toast-container {
+    position: fixed;
+    top: calc(20px + env(safe-area-inset-top, 0px)); 
+    left: 50%;
+    transform: translateX(-50%); /* Bulletproof absolute centering */
+    display: flex; 
+    flex-direction: column; 
+    align-items: center;
+    pointer-events: none; 
+    z-index: 99999;
+    gap: 10px;
+    width: 90%; /* Stops it from touching the screen edges */
+    max-width: 400px;
+}
+.toast {
+    background: rgba(26, 28, 30, 0.85) !important;
+    color: #ffffff !important;
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    padding: 12px 24px;
+    border-radius: 100px; /* Perfect pill shape */
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+    transform: translateY(-50px) scale(0.9);
+    opacity: 0;
+    text-align: center;
+    word-wrap: break-word; /* Prevents text cutoff */
+    transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+}
+.toast.show {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+}
+body.dark-mode .toast { 
+    background: rgba(223, 226, 235, 0.9) !important; 
+    color: #1a1c1e !important; 
+}
+
+/* 2. Invisible Native Scrollbars */
+::-webkit-scrollbar {
+    width: 0px; /* Completely hides vertical scrollbar */
+    height: 0px; /* Completely hides horizontal scrollbar */
+    background: transparent;
+}
+* {
+    scrollbar-width: none; /* Hides on Firefox */
+    -ms-overflow-style: none; /* Hides on older Edge/IE */
+}
+
+/* 3. Magnetic Input Focus States */
+input:focus, select:focus, textarea:focus {
+    outline: none !important;
+    background: var(--md-primary-container) !important;
+    border-color: var(--md-primary) !important;
+    box-shadow: 0 0 0 3px rgba(0, 97, 164, 0.15) !important;
+    transition: all 0.25s ease-out;
+}
+body.dark-mode input:focus, body.dark-mode select:focus {
+    box-shadow: 0 0 0 3px rgba(209, 228, 255, 0.1) !important;
+}
+
+/* --- NEW: FIX UGLY SEARCH BAR FOCUS CLASH --- */
+.search-bar input:focus {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+/* ==========================================
+   ELITE EMOTIONAL UX: ANIMATIONS & TRANSITIONS
+   ========================================== */
+
+/* 1. The Passcode Shake (Error State) */
+@keyframes shake-error {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+}
+.shake-error {
+    animation: shake-error 0.4s cubic-bezier(.36,.07,.19,.97) both !important;
+    border-color: var(--md-error) !important;
+    background-color: #fff0f2 !important;
+    color: var(--md-error) !important;
+}
+
+/* 2. The Victory Draw (Success Checkmark) */
+.checkmark-circle {
+    stroke: var(--md-success);
+    stroke-width: 3;
+    stroke-dasharray: 166;
+    stroke-dashoffset: 166;
+    animation: stroke-circle 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+.checkmark-check {
+    stroke: var(--md-success);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    animation: stroke-check 0.4s cubic-bezier(0.65, 0, 0.45, 1) 0.4s forwards;
+}
+@keyframes stroke-circle { 100% { stroke-dashoffset: 0; } }
+@keyframes stroke-check { 100% { stroke-dashoffset: 0; } }
+
+body.dark-mode #success-animation { background: rgba(17, 19, 21, 0.85) !important; }
+
+/* 3. The Eclipse Dark Mode (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+/* ==========================================
+   ELITE UI: STICKY FORM TOTALS
+   ========================================== */
+.sticky-totals {
+    position: relative; /* FIX: Stops the box from aggressively floating over the keyboard */
+    z-index: 10;
+    margin-top: 16px; /* Gives some breathing room from the items table */
+    
+    /* Kept the premium glass look */
+    background: rgba(255, 255, 255, 0.85) !important;
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    
+    /* Standardized the shadow so it blends with the other cards */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+    border: 1px solid var(--md-outline-variant) !important;
+    transition: all 0.3s ease;
+}
+
+body.dark-mode .sticky-totals {
+    background: rgba(35, 38, 41, 0.85) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+}
+/* ==========================================
+   ELITE CSS: TACTILE, FOCUS, & PRINT
+   ========================================== */
+
+/* 1. Tactile "Squish" Buttons (Physicality) */
+/* Only apply physical squish to actual buttons */
+.btn-primary:active, 
+.btn-primary-small:active, 
+.icon-circle.tap-target:active,
+.floating-action-button:active {
+    transform: scale(0.96) !important;
+    transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 🚨 ENTERPRISE UPGRADE: Flash-Highlight for Data Rows (No shrinking!) */
+.m3-card.tap-target:active, .list-view li:active, .virtual-item:active {
+    transform: scale(1) !important; /* Keep it perfectly stable */
+    background-color: rgba(0, 97, 164, 0.08) !important; /* Soft primary blue flash */
+    transition: background-color 0s !important; /* Instant feedback */
+}
+body.dark-mode .m3-card.tap-target:active, body.dark-mode .list-view li:active {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* 2. The "Card Glow" Focus */
+.m3-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.m3-card:focus-within {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(0, 97, 164, 0.12) !important;
+    border-color: var(--md-primary) !important;
+}
+body.dark-mode .m3-card:focus-within {
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6) !important;
+    border-color: var(--md-primary-container) !important;
+}
+
+/* 3. The "Ink-Saver" Print Stylesheet */
+@media print {
+    /* Hide all app UI elements */
+    .bottom-nav, #main-fab, .activity-header, .search-bar, 
+    .bottom-sheet, .sheet-overlay, .floating-action-button, #update-banner {
+        display: none !important;
+    }
+    
+    /* Reset app backgrounds to pure white to save ink */
+    body, .main-content, .activity-screen, #app-shell, html {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+    }
+    
+    /* Ensure the generated PDF area takes up the full physical page */
+    #print-area {
+        display: block !important;
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        background: #ffffff !important;
+        z-index: 999999 !important;
+    }
+
+    /* Force browsers to print the colored header backgrounds and shaded total boxes */
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    /* PREVENT PRINTER FROM SLICING INVOICE ROWS IN HALF */
+    tr, .invoice-row, .m3-card, li {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+}
+/* ==========================================
+   THE ABSOLUTE PINNACLE: "BESTEST EVER" UX
+   ========================================== */
+
+/* 1. The Breathing FAB (Continuous Pulse Animation) */
+@keyframes breathing-pulse {
+    0% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 0 rgba(0, 97, 164, 0.4); }
+    70% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 15px rgba(0, 97, 164, 0); }
+    100% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 0 rgba(0, 97, 164, 0); }
+}
+body.dark-mode .floating-action-button {
+    animation: breathing-pulse-dark 2.5s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes breathing-pulse-dark {
+    0% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(143, 203, 251, 0.3); }
+    70% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 15px rgba(143, 203, 251, 0); }
+    100% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(143, 203, 251, 0); }
+}
+.floating-action-button {
+    animation: breathing-pulse 2.5s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.floating-action-button:active {
+    animation: none !important; /* Stops breathing while you press it */
+}
+
+/* 2. Apple-Tier Frosted Bottom Nav */
+.bottom-nav {
+    background: rgba(255, 255, 255, 0.60) !important;
+    backdrop-filter: blur(24px) saturate(200%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(200%) !important;
+    border-top: 0.5px solid rgba(0, 0, 0, 0.08) !important;
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.03) !important;
+}
+body.dark-mode .bottom-nav {
+    background: rgba(17, 19, 21, 0.65) !important;
+    border-top: 0.5px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.4) !important;
+}
+
+/* 3. Premium Custom Text Selection (Matches your Blue Brand) */
+::selection {
+    background: var(--md-primary) !important;
+    color: var(--md-on-primary) !important;
+    text-shadow: none !important;
+}
+::-moz-selection {
+    background: var(--md-primary) !important;
+    color: var(--md-on-primary) !important;
+    text-shadow: none !important;
+}
+
+/* 4. Fix for Mobile Safari Notch/Bottom Bar Gap */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+    .bottom-nav {
+        padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+        height: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+}
+/* ==========================================
+   DARK MODE TOGGLE ANIMATION
+   ========================================== */
+body.dark-mode .theme-toggle-track {
+    background: var(--md-primary) !important;
+}
+body.dark-mode .theme-toggle-knob {
+    transform: translateX(16px);
+    background: var(--md-on-primary) !important;
+}
+/* ==========================================
+   BUG FIX: BOTTOM SHEETS OVER ACTIVITIES
+   ========================================== */
+.sheet-overlay {
+    z-index: 5000 !important;
+}
+.bottom-sheet {
+    z-index: 5100 !important;
+}
+/* ==========================================
+   ENTERPRISE UPGRADE: VIRTUAL KEYBOARD SHIELD
+   ========================================== */
+/* Automatically hides the bottom UI when the mobile keyboard pops up,
+   preventing the nav bar from squishing into the middle of the screen. */
+
+@media (max-width: 768px) {
+    body:has(input:focus, textarea:focus) .bottom-nav,
+    body:has(input:focus, textarea:focus) .floating-action-button,
+    body:has(input:focus, textarea:focus) #update-banner {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transform: translateY(100px) !important;
+        transition: none !important; /* Instant hide so it doesn't lag */
+    }
+    
+    /* Give the active screen a little extra breathing room at the bottom so they can scroll to the 'Save' button while the keyboard is open */
+    body:has(input:focus, textarea:focus) .activity-content,
+    body:has(input:focus, textarea:focus) .main-content {
+        /* FIX: Changed from 50vh to a static pixel amount, and added a transition so it doesn't violently break the scroll position */
+        padding-bottom: 250px !important; 
+        transition: padding-bottom 0.3s ease-out;
+    }
+}
+/* ==========================================
+   ENTERPRISE UPGRADE: NATIVE FILE UPLOADERS
+   ========================================== */
+/* Hijacks the ugly default browser file input and turns it into a premium dropzone */
+
+input[type="file"] {
+    padding: 10px;
+    background: var(--md-surface-variant);
+    border: 2px dashed var(--md-outline-variant);
+    border-radius: 12px;
+    color: var(--md-on-surface-variant);
+    font-size: 13px;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s ease;
+}
+
+/* Styles the actual "Choose File" button inside the input */
+input[type="file"]::file-selector-button {
+    background: var(--md-primary);
+    color: var(--md-on-primary);
+    border: none;
+    padding: 8px 16px;
+    border-radius: 20px; /* Pill shape matching your primary buttons */
+    font-weight: 500;
+    font-size: 13px;
+    margin-right: 12px;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.2s ease;
+    box-shadow: var(--elevation-1);
+}
+
+/* Add the physical squish to the inner upload button */
+input[type="file"]::file-selector-button:active {
+    transform: scale(0.95);
+    box-shadow: none;
+}
+
+input[type="file"]:focus {
+    border-color: var(--md-primary);
+    background: rgba(0, 97, 164, 0.05); /* Very subtle primary tint */
+}
+
+body.dark-mode input[type="file"] {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(0, 0, 0, 0.2);
+}
+/* ==========================================
+   ENTERPRISE UPGRADE: DATA TABLE MASTERY
+   ========================================== */
+
+/* 1. Sticky Table Headers */
+table {
+    position: relative;
+    border-collapse: collapse; /* Required for sticky borders */
+}
+
+table th {
+    position: sticky;
+    top: 0;
+    /* Must have a solid background so scrolling text doesn't bleed through */
+    background: var(--md-surface-variant) !important; 
+    z-index: 5; /* Floats above the scrolling table rows */
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05); /* Casts a tiny shadow onto the scrolling data */
+}
+
+/* Fix for Dark Mode Sticky Headers */
+body.dark-mode table th {
+    background: #2a2d31 !important; 
+    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+}
+
+/* 2. Enterprise Zebra Striping (Subtle Alternating Rows) */
+tbody tr:nth-child(even) {
+    background-color: rgba(0, 0, 0, 0.02); /* Extremely faint tint */
+}
+
+body.dark-mode tbody tr:nth-child(even) {
+    background-color: rgba(255, 255, 255, 0.02);
+}
+
+/* 3. Row Hover / Tap Highlight */
+/* When a user taps a row, it highlights slightly so they know they selected it */
+tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+tbody tr:active {
+    background-color: rgba(0, 97, 164, 0.08) !important; /* Soft Primary Blue highlight */
+}
+
+body.dark-mode tbody tr:active {
+    background-color: rgba(143, 203, 251, 0.15) !important;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: FROSTED GLASS UI       */
+/* ========================================== */
+
+/* Target the Top Headers and Bottom Navigation */
+.bottom-nav, 
+.activity-header, 
+.screen-header,
+.sheet-header {
+    /* 1. Make the background 85% solid so the text remains readable */
+    background: color-mix(in srgb, var(--md-surface) 85%, transparent) !important;
+    
+    /* 2. Apply the Apple iOS style heavy blur to whatever is underneath */
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important; 
+}
+
+/* 3. Add a microscopic translucent border to define the edges of the glass */
+.activity-header, 
+.screen-header,
+.sheet-header {
+    border-bottom: 1px solid rgba(128, 128, 128, 0.15) !important;
+}
+
+.bottom-nav {
+    border-top: 1px solid rgba(128, 128, 128, 0.15) !important;
+    box-shadow: none !important; /* Remove harsh solid shadows to let the glass shine */
+}
+
+/* 4. Fix the specific Report Viewer header so it gets a tinted glass effect */
+#activity-report-viewer .activity-header {
+    background: color-mix(in srgb, var(--md-primary-container) 85%, transparent) !important;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: CINEMATIC FOCUS MODE   */
+/* ========================================== */
+
+/* 1. Give all form groups a smooth animation timer */
+.form-group {
+    transition: opacity 0.3s ease, transform 0.3s ease !important;
+}
+
+/* 2. THE MAGIC: If a form has a focused input, dim all other form groups by 65% */
+form:has(input:focus, textarea:focus, select:focus) .form-group:not(:has(input:focus, textarea:focus, select:focus)) {
+    opacity: 0.35 !important;
+}
+
+/* 3. Slightly magnify the active form group to bring it closer to the user */
+.form-group:has(input:focus, textarea:focus, select:focus) {
+    transform: scale(1.02);
+}
+
+/* 4. Add a premium glow and elevate the actual text box above the dimmed background */
+.form-group input:focus, 
+.form-group textarea:focus, 
+.form-group select:focus {
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12) !important;
+    border-color: var(--md-primary) !important;
+    background-color: var(--md-surface) !important;
+    z-index: 10;
+    position: relative;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: THUMB ZONE ACTION BAR  */
+/* ========================================== */
+
+.thumb-action-bar {
+    position: fixed;
+    bottom: 0; left: 0; width: 100%;
+    padding: 8px 12px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom)); 
+    background: color-mix(in srgb, var(--md-surface) 85%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--md-outline-variant);
+    display: flex;
+    gap: 0; 
+    justify-content: stretch;
+    z-index: 1000; 
+}
+
+.thumb-action-bar button {
+    flex: 1;
+    margin: 0; 
+    height: 48px; 
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.1em;
+}
+
+.thumb-action-bar button:first-child {
+    background-color: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+    border-radius: 10px 0 0 10px;
+    border-right: 1px solid rgba(0,0,0,0.06);
+}
+
+.thumb-action-bar button:last-child {
+    background-color: var(--md-primary);
+    color: var(--md-on-primary);
+    border-radius: 0 10px 10px 0;
+}
+
+.form-bottom-spacer {
+    height: 90px;
+    width: 100%;
+}
+
+/* ========================================== */
+/* 🚨 BIZOPS NATIVE THEME: ULTIMATE FUSED SEARCH BAR */
+/* ========================================== */
+
+.search-bar, 
+.search-container {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 0 !important; 
+    flex-wrap: nowrap !important;
+    
+    border-radius: 0 !important; 
+    background: var(--md-surface) !important; 
+    border: none !important;
+    border-bottom: 1px solid var(--md-outline-variant) !important; 
+    box-shadow: none !important;
+    
+    /* 🚨 FIX: Using 'auto' instead of 'calc' prevents the bar from bleeding off the screen! */
+    width: auto !important; 
+    align-self: stretch !important;
+    box-sizing: border-box !important;
+    
+    margin-top: calc(-16px - env(safe-area-inset-top, 0px)) !important;
+    margin-left: -16px !important; 
+    margin-right: -16px !important; 
+    margin-bottom: 16px !important;
+    padding: 12px 16px !important; 
+    
+    position: sticky !important; 
+    top: 0 !important;
+    z-index: 100 !important; 
+}
+
+body.dark-mode .search-bar, 
+body.dark-mode .search-container {
+    background: #121212 !important; 
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Strip the button and turn it into a prefix */
+.search-bar > button:first-child, 
+.search-container > button:first-child {
+    background: transparent !important; 
+    color: var(--md-primary) !important; 
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    border-right: 2px solid var(--md-outline-variant) !important; 
+    padding: 0 12px 0 0 !important; 
+    margin-right: 12px !important; 
+    height: 24px !important; 
+    font-weight: 700 !important;
+    font-size: 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    min-width: max-content !important; 
+    cursor: pointer !important;
+    flex-shrink: 0 !important; /* Protects button text */
+}
+
+body.dark-mode .search-bar > button:first-child, 
+body.dark-mode .search-container > button:first-child {
+    border-right: 2px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Specific color override for Purchases */
+.search-bar > button.purchase-btn {
+    color: var(--md-error) !important;
+}
+
+.search-bar input, .search-container input {
+    flex: 1 1 auto !important;
+    min-width: 0 !important; 
+    padding: 0 8px !important; /* Adds safe breathing room to the text */
+    margin: 0 !important;
+    font-size: 16px !important; 
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* 🚨 FIX: Protects the Add (+) Button and Filter icons from being squished! */
+.search-bar > span, .search-container > span {
+    flex-shrink: 0 !important; /* Locks icon width so they stay perfectly circular/aligned */
+    margin-left: 4px !important; /* Replaces the oversized 12px margin that pushed icons away */
+}
+
+.search-bar > div, .search-container > div {
+    flex-shrink: 0 !important; /* Protects the "Total Amount" box from being squished */
+}
+
+/* Fixes the ugly inner box outline when tapping */
+.search-bar input,
+.search-bar input:focus {
+    border: none !important;
+    background: transparent !important;
+    outline: none !important; /* This specifically kills the tap rectangle */
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: ANTI-DOUBLE-SUBMIT     */
+/* ========================================== */
+.btn-loading {
+    opacity: 0.7 !important;
+    pointer-events: none !important; /* Physically blocks double-taps */
+    position: relative !important;
+    color: transparent !important; /* Hides the original text */
+}
+
+.btn-loading::after {
+    content: "Saving...";
+    position: absolute;
+    top: 50%; 
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: ULTRA-MINIMAL SEARCH   */
+/* ========================================== */
+/* Hides only the magnifying glass icon (the first icon) in the search bar */
+.search-bar > span.material-symbols-outlined:first-child {
+    display: none !important;
+}
+
+/* Adds a little breathing room to the left since the icon is gone */
+.search-bar input {
+    padding-left: 4px !important;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: PREMIUM NATIVE SELECTS */
+/* ========================================== */
+select {
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2373777f'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 16px center !important; 
+    background-size: 24px !important;
+    padding-right: 48px !important; 
+    cursor: pointer;
+}
+
+body.dark-mode select {
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23c3c7cf'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") !important;
+}
+
+select:focus {
+    box-shadow: 0 0 0 3px rgba(0, 97, 164, 0.15) !important;
+    border-color: var(--md-primary) !important;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: FORCE NATIVE SEARCH BAR */
+/* ========================================== */
+/* Prevents Chrome/Safari from injecting ugly white backgrounds into inputs on live servers */
+.search-container input,
+.search-bar input,
+input[type="search"] {
+    background-color: transparent !important;
+    color: var(--md-on-surface) !important;
+}
+
+/* Fixes Chrome's aggressive yellow/blue autofill background that ruins dark mode */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active{
+    -webkit-box-shadow: 0 0 0 30px var(--md-surface) inset !important;
+    -webkit-text-fill-color: var(--md-on-surface) !important;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: MATERIAL TOUCH RIPPLE  */
+/* ========================================== */
+.ripple-span {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    animation: ripple-animation 600ms linear;
+    background-color: rgba(255, 255, 255, 0.4); /* Soft white glow */
+    pointer-events: none; /* Prevents the ripple from blocking double-taps */
+}
+
+/* For lighter buttons, use a dark ripple instead */
+body.light-mode .btn-secondary .ripple-span,
+.btn-outline .ripple-span {
+    background-color: rgba(0, 0, 0, 0.1); 
+}
+
+@keyframes ripple-animation {
+    to {
+        transform: scale(4);
+        opacity: 0;
+    }
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: HD TYPOGRAPHY          */
+/* ========================================== */
+body, input, button, select, textarea {
+    /* Forces the mobile graphics engine to draw fonts with maximum crispness */
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    text-rendering: optimizeLegibility !important;
+}
+
+/* ========================================== */
+/* ENTERPRISE UPGRADE: INVISIBLE SCROLLBARS   */
+/* ========================================== */
+/* Slim down the global scrollbars */
+::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--md-outline-variant);
+    border-radius: 4px;
+}
+
+/* Completely hide the scrollbar on your main app screens to make it look like a native app */
+.activity-screen::-webkit-scrollbar,
+.list-container::-webkit-scrollbar {
+    display: none;
+}
+.activity-screen,
+.list-container {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+}
+
+/* ========================================== */
+/* ENTERPRISE UPGRADE: STICKY HEADERS         */
+/* ========================================== */
+/* Makes table headers and list headers stick to the top when scrolling */
+th {
+    position: sticky !important;
+    top: 0 !important;
+    /* Frosted glass effect so you can see the data sliding underneath */
+    background: rgba(255, 255, 255, 0.9) !important; 
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    z-index: 10 !important;
+    box-shadow: 0 1px 0 0 var(--md-outline-variant) !important; /* Clean bottom separator line */
+}
+
+/* Automatically switch the frosted glass to dark mode */
+body.dark-mode th {
+    background: rgba(26, 28, 30, 0.9) !important;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: EDGE-TO-EDGE SAFE AREA */
+/* ========================================== */
+
+/* 1. Protect the App Header from the physical Camera Notch */
+header, .header, .top-bar {
+    padding-top: calc(16px + env(safe-area-inset-top)) !important;
+}
+
+/* 2. Protect Floating Buttons and Toasts from the physical Home Bar */
+.fab, .btn-floating, #update-snackbar, #toast-container {
+    /* Push them up by their normal amount PLUS the height of the phone's home bar */
+    margin-bottom: env(safe-area-inset-bottom) !important;
+}
+
+/* 3. Add deep padding to the bottom of all scrollable screens */
+/* This ensures the very last product or invoice in your list doesn't get trapped completely under the swipe-up home bar */
+.activity-content, .list-container, .main-content {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important;
+    padding-left: env(safe-area-inset-left) !important;
+    padding-right: env(safe-area-inset-right) !important;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: VIRTUALIZED LISTS      */
+/* ========================================== */
+
+/* Apply this to the individual rows/cards inside your Master Lists */
+/* 🚨 ENTERPRISE UPGRADE: Expanded to include .list-view li for infinite 60fps scrolling! */
+.virtual-item, .list-card, #master-list-container .m3-card, .list-view li {
+    /* 🚀 OFF-SCREEN RENDERING SHIELD (Peak Performance) */
+    /* Tells the phone's CPU to completely ignore elements until you scroll to them */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 72px; /* Mathematically adjusted to 72px to perfectly match your new compact list height! */
+}
+/* ==========================================
+   ENTERPRISE UPGRADE: DESKTOP SIMULATOR
+   ========================================== */
+@media (min-width: 601px) {
+    #app-shell {
+        margin-top: 2vh;
+        height: 96vh !important; /* Prevents it from touching the top/bottom */
+        border-radius: 24px;
+        border: 8px solid var(--md-surface-variant);
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.2);
+        overflow: hidden; 
+    }
+}
+
+/* ==========================================
+   ENTERPRISE UPGRADE: ACCESSIBILITY SHIELD
+   ========================================== */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    
+    .activity-screen, .bottom-sheet {
+        /* Disables sliding animations for users with motion sickness */
+        transform: translateY(0) !important; 
+    }
+}
+/* ==========================================
+   ENTERPRISE UPGRADE: LIVE PULSING STATUS DOTS
+   ========================================== */
+.status-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 10px;
+    position: relative;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* The Radar Ping Animation Ring */
+.status-dot::after {
+    content: '';
+    position: absolute;
+    top: -2px; left: -2px;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    animation: pulse-dot-ping 1.5s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Color Mapping */
+.status-open { background-color: var(--md-error); }
+.status-open::after { border: 2px solid var(--md-error); }
+
+.status-shipped { background-color: #f57f17; }
+.status-shipped::after { border: 2px solid #f57f17; }
+
+/* Completed orders don't pulse because they don't need attention */
+.status-completed { background-color: var(--md-success); }
+.status-completed::after { animation: none; border: none; }
+
+@keyframes pulse-dot-ping {
+    0% { transform: scale(1); opacity: 0.8; }
+    100% { transform: scale(2.5); opacity: 0; }
+}
+/* ==========================================
+   ULTRA-PREMIUM OVERRIDES: FINTECH TACTILE UI
+   (8-Point Grid, Hairline Emboss, Float & Sink)
+   ========================================== */
+
+/* 🚨 BIZOPS NATIVE THEME: Strict 16dp Material Padding */
+.m3-card {
+    padding: 16px !important; /* Standard Google Material Padding */
+    margin-bottom: 12px !important; 
+    border-radius: 4px !important; /* Sharp native corners */
+}
+.form-group {
+    margin-bottom: 16px !important; 
+}
+.form-group label {
+    margin-bottom: 4px !important; /* Closer to the input box */
+}
+.list-view li {
+    padding: 16px !important; 
+    margin-bottom: 0 !important; /* Flush native lists */
+    border-bottom: 1px solid var(--md-outline-variant) !important;
+    border-radius: 0 !important;
+}
+.activity-content, .screen-section {
+    padding: 16px !important; /* Uniform screen margins */
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important; /* Ensures the FAB doesn't block the last item */
+}
+
+/* 2. HAIRLINE EMBOSS (Cards & List Items) */
+/* Replaces flat grey borders with microscopic lighting and shadows */
+.m3-card, .list-view li {
+    border: 1px solid rgba(0, 0, 0, 0.04) !important;
+    background: var(--md-surface) !important;
+    /* Soft outer shadow + Bright white inner top-edge highlight */
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+}
+
+body.dark-mode .m3-card, body.dark-mode .list-view li {
+    border: 1px solid rgba(255, 255, 255, 0.04) !important;
+    /* Deep outer shadow + Soft grey inner top-edge highlight */
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+/* 🚨 BIZOPS NATIVE THEME: Material Design Form Fields */
+input[type="text"], input[type="number"], input[type="tel"], input[type="email"], input[type="date"], select, textarea {
+    /* Flat grey background with a sharp bottom line */
+    -webkit-appearance: none !important; /* 🚨 BIZOPS FIX: Kills Apple's secret 3D inner-shadow */
+    appearance: none !important;
+    border: none !important; 
+    border-bottom: 1px solid var(--md-outline) !important; 
+    background: var(--md-surface-variant) !important; 
+    box-shadow: none !important; /* Removes iOS 3D shadows */
+    padding: 16px 12px 12px 12px !important; 
+    border-radius: 4px 4px 0 0 !important; /* Sharp bottom corners like Google Apps */
+    transition: border-bottom-color 0.2s ease, background 0.2s ease !important;
+}
+
+body.dark-mode input[type="text"], body.dark-mode input[type="number"], body.dark-mode input[type="tel"], body.dark-mode input[type="email"], body.dark-mode input[type="date"], body.dark-mode select, body.dark-mode textarea {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+
+/* Active State: The bottom line thickens and turns Indigo instantly */
+input:focus, select:focus, textarea:focus {
+    background: var(--md-surface-variant) !important;
+    border-bottom: 2px solid var(--md-primary) !important; 
+    box-shadow: none !important; 
+    transform: none !important; /* Stays firmly planted on screen */
+}
+
+body.dark-mode input:focus, body.dark-mode select:focus, body.dark-mode textarea:focus {
+    border-bottom: 2px solid var(--md-primary) !important;
+}
+
+/* Keep the Search Bar clean */
+.search-bar input, .search-bar input:focus {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    transform: none !important;
+    padding: 0 !important;
+}
+/* ==========================================
+   ENTERPRISE OVERRIDES: COMPACT PROFESSIONAL UI
+   (High Data Density, Tighter Margins, Sharper Corners)
+   ========================================== */
+
+/* 1. COMPACT CARDS & TIGHTER MARGINS */
+.m3-card {
+    padding: 12px !important; /* HIGH DENSITY: Reduced padding to fit more cards */
+    margin-bottom: 8px !important; /* HIGH DENSITY: Tighter stacking */
+    border-radius: 10px !important; 
+}
+
+.form-group {
+    margin-bottom: 16px !important; /* Reduced from 26px to group fields closer together */
+}
+
+.form-group label {
+    font-size: 12px !important; /* Crisp, small labels */
+    margin-bottom: 4px !important;
+}
+
+/* 2. SPREADSHEET-STYLE INPUTS */
+input[type="text"], input[type="number"], input[type="tel"], input[type="email"], input[type="date"], select, textarea {
+    padding: 10px 12px !important; /* Much tighter inputs so more fit on a phone screen */
+    border-radius: 8px !important; /* Professional sharp borders instead of large pill curves */
+    font-size: 14px !important; /* Standard desktop-scale text */
+    min-height: 44px !important;
+}
+
+/* 3. DENSE DATA LISTS */
+.list-view li {
+    padding: 8px 12px !important; /* HIGH DENSITY: Slimmer rows to fit 30% more entries */
+    border-radius: 6px !important;
+    margin-bottom: 4px !important; /* HIGH DENSITY: Tighter gap between rows */
+}
+
+/* 4. PROFESSIONAL ACTION BUTTONS */
+.btn-primary {
+    min-height: 44px !important; /* Standard ERP button height (reduced from 56px) */
+    border-radius: 8px !important; /* Square/slightly-rounded B2B buttons */
+    font-size: 14px !important;
+}
+
+.thumb-action-bar button {
+    height: 44px !important;
+    border-radius: 8px !important;
+}
+
+/* 5. TIGHTER SCREEN PADDING */
+.activity-content {
+    padding-top: 12px !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    /* CRITICAL FIX: Restores the huge bottom spacer so the floating action bar doesn't hide the last item */
+    padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important; 
+}
+
+/* KILL THE GAP: Force zero top-padding on screens where the Search Bar needs to touch the header */
+#activity-master-view .activity-content,
+#activity-expense-ledger .activity-content,
+#activity-report-viewer .activity-content {
+    padding-top: 0 !important;
+}
+
+/* Ensure bottom sheets don't waste space */
+.bottom-sheet {
+    border-radius: 16px 16px 0 0 !important;
+}
+.sheet-header {
+    padding: 12px 16px !important;
+}
+/* 6. TIGHTER BUTTON SPACING */
+.thumb-action-bar {
+    gap: 6px !important; /* Shrinks the wide gap between Cancel and Save buttons */
+    padding: 10px 12px !important; /* Slims down the bar itself */
+}
+
+/* Also tighten any other button groups (like the Add Item buttons) */
+.activity-content > div[style*="gap: 12px"] {
+    gap: 8px !important; 
+}
+/* ==========================================
+   ENTERPRISE UPGRADE: FUSED ACTION BUTTONS
+   (Strict "No Space" Segmented Look)
+   ========================================== */
+.thumb-action-bar {
+    gap: 0 !important; /* ELIMINATE THE GAP COMPLETELY */
+    justify-content: stretch !important; /* Make buttons fill the full width */
+    padding: 8px 12px !important; /* Slim down the bar itself */
+    border-top: 1px solid var(--md-outline-variant); /* Clean top boundary */
+}
+
+/* Ensure no shadows are applied to the buttons individually */
+.thumb-action-bar button {
+    flex: 1; /* Ensure both buttons are equal width */
+    margin: 0 !important; /* No margins allowed */
+    min-height: 48px !important; /* Professional height */
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.1em;
+}
+
+/* 1. Target the Left Button (CANCEL) */
+.thumb-action-bar button:first-child {
+    background-color: var(--md-secondary-container) !important;
+    color: var(--md-on-secondary-container) !important;
+    /* FUSED CORNERS: Round only the left side, flatten the right side */
+    border-radius: 10px 0 0 10px !important;
+    /* Clean vertical divider between fused buttons */
+    border-right: 1px solid rgba(0,0,0,0.06) !important;
+}
+
+/* 2. Target the Right Button (SAVE) */
+.thumb-action-bar button:last-child {
+    background-color: var(--md-primary) !important;
+    color: var(--md-on-primary) !important;
+    /* FUSED CORNERS: Flatten the left side, round only the right side */
+    border-radius: 0 10px 10px 0 !important;
+}
+/* ==========================================
+   🚨 BIZOPS NATIVE THEME: EDGE-TO-EDGE MENU LISTS
+   ========================================== */
+
+/* 1. Pull the Vertical Menus (Settings, Reports, Masters) to the screen edges! */
+#tab-menu div[style*="flex-direction: column"],
+#tab-masters div[style*="flex-direction: column"] {
+    gap: 0 !important;
+    border: none !important; /* Remove the outer box border */
+    border-radius: 0 !important; /* Remove rounded corners */
+    overflow: hidden !important;
+    background: transparent !important;
+    margin-left: -16px !important; /* Pulls to absolute left screen edge */
+    margin-right: -16px !important; /* Pulls to absolute right screen edge */
+}
+
+/* 2. Flatten the inner menu cards */
+#tab-menu div[style*="flex-direction: column"] > .m3-card,
+#tab-masters div[style*="flex-direction: column"] > .m3-card {
+    margin: 0 !important;
+    padding: 16px !important; /* Comfortable native touch target */
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    border-bottom: 1px solid var(--md-surface-variant) !important; /* Single crisp dividing line */
+}
+
+/* Dark Mode separator line support */
+body.dark-mode #tab-menu div[style*="flex-direction: column"] > .m3-card,
+body.dark-mode #tab-masters div[style*="flex-direction: column"] > .m3-card {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Keep the bottom of the list perfectly clean */
+#tab-menu div[style*="flex-direction: column"] > .m3-card:last-child,
+#tab-masters div[style*="flex-direction: column"] > .m3-card:last-child {
+    border-bottom: none !important;
+}
+
+/* 🚨 BIZOPS NATIVE THEME: Edge-to-Edge Horizontal Menu Buttons */
+#tab-menu div[style*="display: flex; gap: 8px;"] {
+    gap: 0 !important;
+    border: none !important; /* Remove outer box */
+    border-radius: 0 !important;
+    overflow: hidden !important;
+    background: transparent !important;
+    margin-left: -16px !important; /* Pull to left edge */
+    margin-right: -16px !important; /* Pull to right edge */
+    border-bottom: 1px solid var(--md-surface-variant) !important;
+}
+
+#tab-menu div[style*="display: flex; gap: 8px;"] > .m3-card {
+    margin: 0 !important;
+    padding: 16px !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    border-right: 1px solid var(--md-surface-variant) !important;
+    flex: 1 !important; /* Ensures the Backup and Restore buttons take exactly 50% width each */
+}
+
+body.dark-mode #tab-menu div[style*="display: flex; gap: 8px;"] > .m3-card {
+    border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+#tab-menu div[style*="display: flex; gap: 8px;"] > .m3-card:last-child {
+    border-right: none !important;
+}
+/* ==========================================
+   ENTERPRISE UI: HIGHLIGHT ADVANCE PAYMENT OPTION
+   ========================================== */
+#pay-in-invoice-ref option[value=""],
+#pay-out-invoice-ref option[value=""] {
+    background-color: var(--md-primary-container) !important;
+    color: var(--md-primary) !important;
+    font-weight: 800 !important;
+    border-radius: 4px;
+    margin-bottom: 4px;
+    padding: 8px !important;
+}
+
+/* Add a tiny star icon visually via CSS content to the Advance option */
+#pay-in-invoice-ref option[value=""]::before,
+#pay-out-invoice-ref option[value=""]::before {
+    content: "★ "; 
+}
+/* ==========================================
+   ELITE UPGRADE: NATIVE PHYSICS & CINEMATIC UI
+   (Spring Menus, Dynamic Island Toasts, Deep Tint)
+   ========================================== */
+
+/* 1. CINEMATIC DEEP TINT OVERLAYS */
+.sheet-overlay {
+    /* Replaces the cheap flat grey with a deep, cinematic navy glass */
+    background: rgba(0, 20, 40, 0.45) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+}
+body.dark-mode .sheet-overlay {
+    background: rgba(0, 0, 0, 0.65) !important;
+}
+
+/* 2. APPLE-STYLE SPRING PHYSICS (BOUNCY MENUS) */
+.bottom-sheet {
+    /* Changes the slide-up animation to a physical spring curve */
+    /* The menu will shoot up, slightly overshoot the target, and bounce into place */
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease !important;
+}
+
+/* 3. DYNAMIC ISLAND NOTIFICATIONS */
+#toast-container {
+    /* Anchors the toast strictly to the top hardware edge (the notch) */
+    top: env(safe-area-inset-top, 0px) !important; 
+    padding-top: 12px !important;
+}
+
+.toast {
+    /* Start state: Shrunk down and sucked up into the top bezel */
+    transform: translateY(-100%) scale(0.5) !important;
+    opacity: 0 !important;
+    border-radius: 30px !important;
+    padding: 14px 28px !important;
+    background: rgba(26, 28, 30, 0.95) !important;
+    /* Uses the same physical spring curve so it "drops and bounces" */
+    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.toast.show {
+    /* End state: Dropped down and fully expanded */
+    transform: translateY(0) scale(1) !important;
+    opacity: 1 !important;
+    /* Massive 3D drop-shadow with a microscopic white inner-lip */
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255,255,255,0.1) !important;
+}
+
+/* Success Toast gets a glowing green neon shadow */
+.toast[style*="background: var(--md-success)"] {
+    background: var(--md-success) !important;
+    box-shadow: 0 20px 40px rgba(20, 108, 46, 0.4), 0 0 0 1px rgba(255,255,255,0.2) !important;
+}
+
+/* Error Toast gets a glowing red neon shadow */
+.toast[style*="background: var(--md-error)"] {
+    background: var(--md-error) !important;
+    box-shadow: 0 20px 40px rgba(186, 26, 26, 0.4), 0 0 0 1px rgba(255,255,255,0.2) !important;
+}
+/* ==========================================
+   ELITE DESIGN 2: CASCADING WATERFALL LISTS
+   ========================================== */
+/* The animation engine: start transparent and slightly down, then slide up to visible */
+@keyframes waterfall-fade-in {
+    0% { opacity: 0; transform: translateY(20px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Apply the engine to the cards inside your lists */
+.activity-content .list-card,
+.activity-content .timeline-item {
+    /* 'backwards' ensures they stay invisible before their delay starts */
+    animation: waterfall-fade-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* THE MAGIC: Stagger the animation delay for the first 10 items to create the cascade */
+.activity-content .list-card:nth-child(1), .activity-content .timeline-item:nth-child(1) { animation-delay: 0.05s; }
+.activity-content .list-card:nth-child(2), .activity-content .timeline-item:nth-child(2) { animation-delay: 0.10s; }
+.activity-content .list-card:nth-child(3), .activity-content .timeline-item:nth-child(3) { animation-delay: 0.15s; }
+.activity-content .list-card:nth-child(4), .activity-content .timeline-item:nth-child(4) { animation-delay: 0.20s; }
+.activity-content .list-card:nth-child(5), .activity-content .timeline-item:nth-child(5) { animation-delay: 0.25s; }
+.activity-content .list-card:nth-child(6), .activity-content .timeline-item:nth-child(6) { animation-delay: 0.30s; }
+.activity-content .list-card:nth-child(7), .activity-content .timeline-item:nth-child(7) { animation-delay: 0.35s; }
+.activity-content .list-card:nth-child(8), .activity-content .timeline-item:nth-child(8) { animation-delay: 0.40s; }
+.activity-content .list-card:nth-child(9), .activity-content .timeline-item:nth-child(9) { animation-delay: 0.45s; }
+.activity-content .list-card:nth-child(10), .activity-content .timeline-item:nth-child(10) { animation-delay: 0.50s; }
+.activity-content .list-card:nth-child(n+11), .activity-content .timeline-item:nth-child(n+11) { animation-delay: 0.55s; }
+/* ==========================================
+   ELITE DESIGN 4: PREMIUM FORM INTERACTIONS
+   ========================================== */
+/* Smooth transitions for all form inputs */
+.form-group input, .form-group select, .form-group textarea {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* When the user taps the input, it glows and lifts slightly off the screen */
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: var(--md-primary, #0061a4) !important;
+    box-shadow: 0 4px 12px rgba(0, 97, 164, 0.15) !important;
+    transform: translateY(-2px);
+    outline: none;
+}
+
+/* Make the label text pop and change color when the user is typing in that box */
+.form-group:focus-within label {
+    color: var(--md-primary, #0061a4);
+    font-weight: 700;
+    transform: scale(1.02);
+    transform-origin: left center;
+    transition: all 0.3s ease;
+}
+
+/* ==========================================
+   ELITE DESIGN 5: 3D STATUS RIBBONS
+   ========================================== */
+/* Ensure the list cards let the ribbon poke outside the box */
+.list-card, .timeline-item {
+    position: relative;
+    overflow: visible !important; 
+}
+
+/* The base design for the corner ribbon */
+.status-ribbon {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    padding: 4px 12px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: white;
+    border-radius: 4px 4px 4px 0;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    z-index: 10;
+}
+
+/* The 3D fold effect on the bottom left of the ribbon */
+.status-ribbon::before {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 0;
+    border-top: 6px solid #000; /* Shadow color overridden below */
+    border-left: 6px solid transparent;
+}
+
+/* Green "PAID" Ribbon */
+.status-ribbon.paid {
+    background: linear-gradient(135deg, #2f855a, #146c2e);
+}
+.status-ribbon.paid::before {
+    border-top-color: #0f5122; /* Dark green 3D shadow */
+}
+
+/* Red "OVERDUE" Ribbon */
+.status-ribbon.overdue {
+    background: linear-gradient(135deg, #e53e3e, #ba1a1a);
+}
+.status-ribbon.overdue::before {
+    border-top-color: #8c1313; /* Dark red 3D shadow */
+}
+/* ==========================================
+   PERFORMANCE MODE: STATIC AURORA & SOLID CARDS
+   ========================================== */
+body, #app-shell, .main-content {
+    background-color: var(--md-background);
+    background-image: 
+        radial-gradient(at 0% 0%, rgba(0, 97, 164, 0.08) 0px, transparent 50%),
+        /* ... gradients ... */
+        radial-gradient(at 0% 100%, rgba(0, 97, 164, 0.08) 0px, transparent 50%);
+    background-size: 200% 200%;
+    
+    /* FIX: Removed transform: translateZ(0) to unfreeze mobile scrolling */
+}
+
+body.dark-mode, body.dark-mode #app-shell, body.dark-mode .main-content {
+    background-image: 
+        radial-gradient(at 0% 0%, rgba(143, 203, 251, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(74, 222, 128, 0.05) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(251, 113, 133, 0.05) 0px, transparent 50%);
+}
+
+/* CARDS RESTORED TO SOLID COLORS (Kills the blur lag and glare math) */
+.m3-card {
+    background: var(--md-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+/* ==========================================
+   ENTERPRISE UPGRADE: FLUID iOS SLIDE ROUTING
+   ========================================== */
+.activity-screen {
+    /* Start the screen completely off to the right side */
+    transform: translateX(100%) !important;
+    opacity: 0 !important;
+    
+    /* The Apple-style "spring" easing curve */
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease !important;
+    /* FIX: Removed will-change to unlock inner scrolling */
+}
+
+.activity-screen.open {
+    /* Slide it smoothly into the center of the screen */
+    transform: translateX(0) !important;
+    opacity: 1 !important;
+}
+
+/* ==========================================
+   ENTERPRISE FIX: GESTURE BAR PEEKING FIX 
+   ========================================== */
+.bottom-sheet {
+    /* Ensures visibility transitions smoothly with the slide animation */
+    transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.3s ease, visibility 0s 0.3s !important;
+}
+
+.bottom-sheet.open {
+    /* Cancels the visibility delay when sliding up */
+    transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.3s ease, visibility 0s !important;
+    visibility: visible;
+}
+
+.bottom-sheet:not(.open) {
+    /* Pushes the hidden sheet completely below the mobile safe-area bezel */
+    /* 🚀 Maintains GPU lock while hidden */
+    transform: translateY(calc(100% + 60px)) translateZ(0) !important;
+    visibility: hidden;
+}
+
+/* Ensure completely closed activity forms don't leave artifacts */
+.activity-screen.hidden {
+    display: none !important;
+}
+/* 🚨 BIZOPS NATIVE THEME: Premium Top-Screen Alerts */
+#toast-container {
+    top: calc(20px + env(safe-area-inset-top, 0px)) !important; 
+    bottom: auto !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    align-items: center !important;
+    width: 90% !important;
+    max-width: 400px !important;
+    pointer-events: none;
+}
+
+.toast {
+    background: #323232 !important; /* Solid Android Dark Grey */
+    color: #ffffff !important;
+    border-radius: 50px !important; /* Perfect Pill Shape */
+    padding: 12px 24px !important;
+    font-weight: 600 !important;
+    font-size: 14px !important;
+    text-align: center !important;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.3) !important; 
+    animation: snackbarDrop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards !important;
+}
+
+@keyframes snackbarDrop {
+    0% { transform: translateY(-100px) scale(0.5); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+/* FIX: Restores native scroll physics across all devices */
+.main-content, .activity-content, .list-view {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important; /* Vital for iOS Safari */
+    overscroll-behavior-y: contain !important;
+}
+/* ========================================== */
+/* PREMIUM UPGRADE: ULTIMATE VISUAL POLISH    */
+/* ========================================== */
+
+/* 1. COMPACT MODE (Strict 8-Point Grid) */
+.m3-card { padding: 16px !important; margin-bottom: 16px !important; }
+
+/* The List Items (Seamless Flush List) */
+.list-view li { 
+    padding: 16px !important; 
+    margin-bottom: 0px !important; /* GAP REMOVED */
+    display: flex !important; 
+    align-items: center !important; 
+    justify-content: space-between !important; 
+    gap: 16px !important; 
+    border-radius: 0px !important; /* Removes round corners so they touch perfectly */
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important; /* Ultra-soft separator line */
+}
+
+.list-view li > div:last-child {
+    text-align: right !important;
+    flex-shrink: 0 !important; 
+    min-width: 90px !important;
+}
+
+.list-view li strong { 
+    font-size: 14.5px !important; 
+    line-height: 1.2 !important; 
+    display: block !important; 
+    margin-bottom: 2px !important; 
+}
+.list-view li small { font-size: 12px !important; display: block !important; }
+
+.icon-circle { 
+    width: 36px !important; 
+    height: 36px !important; 
+    display: flex !important; 
+    align-items: center !important; 
+    justify-content: center !important; 
+    flex-shrink: 0 !important; 
+}
+.icon-circle .material-symbols-outlined { 
+    font-size: 18px !important; 
+    margin: 0 !important; 
+    padding: 0 !important; 
+}
+
+.bottom-sheet .sheet-header { padding: 12px 16px !important; align-items: center !important; }
+.bottom-sheet .m3-card { padding: 10px 12px !important; margin-bottom: 8px !important; }
+
+/* 2. GLASSMORPHISM & PREMIUM SHADOWS */
+/* Removed .list-view li from this section so lists don't get thick borders */
+.m3-card {
+    background: var(--md-surface) !important; 
+    border: 1px solid rgba(0, 0, 0, 0.03) !important; /* Almost invisible FinTech border */
+    border-radius: 16px !important; /* Smoother, friendly Apple-style corners */
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03), 0 2px 6px rgba(0, 0, 0, 0.02) !important;
+}
+body.dark-mode .m3-card {
+    border: 1px solid rgba(255, 255, 255, 0.05) !important;
+    background: #141414 !important; /* Slightly elevated from pure black */
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+}
+.bottom-sheet {
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.1) !important;
+    border-top-left-radius: 24px !important;
+    border-top-right-radius: 24px !important;
+}
+
+/* 3. SMOOTH SCREEN TRANSITIONS */
+.activity-screen {
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s ease !important;
+}
+.bottom-sheet {
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+/* 🚨 ANDROID UPGRADE: MD3 State Layers (No Shrinking!) */
+.tap-target, .list-view li, .btn-primary, .btn-secondary {
+    position: relative !important;
+    overflow: hidden !important;
+    transform: scale(1) !important; /* Locks the physical size */
+    transition: background-color 0.15s ease !important;
+}
+
+/* The Android Overlay Flash */
+.tap-target::after, .list-view li::after, .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: currentColor; /* Matches the text/icon color */
+    opacity: 0;
+    transition: opacity 0.1s linear;
+    pointer-events: none;
+}
+
+/* Instantly triggers the overlay when pressed */
+.tap-target:active::after, .list-view li:active::after, .btn-primary:active::after {
+    opacity: 0.12 !important; /* Standard Android MD3 tap opacity */
+    transition: opacity 0s !important;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: STRICT DATA GRID       */
+/* ========================================== */
+
+/* 1. STRICT DATA GRID (Zebra Striping & Hidden Icons) */
+.list-view {
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-bottom: none !important;
+    border-radius: 4px !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+}
+
+.list-view li { 
+    padding: 10px 12px !important; 
+    margin-bottom: 0px !important; 
+    display: flex !important; 
+    align-items: center !important; 
+    justify-content: space-between !important; 
+    gap: 12px !important; 
+    border-radius: 0px !important; 
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15) !important; 
+    background: #ffffff !important;
+}
+
+/* Zebra Striping for high-speed reading */
+.list-view li:nth-child(even) {
+    background: #f4f6f8 !important;
+}
+
+/* HIDE BULKY ICONS TO CREATE A TRUE SPREADSHEET LOOK */
+.list-view li .icon-circle {
+    display: none !important; 
+}
+
+/* 2. PERFECT ROW ALIGNMENT & TARGET PILL UI */
+.list-view li {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important; 
+    gap: 12px !important; 
+}
+
+/* LEFT SIDE (Truncates long text safely) */
+.list-view li > div:first-child {
+    flex: 1 1 auto !important;
+    min-width: 0 !important; 
+}
+
+.list-view li > div:first-child strong {
+    font-size: 13.5px !important; 
+    font-weight: 700 !important;
+    line-height: 1.2 !important; 
+    color: #1a1c1e !important;
+    display: block !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important; 
+}
+
+.list-view li > div:first-child small { 
+    font-size: 11px !important; 
+    display: block !important; 
+    color: #5f6368 !important;
+}
+
+/* RIGHT SIDE (Amount & Pill Stack) */
+.list-view li > div:last-child {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important; /* Locks BOTH the amount and pill to the extreme right edge */
+    justify-content: center !important;
+    flex: 0 0 auto !important; 
+    min-width: max-content !important; 
+    text-align: right !important;
+    font-variant-numeric: tabular-nums !important; 
+    letter-spacing: -0.2px !important;
+    white-space: nowrap !important;
+}
+
+/* RIGHT SIDE AMOUNT TEXT */
+.list-view li > div:last-child strong {
+    font-size: 13.5px !important; 
+    font-weight: 700 !important;
+    line-height: 1.2 !important; 
+    display: block !important; 
+    color: #1a1c1e !important;
+}
+
+/* EXACT TARGET PILL UI FOR DUE/PAID */
+.status-badge,
+.list-view li > div:last-child small {
+    display: inline-block !important;
+    width: max-content !important; 
+    padding: 3px 6px !important;
+    border-radius: 4px !important; 
+    margin-top: 4px !important;
+    font-size: 10px !important; 
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    line-height: 1.2 !important;
+    /* The magic code that generates the soft translucent color based on the text color */
+    background: color-mix(in srgb, currentColor 15%, transparent) !important; 
+    border: none !important;
+}
+
+/* 3. CRISP CARDS & HEADERS */
+.m3-card { 
+    padding: 12px !important; 
+    margin-bottom: 12px !important; 
+    border-radius: 4px !important; 
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    box-shadow: none !important; 
+    background: var(--md-surface) !important;
+}
+
+.activity-header, .sheet-header, .sticky-totals {
+    background: var(--md-surface) !important;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15) !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+
+/* 4. CLEAN BUTTONS & DROPDOWNS */
+select, .btn-primary, .btn-secondary, .chip {
+    border-radius: 4px !important; 
+    font-weight: 600 !important;
+}
+
+select {
+    padding: 8px 12px !important;
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    background-color: #f8fafc !important;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: PREMIUM UI/UX POLISH   */
+/* ========================================== */
+
+/* UPGRADE 1: NATIVE APP SCROLLBARS */
+/* Hides clunky desktop scrollbars and replaces them with sleek mobile-style indicators */
+::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.3);
+}
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+
+/* UPGRADE 2: GLOBAL TABULAR NUMBERS */
+/* Mathematically aligns all decimal points and commas across the entire application */
+table, td, th, input[type="number"], .m3-card strong, .m3-card span, .bottom-sheet strong, .activity-header strong {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+}
+
+/* UPGRADE 4: APPLE-STYLE FROSTED GLASS BLUR */
+/* Adds a premium background blur to all Bottom Sheets and Popup Menus */
+.sheet-overlay, .dialog-overlay, #khata-overlay {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    background-color: rgba(0, 0, 0, 0.35) !important; /* Lighter shade because the blur creates the contrast */
+    transition: backdrop-filter 0.3s ease, background-color 0.3s ease;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: PROFESSIONAL DATA GRID */
+/* ========================================== */
+
+/* 1. STICKY TABLE HEADERS */
+.a4-document table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    /* Solid background so scrolling rows slide cleanly underneath */
+    background-color: #f8fafc !important; 
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+/* 2. ZEBRA-STRIPED DATA ROWS */
+.a4-document table tbody tr:nth-child(even) {
+    background-color: #f8fafc; /* Subtle grey for alternate rows */
+}
+.a4-document table tbody tr:hover {
+    background-color: #f1f5f9; /* Subtle hover effect for tracking data */
+}
+/* ========================================== */
+/* 🚨 BIZOPS NATIVE THEME: EDGE-TO-EDGE FLUSH LISTS */
+/* ========================================== */
+
+/* Target all the rows inside the lists to make them flat and borderless on the sides */
+.history-card, 
+.transaction-card,
+.activity-list > div,
+#sales-history-container .m3-card,
+#purchase-history-container .m3-card,
+#cashbook-container .m3-card,
+#expense-history-container .m3-card,
+#master-list-container .m3-card,
+#timeline-list .m3-card,
+#item-ledger-list .m3-card {
+    margin-bottom: 0 !important; 
+    padding: 16px !important; /* Native comfortable touch target */
+    border-radius: 0 !important; /* Square corners */
+    border: none !important; /* Remove all borders */
+    border-bottom: 1px solid var(--md-surface-variant) !important; /* Only bottom separator line */
+    box-shadow: none !important; 
+    background: transparent !important;
+}
+
+/* Dark Mode support for the separator lines */
+body.dark-mode .history-card, 
+body.dark-mode .transaction-card,
+body.dark-mode .activity-list > div,
+body.dark-mode #sales-history-container .m3-card,
+body.dark-mode #purchase-history-container .m3-card,
+body.dark-mode #cashbook-container .m3-card,
+body.dark-mode #expense-history-container .m3-card,
+body.dark-mode #master-list-container .m3-card,
+body.dark-mode #timeline-list .m3-card,
+body.dark-mode #item-ledger-list .m3-card {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important; 
+}
+
+/* Removes the extra line at the very bottom of the list */
+.history-card:last-child, 
+.transaction-card:last-child,
+.activity-list > div:last-child,
+#sales-history-container .m3-card:last-child,
+#purchase-history-container .m3-card:last-child,
+#cashbook-container .m3-card:last-child,
+#expense-history-container .m3-card:last-child,
+#master-list-container .m3-card:last-child,
+#timeline-list .m3-card:last-child,
+#item-ledger-list .m3-card:last-child {
+    border-bottom: none !important;
+}
+
+/* Pull the containers outwards to defeat the 16px screen padding! */
+#cashbook-list, 
+#cashbook-container,
+#expense-history-container,
+#sales-history-container, 
+#purchase-history-container, 
+#master-list-container,
+#timeline-list,
+#item-ledger-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important; 
+    background: transparent !important;
+    border-radius: 0 !important; 
+    border: none !important;
+    margin-left: -16px !important; /* Pulls to absolute left screen edge */
+    margin-right: -16px !important; /* Pulls to absolute right screen edge */
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: ELITE FINTECH UI POLISH */
+/* ========================================== */
+
+/* 1. TABULAR "FINTECH" NUMBERS (Perfect Decimal Alignment) */
+/* Forces all numbers to be the exact same width so prices stack perfectly */
+body, input, textarea, select, button, td, th, .large-text, strong {
+    font-variant-numeric: tabular-nums !important;
+}
+
+/* 2. iOS "GLASS" BOTTOM NAVIGATION */
+/* Replaces the solid white bar with a frosted glass blur effect */
+.bottom-nav {
+    background: rgba(255, 255, 255, 0.85) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    border-top: 1px solid rgba(0, 0, 0, 0.05) !important;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.03) !important;
+}
+body.dark-mode .bottom-nav {
+    background: rgba(20, 20, 20, 0.85) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+/* 3. MODERN "SOFT" INPUT FIELDS */
+/* Removes harsh borders and uses soft expanding grey backgrounds */
+input[type="text"], 
+input[type="number"], 
+input[type="date"], 
+input[type="password"], 
+textarea, 
+select {
+    background: rgba(0, 0, 0, 0.04) !important;
+    border: 2px solid transparent !important;
+    border-radius: 12px !important;
+    padding: 12px 16px !important;
+    font-size: 16px !important;
+    transition: all 0.2s ease !important;
+    box-shadow: none !important;
+}
+
+/* Dark mode inputs */
+body.dark-mode input[type="text"], 
+body.dark-mode input[type="number"], 
+body.dark-mode input[type="date"], 
+body.dark-mode textarea, 
+body.dark-mode select {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: white !important;
+}
+
+/* Active/Focus state - The input "lights up" with a primary color border when tapped */
+input[type="text"]:focus, 
+input[type="number"]:focus, 
+input[type="date"]:focus, 
+textarea:focus, 
+select:focus {
+    background: transparent !important;
+    border: 2px solid var(--md-primary) !important;
+    box-shadow: 0 4px 12px rgba(0, 97, 164, 0.1) !important;
+    outline: none !important;
+}
+/* ========================================== */
+/* ENTERPRISE UPGRADE: "SOFT PULSE" BADGES    */
+/* ========================================== */
+
+/* The Breathing Engine: Gently scales and projects a soft red glow */
+@keyframes soft-breathe-danger {
+    0% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(186, 26, 26, 0.25); }
+    50% { opacity: 0.85; transform: scale(0.97); box-shadow: 0 0 0 6px rgba(186, 26, 26, 0); }
+    100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(186, 26, 26, 0); }
+}
+
+@keyframes soft-breathe-danger-dark {
+    0% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 100, 100, 0.15); }
+    50% { opacity: 0.85; transform: scale(0.97); box-shadow: 0 0 0 6px rgba(255, 100, 100, 0); }
+    100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 100, 100, 0); }
+}
+
+/* THE MAGIC: Automatically hunts down the exact hex codes you use for 
+   "To Pay", "Due", and "Overdue" badges and animates them!
+*/
+small[style*="color:#ba1a1a"], 
+span[style*="color:#be123c"],
+small[style*="color:var(--md-error)"],
+small[style*="color: var(--md-error)"] {
+    animation: soft-breathe-danger 2.5s infinite cubic-bezier(0.4, 0, 0.2, 1) !important;
+    position: relative; /* Keeps the glowing shadow behind the badge */
+    display: inline-block !important;
+}
+
+/* Automatically applies a softer neon glow when in Dark Mode */
+body.dark-mode small[style*="color:#ba1a1a"], 
+body.dark-mode span[style*="color:#be123c"],
+body.dark-mode small[style*="color:var(--md-error)"],
+body.dark-mode small[style*="color: var(--md-error)"] {
+     animation: soft-breathe-danger-dark 2.5s infinite cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+/* 🚨 BIZOPS NATIVE THEME: Flat Edge-to-Edge Action Bar */
+.activity-bottom-bar, .activity-footer, #activity-sales-form .bottom-bar, #activity-purchase-form .bottom-bar, .bottom-action-bar {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-radius: 0 !important;
+    box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.1) !important;
+    padding: 16px !important;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    border: none !important;
+    border-top: 1px solid var(--md-outline-variant) !important;
+    z-index: 9999 !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+}
+
+/* Strict Material Design Square Buttons */
+.activity-bottom-bar button, .activity-footer button, .bottom-action-bar button, .activity-screen .primary-btn {
+    border-radius: 4px !important; /* Flat Native Corners */
+    width: 100% !important;
+    margin: 0 !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px !important;
+    text-transform: uppercase !important;
+    padding: 16px !important; /* Standardized 16px internal padding */
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2) !important;
+}
+
+/* Add a hover/press effect to the new pill buttons */
+.activity-bottom-bar button:active, .activity-footer button:active {
+    transform: scale(0.97) !important;
+    box-shadow: 0 2px 6px rgba(0, 97, 164, 0.2) !important;
+}
+
+/* Pad the bottom of the forms so the new floating pill doesn't hide the last text box */
+.activity-content, .scrollable-content {
+    padding-bottom: 110px !important;
+}
+/* ==========================================
+   ENTERPRISE UI: TRUE AMOLED OBSIDIAN DARK THEME
+   ========================================== */
+[data-theme="dark"], body.dark-mode, body.dark-theme {
+    /* AMOLED Battery-Saver Core */
+    --md-background: #000000 !important; /* True Black - Turns off OLED pixels completely! */
+    --md-surface: #121214 !important; /* Elevated Level 1 tone so cards float cleanly */
+    --md-surface-variant: #1a1a1e !important;
+    
+    /* Neon Contrast Text */
+    --md-on-surface: #f1f5f9 !important; /* Crisp, readable white */
+    --md-on-surface-variant: #c4c6d0 !important;
+    
+    /* Adjusted Primary Accents for Dark Backgrounds */
+    --md-primary: #8cbbf1 !important;
+    --md-on-primary: #00315a !important;
+    --md-primary-container: #00487d !important;
+    --md-on-primary-container: #d1e4ff !important;
+    
+    /* Adjusted Status Colors for Dark Mode */
+    --md-outline: #44474e !important;
+    --md-error: #ffb4ab !important; /* Soft Neon Red */
+    --md-success: #81c995 !important; /* Soft Neon Green */
+    --md-warning: #ffb74d !important;
+}
+
+/* Force specific elements to respect the AMOLED aesthetic */
+[data-theme="dark"] .m3-card,
+[data-theme="dark"] .bottom-sheet,
+[data-theme="dark"] .activity-screen,
+body.dark-mode .m3-card,
+body.dark-mode .bottom-sheet,
+body.dark-mode .activity-screen {
+    background-color: var(--md-surface) !important;
+    border: 1px solid var(--md-outline) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Glassmorphism adjustment for the Floating Pill in Dark Mode */
+[data-theme="dark"] .activity-bottom-bar,
+[data-theme="dark"] .activity-footer,
+body.dark-mode .activity-bottom-bar,
+body.dark-mode .activity-footer {
+    background: rgba(18, 18, 18, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 2px 10px rgba(140, 187, 241, 0.1) !important;
+}
+
+/* Ensure inputs don't blind the user */
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea,
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+    background-color: var(--md-surface-variant) !important;
+    color: var(--md-on-surface) !important;
+    border: 1px solid var(--md-outline) !important;
+}
+/* 🚨 BIZOPS NATIVE THEME: Solid Material Bottom Sheets */
+/* The Menu Sheet */
+.bottom-sheet {
+    transition: transform 0.25s cubic-bezier(0.0, 0.0, 0.2, 1) !important; /* Fast, linear slide (No bouncing!) */
+    border-top-left-radius: 16px !important; /* Sharper Android corners */
+    border-top-right-radius: 16px !important;
+    background: #ffffff !important; /* Solid White Surface */
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: 0 -8px 10px -5px rgba(0,0,0,0.2) !important; /* Harder drop shadow */
+    border-top: none !important;
+}
+
+/* AMOLED Dark Mode override for the Solid Sheet */
+[data-theme="dark"] .bottom-sheet,
+body.dark-mode .bottom-sheet {
+    background: #121212 !important;
+    border-top: 1px solid #333333 !important;
+    box-shadow: 0 -8px 10px -5px rgba(0,0,0,0.5) !important;
+}
+
+/* The Background Dimmer */
+.sheet-overlay {
+    transition: opacity 0.25s ease !important;
+    background-color: rgba(0, 0, 0, 0.6) !important; /* Darker, solid dim */
+    backdrop-filter: none !important; /* Removes iOS blur effect */
+    -webkit-backdrop-filter: none !important;
+}
+/* ==========================================
+   ELITE UPGRADE 4: GPAY-STYLE PAYMENT INPUTS
+   ========================================== */
+/* Make the Amount input massive and center it */
+#pay-in-amount, #pay-out-amount {
+    font-size: 56px !important;
+    font-weight: 900 !important;
+    text-align: center !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 20px 0 10px 0 !important;
+    width: 100% !important;
+    outline: none !important;
+    box-shadow: none !important;
+    letter-spacing: -2px !important;
+    border-bottom: 2px solid var(--md-surface-variant) !important;
+    border-radius: 0 !important;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+}
+
+/* Color Code: Green for Money In, Red for Money Out */
+#pay-in-amount { color: var(--md-success) !important; }
+#pay-out-amount { color: var(--md-error) !important; }
+
+/* The "Pop" effect when the user taps to type the number */
+#pay-in-amount:focus, #pay-out-amount:focus {
+    border-bottom: 2px solid var(--md-primary) !important;
+    transform: scale(1.05) !important;
+}
+
+/* Center and style the label above the massive number */
+label[for="pay-in-amount"], label[for="pay-out-amount"], 
+#form-payment-in label:first-of-type, #form-payment-out label:first-of-type {
+    text-align: center !important;
+    display: block !important;
+    width: 100% !important;
+    font-size: 13px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 1.5px !important;
+    font-weight: 800 !important;
+    margin-bottom: -10px !important;
+}
+/* ==========================================
+   🚨 BIZOPS NATIVE THEME: FLAT WIDGET DASHBOARD CARDS
+   ========================================== */
+.dashboard-card, .item-entry-card {
+    border-radius: 8px !important; /* Flat Android corners */
+    border: 1px solid var(--md-outline-variant) !important; 
+    box-shadow: none !important; /* Removed iOS drop shadow */
+    background: #ffffff !important; /* Strict Solid White Surface */
+    transition: background-color 0.2s ease !important; /* Removed bouncy physics */
+    position: relative !important;
+    overflow: hidden !important;
+}
+
+[data-theme="dark"] .dashboard-card, 
+body.dark-mode .dashboard-card,
+[data-theme="dark"] .item-entry-card,
+body.dark-mode .item-entry-card {
+    background: #ffffff !important; /* Forced White Background */
+    border: 1px solid var(--md-outline-variant) !important;
+}
+
+/* Flat tap feedback */
+.dashboard-card.tap-target:active, .item-entry-card.tap-target:active {
+    transform: none !important; /* Disables physical shrinking */
+    background-color: #f5f5f5 !important;
+}
+
+/* Remove 3D shadows from icon circles */
+.m3-card .icon-circle {
+    box-shadow: none !important;
+    border: none !important;
+}
+
+[data-theme="dark"] .m3-card .icon-circle, 
+body.dark-mode .m3-card .icon-circle {
+    border: none !important;
+    box-shadow: none !important;
+}
+/* ==========================================
+   🚨 BIZOPS NATIVE THEME: FLAT DASHBOARD HERO
+   ========================================== */
+#tab-dashboard .m3-card:first-of-type, 
+.dashboard-hero-card {
+    background: #ffffff !important; /* Solid White Background */
+    color: var(--md-on-surface) !important; /* Pure Black Text */
+    border-radius: 8px !important; /* Flat Android corners */
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1) !important; /* Standard native elevation */
+    border: 1px solid var(--md-outline-variant) !important;
+    padding: 16px !important;
+    position: relative !important;
+    overflow: hidden !important;
+    transition: background-color 0.2s ease !important;
+}
+
+/* Kill the glass flare completely */
+#tab-dashboard .m3-card:first-of-type::after,
+.dashboard-hero-card::after {
+    display: none !important;
+}
+
+/* Force text inside this specific hero card to match standard surface text */
+#tab-dashboard .m3-card:first-of-type *,
+.dashboard-hero-card * {
+    color: var(--md-on-surface) !important;
+}
+
+#tab-dashboard .m3-card:first-of-type small,
+.dashboard-hero-card small {
+    text-transform: none !important; /* Removed aggressive Apple uppercase */
+    letter-spacing: 0px !important;
+    font-size: 13px !important; /* Standard native reading size */
+    font-weight: 500 !important;
+    color: var(--md-text-muted) !important;
+}
+
+#tab-dashboard .m3-card:first-of-type h2,
+#tab-dashboard .m3-card:first-of-type strong,
+.dashboard-hero-card h2,
+.dashboard-hero-card strong {
+    font-size: 28px !important; /* Reduced from massive 34px */
+    font-weight: 700 !important;
+    letter-spacing: 0px !important;
+    margin: 8px 0 !important;
+    text-shadow: none !important; /* Flat design = no text shadow */
+    color: var(--md-primary) !important; /* Use primary color for the big numbers */
+}
+
+/* AMOLED Dark Mode Override for the Hero Card */
+[data-theme="dark"] #tab-dashboard .m3-card:first-of-type,
+body.dark-mode #tab-dashboard .m3-card:first-of-type {
+    background: #ffffff !important; /* Forced White Background per user preference */
+    color: #000000 !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4) !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+/* ==========================================
+   ELITE UPGRADE 10: "PHANTOM" NATIVE SCROLLBARS
+   ========================================== */
+/* Target all scrollable containers in the app */
+::-webkit-scrollbar {
+    width: 6px !important;
+    height: 6px !important;
+    background-color: transparent !important;
+}
+
+::-webkit-scrollbar-track {
+    background-color: transparent !important;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.15) !important;
+    border-radius: 10px !important;
+    transition: background-color 0.2s ease !important;
+}
+
+/* Darken slightly when the user actively drags the thumb */
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active {
+    background-color: rgba(0, 0, 0, 0.3) !important;
+}
+
+/* AMOLED Dark Mode Override for Scrollbars */
+[data-theme="dark"] ::-webkit-scrollbar-thumb, 
+body.dark-mode ::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover, 
+body.dark-mode ::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] ::-webkit-scrollbar-thumb:active, 
+body.dark-mode ::-webkit-scrollbar-thumb:active {
+    background-color: rgba(255, 255, 255, 0.3) !important;
+}
+/* ==========================================
+   ENTERPRISE FIX: ENABLE SCROLLING FOR ALL BOTTOM SHEET LISTS
+   ========================================== */
+#list-linked-docs,
+#list-simple-master {
+    max-height: 60vh; /* Prevents the list from growing taller than 60% of your screen */
+    overflow-y: auto !important; /* Forces the browser to create a vertical scrollbar */
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch; /* Enables smooth, momentum scrolling on mobile */
+    padding-bottom: 30px; /* Adds a little extra breathing room at the bottom */
+}
+/* ==========================================
+   ENTERPRISE FIX: PROFESSIONAL STATIC FAB
+   ========================================== */
+#main-fab {
+    animation: none !important; /* Kills the continuous breathing/pulsing effect */
+    transform: none !important; /* Stops any background scaling */
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important; /* Clean, static enterprise shadow */
+    transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease !important;
+}
+
+/* Crisp, responsive feedback only when actively pressed */
+#main-fab:active {
+    transform: scale(0.96) !important; /* Professional click indent */
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2) !important;
+}
+/* ==========================================
+   ENTERPRISE UX: NATIVE SPEED & FOCUS TRACKING
+   ========================================== */
+
+/* 1. Eliminate 300ms mobile tap delay for lightning-fast button reactions */
+button, .tap-target, .icon-circle, input, select, textarea {
+    touch-action: manipulation !important;
+}
+
+/* 2. Professional Input Tracking (Glows blue instantly when typing) */
+input:focus, select:focus, textarea:focus {
+    border-color: var(--md-primary) !important;
+    box-shadow: 0 0 0 3px var(--md-primary-container) !important;
+    outline: none !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+/* 3. Force GSTIN and PAN fields to always type in Uppercase visually */
+input[id*="gst"], input[id*="hsn"] {
+    text-transform: uppercase !important;
+}
+/* ==========================================
+   ENTERPRISE B2B UI: STRICT DATA & READABILITY
+   ========================================== */
+
+/* 1. Tabular Numbers (The Golden Rule of Accounting UIs)
+   Forces all numbers (1s, 8s, 0s) to have the exact same width. 
+   When looking at a column of prices or quantities, the digits will align perfectly vertically! */
+body, input, textarea, select, button {
+    font-variant-numeric: tabular-nums !important;
+}
+
+/* 2. High-Density Data Structuring (Zebra Striping)
+   Makes long lists of invoices, customers, and inventory much easier to read without eye strain. */
+ul li:nth-child(even) {
+    background-color: rgba(0, 0, 0, 0.02) !important;
+}
+ul li {
+    border-bottom: 1px solid var(--md-surface-variant) !important;
+    border-radius: 4px !important; /* Sharp, professional corners */
+    margin-bottom: 0 !important; /* Removes wasted space between list items */
+}
+body.dark-mode ul li:nth-child(even) {
+    background-color: rgba(255, 255, 255, 0.02) !important;
+}
+
+/* 3. Strict Structural Cards (Salesforce/SAP style)
+   Removes heavy drop-shadows and replaces them with crisp, defined borders. */
+.m3-card, .bottom-sheet {
+    border-radius: 8px !important; /* Tighter, more serious corners */
+    border: 1px solid var(--md-outline-variant) !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.04) !important; /* Clean, minimal depth */
+}
+
+/* 4. Instant "No-Nonsense" Transitions
+   Replaces bouncy physics with incredibly fast, linear transitions for a "snappy" data-entry feel. */
+.bottom-sheet {
+    transition: transform 0.2s ease-out !important; 
+}
+.activity-screen {
+    transition: transform 0.2s ease-out, opacity 0.2s ease-out !important; 
+}
+/* ==========================================
+   ENTERPRISE SECURITY: BANKING PRIVACY SHIELD
+   ========================================== */
+body.privacy-blur > * {
+    filter: blur(12px) grayscale(50%) !important;
+    opacity: 0.4 !important;
+    pointer-events: none !important;
+}
+
+body.privacy-blur::after {
+    content: "🔒 SECURED";
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--md-on-surface);
+    z-index: 999999;
+}
+/* ==========================================
+   ENTERPRISE UI: OVER-SCROLL & BOUNDARY LOCK
+   ========================================== */
+html, body {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;      /* 🚨 BIZOPS FIX: Kills the default 8px L-shaped browser border! */
+    padding: 0 !important;     /* 🚨 BIZOPS FIX: Locks the app flush against the physical screen edge! */
+    overflow: hidden !important; /* Disables browser elastic rubber-banding */
+    overscroll-behavior-y: none !important;
+}
+
+/* Re-enable beautiful, fast scrolling safely inside your isolated containers only */
+.main-content, .activity-content, .list-view, .bottom-sheet, #smart-search-results {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important; /* Smooth momentum scrolling for iOS */
+    overscroll-behavior-y: contain !important; /* Confines scroll logic inside the element */
+}
+/* ==========================================
+   ENTERPRISE UI UPGRADE: TRUE SAAS AESTHETIC
+   ========================================== */
+
+/* 1. TABULAR NUMBERS: Forces all numbers to be the exact same width so decimals align perfectly in lists! */
+body, input, table, .m3-card, .list-view {
+    font-variant-numeric: tabular-nums !important;
+}
+
+/* 2. FLAT ARCHITECTURE: Kills the bulky drop-shadows and replaces them with crisp, premium ultra-thin borders */
+.m3-card, .bottom-sheet, .activity-screen .activity-header {
+    box-shadow: none !important;
+    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+
+/* 3. SUBTLE BACKGROUNDS: Softens the main app background to make the white cards pop cleanly */
+body {
+    background-color: #F7F9FC !important;
+}
+
+/* 4. CLEANER LISTS: Removes background noise from list items and adds sharp separating lines */
+.virtual-item {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04) !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    margin-bottom: 0 !important;
+}
+
+/* 5. PREMIUM BUTTONS: Flattens main buttons for a modern, matte finish */
+.btn-primary, .btn-primary-small, .floating-action-button {
+    box-shadow: none !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+/* ==========================================
+   ENTERPRISE UI: PHASE 2 & 3
+   ========================================== */
+
+/* PHASE 2: PREMIUM SAAS INPUTS (Focus Rings & Clean Borders) */
+input[type="text"], input[type="number"], input[type="tel"], input[type="date"], select, textarea {
+    background-color: #ffffff !important;
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+    border-radius: 8px !important;
+    transition: all 0.2s ease-in-out !important;
+}
+
+/* Creates that beautiful "Stripe-style" soft blue glow when a user taps a text box */
+input:focus, select:focus, textarea:focus {
+    border-color: var(--md-primary) !important;
+    box-shadow: 0 0 0 3px rgba(0, 97, 164, 0.15) !important; 
+    outline: none !important;
+}
+
+/* PHASE 3: COMPACT MODE (High-Density Data Grids for Power Users) */
+/* When 'compact-mode' is active, everything shrinks by 30% to fit massive amounts of data on screen */
+body.compact-mode .m3-card, body.compact-mode .virtual-item {
+    padding: 8px 12px !important;
+    margin-bottom: 4px !important;
+}
+body.compact-mode .large-text {
+    font-size: 14px !important;
+}
+body.compact-mode small {
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+}
+body.compact-mode .icon-circle {
+    width: 32px !important;
+    height: 32px !important;
+}
+body.compact-mode .icon-circle span {
+    font-size: 18px !important;
+}
+/* ==========================================
+   ENTERPRISE UI: APPLE-STYLE FROSTED GLASS & ANIMATIONS
+   ========================================== */
+
+/* 1. The iOS Background Blur (Hardware Accelerated) */
+.sheet-overlay.open {
+    background-color: rgba(0, 0, 0, 0.3) !important;
+    backdrop-filter: blur(6px) !important;
+    -webkit-backdrop-filter: blur(6px) !important; /* Forces iOS Safari to render the blur */
+    transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+/* 2. Premium Translucent Bottom Sheets */
+.bottom-sheet {
+    background-color: rgba(255, 255, 255, 0.95) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.8) !important; /* Creates a subtle glass rim */
+}
+
+/* Dark Mode Support for the Glass Effect */
+body.dark-theme .bottom-sheet {
+    background-color: rgba(30, 30, 30, 0.85) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* 3. Cinematic "Slide & Scale" Animations for Full Screens */
+.activity-screen.open {
+    animation: cinematicEntry 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards !important;
+}
+
+@keyframes cinematicEntry {
+    from { 
+        transform: translateY(30px) scale(0.98); 
+        opacity: 0; 
+    }
+    to { 
+        transform: translateY(0) scale(1); 
+        opacity: 1; 
+    }
+}
+/* ==========================================
+   ENTERPRISE UI: SMART FORM VALIDATION
+   ========================================== */
+
+/* 1. Untouched required fields get a subtle red hint */
+input:required:placeholder-shown, select:required:invalid, textarea:required:placeholder-shown {
+    border-left: 4px solid #ffb4ab !important;
+}
+
+/* 2. When a user clicks an empty required field, it glows red to warn them */
+input:required:placeholder-shown:focus, select:required:invalid:focus, textarea:required:placeholder-shown:focus {
+    background-color: #fff0f2 !important;
+    border-color: var(--md-error) !important;
+    box-shadow: 0 0 0 4px rgba(186, 26, 26, 0.12) !important;
+}
+
+/* 3. When the user types correctly, it instantly locks in with a green indicator! */
+input:required:not(:placeholder-shown):valid, select:required:valid, textarea:required:not(:placeholder-shown):valid {
+    border-left: 4px solid var(--md-success) !important;
+}
+
+/* 4. Correctly filled focused fields glow green */
+input:required:not(:placeholder-shown):valid:focus, select:required:valid:focus, textarea:required:not(:placeholder-shown):valid:focus {
+    background-color: #e8f5e9 !important;
+    border-color: var(--md-success) !important;
+    box-shadow: 0 0 0 4px rgba(20, 108, 46, 0.12) !important;
+}
+/* ==========================================
+   ENTERPRISE UI: NATIVE MOBILE FEEL (PHYSICS & GLASS)
+   ========================================== */
+
+/* 1. PHYSICAL TOUCH ENGINE (Button Physics) */
+/* When pressed, buttons and cards physically shrink into the screen by 4% */
+.tap-target:active, .btn-primary:active, .btn-primary-small:active, .m3-card.tap-target:active, .floating-action-button:active {
+    transform: scale(0.96) !important;
+    transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    opacity: 0.85 !important;
+}
+
+/* Ensures they smoothly bounce back to normal size when you let go */
+.tap-target, .btn-primary, .btn-primary-small, .m3-card.tap-target, .floating-action-button {
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, background-color 0.2s ease !important;
+    will-change: transform; /* Hardware accelerates the animation so it never lags */
+}
+
+/* 2. INFINITE SCROLL GLASS HEADERS */
+/* Makes top headers sticky and applies the iOS blur effect so items scroll underneath */
+.activity-header, .sheet-header, .top-app-bar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+    background-color: rgba(255, 255, 255, 0.85) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Dark Mode Support for Glass Headers */
+body.dark-theme .activity-header, body.dark-theme .sheet-header, body.dark-theme .top-app-bar {
+    background-color: rgba(30, 30, 30, 0.85) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+/* ==========================================
+   ENTERPRISE UI: SMART SCROLL MENU
+   ========================================== */
+/* Hardware-accelerated sliding transition for the bottom navigation */
+.tab-menu {
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+    will-change: transform; /* Tells the mobile GPU to prepare for animation */
+}
+
+/* This class is injected by the JavaScript engine when you scroll down */
+.nav-hidden {
+    transform: translateY(150%) !important; 
+}
+/* ==========================================
+   ENTERPRISE UI: DECLUTTERING ENGINE
+   ========================================== */
+
+/* 1. PROGRESSIVE DISCLOSURE FORMS (Accordions) */
+details.advanced-options {
+    background: #f8fafc !important;
+    border: 1px solid rgba(0,0,0,0.06) !important;
+    border-radius: 12px !important;
+    margin-bottom: 16px !important;
+}
+details.advanced-options summary {
+    padding: 14px 16px !important;
+    font-weight: 700 !important;
+    font-size: 14px !important;
+    color: var(--md-primary) !important;
+    cursor: pointer !important;
+    list-style: none !important;
+    display: flex !important;
+    align-items: center !important;
+    user-select: none !important;
+}
+details.advanced-options summary::-webkit-details-marker { display: none !important; }
+details.advanced-options summary::after {
+    content: 'add';
+    font-family: 'Material Symbols Outlined';
+    margin-left: auto;
+    font-size: 20px;
+    transition: transform 0.3s ease;
+}
+details.advanced-options[open] summary::after {
+    transform: rotate(45deg);
+    color: var(--md-error);
+}
+details.advanced-options > div {
+    padding: 0 16px 16px 16px !important;
+    animation: cinematicEntry 0.3s ease forwards;
+}
+
+/* 2. KEBAB MENU POPUPS */
+.kebab-dropdown-menu {
+    position: absolute;
+    right: 0;
+    top: 45px;
+    background: rgba(255, 255, 255, 0.95) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15) !important;
+    border: 1px solid rgba(255,255,255,0.8) !important;
+    padding: 8px !important;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 1000 !important;
+    min-width: 130px;
+    animation: cinematicEntry 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.kebab-dropdown-menu.active { display: flex !important; }
+/* ==========================================
+   ENTERPRISE UPGRADE: STRIPE-STYLE BUTTON MORPHING
+   ========================================== */
+button[type="submit"], .btn-primary {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-loading {
+    color: transparent !important; /* Instantly hide the text */
+    opacity: 1 !important; /* Override the old JS opacity fade */
+    border-radius: 50px !important; /* Morph into a circle */
+    width: 48px !important;
+    min-width: 48px !important;
+    padding: 0 !important;
+    margin: 0 auto !important; /* Center the circle in the screen */
+    pointer-events: none;
+}
+
+.btn-loading::after {
+    content: "";
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    top: 50%;
+    left: 50%;
+    margin-top: -11px;
+    margin-left: -11px;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: stripe-spin 0.6s linear infinite;
+}
+
+@keyframes stripe-spin {
+    to { transform: rotate(360deg); }
+}
+
+.btn-success {
+    background-color: var(--md-success) !important;
+    color: transparent !important;
+    border-radius: 50px !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    pointer-events: none;
+}
+
+.btn-success::after {
+    content: "done";
+    font-family: 'Material Symbols Outlined';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-size: 24px;
+    font-weight: bold;
+}
+/* ENTERPRISE FIX: Mobile Document Viewer Shield */
+@media screen and (max-width: 850px) {
+    .a4-document {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 15px !important;
+    }
+}
+/* ==========================================
+   ENTERPRISE UPGRADE: 3-IN-1 UI ENGINE
+   ========================================== */
+
+/* 1. TABULAR LINING (Wall Street Typography) */
+/* Forces all numbers and decimals to perfectly align in vertical columns */
+input[type="number"], .list-view span, td, th, .currency, .amount, .balance-text {
+    font-variant-numeric: tabular-nums !important;
+    font-feature-settings: "tnum" !important;
+    letter-spacing: 0.3px;
+}
+
+/* 2. SKELETON LOADING ENGINE */
+/* Creates the cinematic pulsing grey boxes while data loads */
+.skeleton-loader {
+    display: block;
+    width: 100%;
+    height: 68px;
+    background: linear-gradient(90deg, var(--md-surface-variant) 25%, var(--md-outline-variant) 50%, var(--md-surface-variant) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    opacity: 0.6;
+}
+@keyframes skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* 3. DATA DENSITY ENGINE (Compact Mode) */
+/* Mathematically shrinks padding and fonts to fit 2x more data on screen */
+body.compact-mode .list-view li {
+    padding: 6px 12px !important;
+    min-height: auto !important;
+}
+body.compact-mode .list-view .material-symbols-outlined {
+    font-size: 20px !important;
+}
+body.compact-mode h3 {
+    font-size: 14px !important;
+    margin-bottom: 2px !important;
+}
+body.compact-mode p {
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+}
+body.compact-mode input, body.compact-mode select {
+    padding: 10px 12px !important;
+    font-size: 14px !important;
+}
+/* 🚨 ENTERPRISE FIX: Premium Horizontal Master List Layout */
+
+/* 1. Restore the side-by-side (Horizontal) layout */
+.list-view li {
+    display: flex !important;
+    flex-direction: row !important; /* Back to horizontal */
+    justify-content: space-between !important;
+    align-items: center !important; /* Vertically centers the row */
+    padding: 16px !important;
+    min-height: 72px !important;
+    gap: 16px !important; /* Ensures a strict physical gap between name and balance */
+}
+
+/* 2. Left Side (Name & Phone) - Allows it to grow, but stops it from crushing the right side */
+.list-view li > div:first-child {
+    flex: 1 1 auto !important;
+    min-width: 0 !important; /* Magic property: Prevents horizontal blowout */
+    width: auto !important;
+}
+
+/* 3. The Party Name - Premium 2-Line Text Clamp */
+.list-view li > div:first-child > strong {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important; /* Allows max 2 lines, then adds "..." */
+    -webkit-box-orient: vertical !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    word-wrap: break-word !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    line-height: 1.3 !important;
+}
+
+/* 4. Right Side (Balances) - Never shrink, stay pinned to the right */
+.list-view li > div:last-child {
+    flex: 0 0 auto !important; /* Forbids the balance from shrinking */
+    width: auto !important;
+    text-align: right !important;
+    border-top: none !important; /* Remove the dashed line from the old vertical layout */
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+}
+/* 🚨 ENTERPRISE FIX: Apple iPhone Safe Area Shield */
+/* Prevents the Bottom Navigation and Bottom Sheets from being crushed by the iPhone Home Bar! */
+
+.bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+}
+
+.bottom-sheet {
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+}
+
+/* Ensure the floating Action Button (FAB) doesn't get hidden under the Apple bar */
+.fab {
+    margin-bottom: env(safe-area-inset-bottom, 0px) !important;
+}
+/* ==========================================
+   🚨 ENTERPRISE UPGRADE: GPU HARDWARE ACCELERATION
+   ========================================== */
+/* Forces the device's Graphics Card (GPU) to handle heavy DOM animations instead of the CPU. 
+   This completely eliminates scroll-lag and stuttering when rendering massive lists or opening bottom sheets! */
+.bottom-sheet, .modal, .activity-page, .toast, #toast-container {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    perspective: 1000px;
+    -webkit-perspective: 1000px;
+}
+/* ==========================================
+   ENTERPRISE UI: MOBILE INVOICE INPUTS
+   ========================================== */
+
+/* Target the quantity and rate boxes inside your invoice form */
+.invoice-item-row input[type="number"],
+#form-sales input[type="number"],
+#form-purchases input[type="number"] {
+    min-width: 80px !important;    /* Forces the box to stay wide enough for larger quantities */
+    min-height: 48px !important;   /* Professional mobile thumb-target size */
+    padding: 8px 12px !important;
+    font-size: 16px !important;    /* Prevents iOS Safari from automatically zooming in! */
+    font-weight: 600;
+    text-align: center;            /* Centers the number for better readability */
+    
+    /* Clean, professional styling */
+    background-color: #ffffff !important; /* Enforces a pure white background */
+    color: #1a1a1a !important;            /* High-contrast dark text */
+    border: 1.5px solid #e5e7eb;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02) inset;
+    
+    /* Smooth transition when tapped */
+    transition: all 0.2s ease-in-out;
+}
+
+/* Highlight the box with a professional blue ring when the user taps on it */
+.invoice-item-row input[type="number"]:focus,
+#form-sales input[type="number"]:focus,
+#form-purchases input[type="number"]:focus {
+    outline: none;
+    border-color: #0061a4;
+    box-shadow: 0 0 0 3px rgba(0, 97, 164, 0.1);
+    background-color: #ffffff !important; 
+}
+/* ==========================================
+   ENTERPRISE UI: SMART CHIPS & POS NUMPAD
+   ========================================== */
+.smart-chips-wrapper {
+    display: flex; overflow-x: auto; gap: 12px; padding: 0 0 16px 0; scrollbar-width: none; background-color: #ffffff !important; 
+}
+.smart-chips-wrapper::-webkit-scrollbar { display: none; }
+.smart-chip {
+    white-space: nowrap; padding: 10px 18px; background-color: #ffffff !important; color: #1a1a1a;
+    border: 1.5px solid #e5e7eb; border-radius: 24px; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+.smart-chip:active { border-color: #0061a4; background-color: #f8fafc !important; transform: scale(0.96); }
+
+/* 🚨 BIZOPS NATIVE THEME: EDGE-TO-EDGE POS NUMPAD */
+.pos-numpad-overlay {
+    position: fixed; bottom: -100%; left: 0; width: 100%; background-color: var(--md-surface) !important; 
+    border-top: 1px solid var(--md-outline-variant); box-shadow: 0 -8px 10px -5px rgba(0,0,0,0.2); 
+    transition: bottom 0.25s cubic-bezier(0.0, 0.0, 0.2, 1); /* Fast linear slide up */
+    z-index: 9999; padding: 0; border-radius: 0; /* Flat edge-to-edge */
+}
+.pos-numpad-overlay.active { bottom: 0; }
+.numpad-header { display: flex; justify-content: space-between; padding: 16px; background-color: var(--md-surface-variant); border-bottom: 1px solid var(--md-outline-variant); }
+.numpad-title { font-weight: 700; color: var(--md-primary); font-size: 14px; text-transform: uppercase; }
+/* Zero gaps to force the grid together natively */
+.numpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; background: var(--md-outline-variant); border-top: 1px solid var(--md-outline-variant); }
+.numpad-btn {
+    background-color: var(--md-surface) !important; border: none; border-radius: 0; padding: 20px 0;
+    font-size: 24px; font-weight: 500; text-align: center; color: var(--md-on-surface); cursor: pointer; box-shadow: none;
+    border-right: 1px solid var(--md-outline-variant); border-bottom: 1px solid var(--md-outline-variant);
+    transition: background-color 0.1s ease;
+}
+.numpad-btn:active { background-color: var(--md-surface-variant) !important; transform: none; /* Removed bouncy shrinking */ }
+.numpad-btn.action-done { background-color: var(--md-primary) !important; color: var(--md-on-primary); font-weight: 700; border-right: none; }
+/* ==========================================
+   ENTERPRISE FIX: DYNAMIC INVOICE INPUTS
+   ========================================== */
+/* Overrides the hardcoded 60px JS widths to cleanly fit 4+ digit numbers */
+.item-entry-card .row-qty {
+    min-width: 85px !important;     /* Safely expands the box for larger quantities */
+    width: auto !important;
+    padding: 8px 4px !important;
+    font-size: 16px !important;     /* Slightly larger text for perfect readability */
+}
+
+.item-entry-card .row-rate {
+    min-width: 100px !important;    /* Safely expands the box for larger prices */
+    width: auto !important;
+    padding: 8px 4px !important;
+    font-size: 16px !important;
+}
+
+/* Ensure the text stays perfectly centered inside the expanded boxes */
+.item-entry-card input[type="text"].row-qty, 
+.item-entry-card input[type="text"].row-rate {
+    text-align: center !important;
+}
+/* ==========================================
+   ENTERPRISE CSS: UNIFIED MASTER COMPONENTS & PERFORMANCE ENGINE
+   ========================================== */
+
+/* --- 1. UNIFIED MD3 CARDS (Hardware Accelerated) --- */
+.m3-card {
+    background: #ffffff !important; 
+    border: 1px solid #e1e3e8 !important; 
+    border-radius: 12px !important; 
+    padding: 16px !important;
+    margin-bottom: 12px !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important; 
+    position: relative !important;
+    overflow: hidden !important;
+    transform: translateZ(0) !important; /* Fixes corner-radius bleeding during fast scrolling */
+}
+
+body.dark-mode .m3-card, [data-theme="dark"] .m3-card {
+    background: #1e1e22 !important;
+    border: 1px solid #44474e !important;
+    box-shadow: none !important; 
+}
+
+/* --- 2. BIZOPS NATIVE BOTTOM NAV --- */
+.bottom-nav, #bottom-nav {
+    position: fixed !important;
+    bottom: 0 !important; 
+    left: 0 !important; 
+    right: 0 !important; 
+    margin: 0 auto !important;
+    width: 100% !important; 
+    max-width: 600px !important;
+    height: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    border-radius: 0 !important; 
+    display: flex !important;
+    justify-content: space-around !important;
+    align-items: center !important;
+    z-index: 1000 !important;
+    background: #ffffff !important; 
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: none !important;
+    border-top: 1px solid #E0E0E0 !important; 
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05) !important;
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease !important;
+}
+
+body.dark-mode .bottom-nav, [data-theme="dark"] .bottom-nav {
+    background: #121212 !important;
+    border-top: 1px solid #333333 !important;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.5) !important;
+}
+
+.nav-hidden {
+    transform: translateY(200%) !important; 
+    opacity: 0 !important;
+}
+
+/* --- 3. 120Hz GPU SCROLL LOCK --- */
+.main-content, .activity-content, .list-view, .scrollable-content {
+    overflow-y: scroll !important; /* Native momentum lock */
+    -webkit-overflow-scrolling: touch !important; 
+    overscroll-behavior-y: contain !important; 
+    transform: translateZ(0) !important; /* Force GPU rendering */
+    will-change: scroll-position !important; 
+    scrollbar-width: none !important; 
+}
+.main-content::-webkit-scrollbar, .activity-content::-webkit-scrollbar, .list-view::-webkit-scrollbar {
+    display: none !important; 
+}
+
+/* --- 4. FLUID TYPOGRAPHY ENGINE --- */
+.list-view li > div:first-child strong, .m3-card strong, .large-text {
+    /* Liquid scaling: Expands/contracts based on phone screen width */
+    font-size: clamp(13px, 3.5vw, 15.5px) !important;
+    letter-spacing: -0.02em !important; 
+}
+.list-view li > div:first-child small, .m3-card small {
+    font-size: clamp(10px, 2.5vw, 12px) !important;
+    letter-spacing: 0.01em !important;
+}
+/* ==========================================
+   ENTERPRISE UI: HARDWARE TEXT CRISPNESS & TABULAR COLUMNS
+   ========================================== */
+html, body, input, button, select, textarea, .totals-row, .ledger-balance, .row-rate, .row-qty, td, .large-text, strong {
+    /* Forces the layout engine to render all characters with equal physical width blocks */
+    font-variant-numeric: tabular-nums lining-nums !important;
+    
+    /* Disables rendering interpolation blurs on low-end mobile phone screens */
+    text-rendering: optimizeLegibility !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+}
+/* ==========================================
+   ENTERPRISE FIX: TRUE RIGHT-SIDE FAB
+   ========================================== */
+.floating-action-button, #main-fab {
+    position: fixed !important; 
+    
+    /* 1. Kills any accidental centering from other CSS rules */
+    left: auto !important; 
+    margin: 0 !important; 
+    
+    /* 2. Locks it exactly 16px from the physical right edge of the phone screen */
+    right: 16px !important; 
+    
+    /* 3. Hovers it perfectly just above your floating bottom navigation */
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; 
+    
+    /* 4. Forces it to always stay on top of lists and cards */
+    z-index: 9999 !important; 
+}
+
+/* Ensure it still slides down and hides properly when you scroll */
+.floating-action-button.fab-hidden, #main-fab.fab-hidden {
+    transform: translateY(180px) scale(0.8) !important;
+}
+/* ==========================================
+   ENTERPRISE INVENTORY PACK (Sortly/Odoo UI)
+   ========================================== */
+
+/* ------------------------------------------
+   1. TRAFFIC LIGHT STOCK TRIAGE (Badges)
+   ------------------------------------------ */
+.stock-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important; /* Professional sharp pill */
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.5px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    text-transform: uppercase !important;
+    /* Locks digits in place so numbers don't shift when scrolling */
+    font-variant-numeric: tabular-nums !important; 
+}
+
+/* OUT OF STOCK (Bold Red) */
+.stock-out {
+    background: rgba(186, 26, 26, 0.1) !important;
+    color: #ba1a1a !important;
+    border: 1px solid rgba(186, 26, 26, 0.2) !important;
+}
+
+/* LOW STOCK WARNING (Bold Orange) */
+.stock-low {
+    background: rgba(245, 127, 23, 0.1) !important;
+    color: #d84315 !important;
+    border: 1px solid rgba(245, 127, 23, 0.2) !important;
+}
+
+/* PLENTY OF STOCK (Muted Green) */
+.stock-ok {
+    background: rgba(20, 108, 46, 0.1) !important;
+    color: #146c2e !important;
+    border: 1px solid rgba(20, 108, 46, 0.2) !important;
+}
+
+/* Dark Mode Color Balancing for Badges */
+body.dark-mode .stock-out { 
+    background: rgba(255, 180, 171, 0.15) !important; color: #ffb4ab !important; 
+}
+body.dark-mode .stock-low { 
+    background: rgba(255, 183, 77, 0.15) !important; color: #ffb74d !important; 
+}
+body.dark-mode .stock-ok { 
+    background: rgba(129, 201, 149, 0.15) !important; color: #81c995 !important; 
+}
+
+/* ------------------------------------------
+   2. MONOSPACE SKU / BARCODE PILLS
+   ------------------------------------------ */
+.sku-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    /* Typewriter font engine for true barcode/SKU aesthetics */
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace !important;
+    background: var(--md-surface-variant) !important;
+    color: var(--md-on-surface-variant) !important;
+    padding: 3px 6px !important;
+    border-radius: 4px !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.5px !important;
+    margin-right: 6px !important;
+    vertical-align: middle !important;
+    border: 1px solid rgba(0, 0, 0, 0.05) !important;
+}
+
+body.dark-mode .sku-pill {
+    background: #2a2d31 !important;
+    border: 1px solid rgba(255, 255, 255, 0.05) !important;
+    color: #c3c7cf !important;
+}
+
+/* ------------------------------------------
+   3. "ZEBRA" HARDWARE SCANNER OVERLAY
+   ------------------------------------------ */
+/* The full-screen dark overlay that dims the app */
+.scanner-container {
+    position: fixed !important;
+    top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+    z-index: 99999 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: none !important; /* Lets camera clicks pass through */
+    overflow: hidden !important;
+}
+
+/* The clear, physical targeting box in the middle */
+.scanner-viewfinder {
+    position: relative !important;
+    width: 260px !important;
+    height: 260px !important;
+    border-radius: 16px !important;
+    /* Draws the massive dark shadow around the box to dim the rest of the screen */
+    box-shadow: 0 0 0 4000px rgba(0,0,0,0.65) !important; 
+    
+    /* Pure CSS Hardware Brackets (The 4 white targeting corners) */
+    background: 
+        linear-gradient(to right, #ffffff 4px, transparent 4px) 0 0,
+        linear-gradient(to bottom, #ffffff 4px, transparent 4px) 0 0,
+        linear-gradient(to left, #ffffff 4px, transparent 4px) 100% 0,
+        linear-gradient(to bottom, #ffffff 4px, transparent 4px) 100% 0,
+        linear-gradient(to right, #ffffff 4px, transparent 4px) 0 100%,
+        linear-gradient(to top, #ffffff 4px, transparent 4px) 0 100%,
+        linear-gradient(to left, #ffffff 4px, transparent 4px) 100% 100%,
+        linear-gradient(to top, #ffffff 4px, transparent 4px) 100% 100% !important;
+    background-repeat: no-repeat !important;
+    background-size: 30px 30px !important; /* Length of the brackets */
+}
+
+/* The Glowing Red Laser Beam */
+.scanner-laser {
+    position: absolute !important;
+    top: 50% !important;
+    left: 10% !important;
+    width: 80% !important;
+    height: 2px !important;
+    background: #ff0000 !important;
+    box-shadow: 0 0 12px 3px rgba(255, 0, 0, 0.7) !important; /* Neon glow */
+    border-radius: 50px !important;
+    /* Moves the laser up and down continuously */
+    animation: zebra-scan 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+}
+
+@keyframes zebra-scan {
+    0%, 100% { transform: translateY(-100px); }
+    50% { transform: translateY(100px); }
+}
+/* ==========================================
+   ENTERPRISE UX: SUBCONSCIOUS USER EXPERIENCE
+   ========================================== */
+
+/* ------------------------------------------
+   1. CINEMATIC FOCUS MODE
+   ------------------------------------------ */
+.form-group {
+    transition: opacity 0.3s ease, filter 0.3s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+/* THE MAGIC: If ANY input in the form is focused, dim all OTHER form groups! */
+form:has(input:focus, textarea:focus, select:focus) .form-group:not(:has(input:focus, textarea:focus, select:focus)) {
+    opacity: 0.4 !important;
+    filter: grayscale(30%) !important;
+    transform: scale(0.98) !important;
+}
+
+/* ------------------------------------------
+   2. FLOATING "STRIPE" SAVE CONSOLE
+   ------------------------------------------ */
+.thumb-action-bar, .activity-bottom-bar, .bottom-action-bar {
+    position: fixed !important;
+    /* Hovers safely above the bottom of the screen */
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    
+    width: 90% !important;
+    max-width: 400px !important;
+    
+    /* Premium frosted glass pill */
+    background: rgba(255, 255, 255, 0.85) !important;
+    backdrop-filter: blur(20px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+    border-radius: 50px !important;
+    padding: 8px 12px !important;
+    
+    display: flex !important;
+    gap: 8px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0,0,0,0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.6) !important;
+    z-index: 2000 !important;
+}
+
+/* Morph the inner buttons to match the pill aesthetic */
+.thumb-action-bar button, .activity-bottom-bar button, .bottom-action-bar button {
+    border-radius: 40px !important; 
+    margin: 0 !important;
+    box-shadow: none !important;
+    height: 48px !important;
+}
+
+body.dark-mode .thumb-action-bar {
+    background: rgba(30, 30, 30, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Ensure the floating console doesn't cover up the last item in your forms */
+.activity-content {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* ------------------------------------------
+   3. ZERO-JS TRAFFIC LIGHT VALIDATION
+   ------------------------------------------ */
+/* State 1: Untouched required fields get a subtle red warning line on the left */
+input:required:placeholder-shown, 
+select:required:invalid, 
+textarea:required:placeholder-shown {
+    border-left: 3px solid #ffb4ab !important;
+}
+
+/* State 2: Focused but empty - soft red glow to warn the user */
+input:required:placeholder-shown:focus, 
+select:required:invalid:focus, 
+textarea:required:placeholder-shown:focus {
+    background-color: #fff0f2 !important;
+    border-color: var(--md-error) !important;
+    box-shadow: 0 0 0 3px rgba(186, 26, 26, 0.1) !important;
+}
+
+/* State 3: The exact millisecond valid text is typed - Instantly Turn Green! */
+input:required:not(:placeholder-shown):valid, 
+select:required:valid, 
+textarea:required:not(:placeholder-shown):valid {
+    border-left: 3px solid var(--md-success) !important;
+}
+
+/* State 4: Focused AND Valid - Glowing Green Success */
+input:required:not(:placeholder-shown):valid:focus, 
+select:required:valid:focus, 
+textarea:required:not(:placeholder-shown):valid:focus {
+    background-color: #e8f5e9 !important;
+    border-color: var(--md-success) !important;
+    box-shadow: 0 0 0 3px rgba(20, 108, 46, 0.1) !important;
+}
+
+/* Dark mode overrides for the soft validation backgrounds */
+body.dark-mode input:required:placeholder-shown:focus {
+    background-color: rgba(186, 26, 26, 0.15) !important;
+}
+body.dark-mode input:required:not(:placeholder-shown):valid:focus {
+    background-color: rgba(20, 108, 46, 0.15) !important;
+}
+/* ==========================================
+   ENTERPRISE FIX: RESTORE STRICT EDGE-TO-EDGE FOOTER
+   ========================================== */
+
+/* 1. Kill ALL GPU containment locks that broke the fixed positioning */
+.activity-content {
+    transform: none !important; 
+    -webkit-transform: none !important;
+    will-change: auto !important; 
+    contain: none !important;
+}
+
+/* 2. Professional Flat & Clean Aesthetic (Kills the Pill) */
+.form-sticky-footer, .activity-bottom-bar, .bottom-action-bar {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 600px !important;
+    margin: 0 auto !important;
+    
+    /* Flatten the background and remove all curves */
+    background: var(--md-surface) !important;
+    border-top: 1px solid var(--md-outline-variant) !important;
+    border-radius: 0 !important; 
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    
+    /* Sharp, non-intrusive shadow */
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.05) !important;
+    
+    padding: 12px 16px !important;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 100 !important; 
+}
+
+/* Dark Mode override for the flat footer */
+body.dark-mode .form-sticky-footer, 
+body.dark-mode .activity-bottom-bar, 
+[data-theme="dark"] .form-sticky-footer {
+    background: #1e1e22 !important;
+    border-top: 1px solid #44474e !important;
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.4) !important;
+}
+
+/* 3. Revert the buttons back to sharp enterprise squares */
+.form-sticky-footer button, .activity-bottom-bar button, .bottom-action-bar button {
+    border-radius: 8px !important; 
+    height: 48px !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+}
+
+/* 4. Fix padding so the flat footer doesn't hide the last invoice row */
+.activity-content {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important;
+}
+/* ==========================================
+   ENTERPRISE UX: ULTIMATE SUBCONSCIOUS PERFORMANCE
+   ========================================== */
+
+/* ------------------------------------------
+   1. BOKEH DEPTH-OF-FIELD (Cinematic Forms)
+   ------------------------------------------ */
+.form-group {
+    transition: all 0.3s ease;
+}
+
+form:has(input:focus, textarea:focus, select:focus) .form-group:not(:has(input:focus, textarea:focus, select:focus)) {
+    opacity: 1 !important; /* Keeps all fields fully visible */
+    filter: none !important; /* Kills the blur completely */
+    transform: none !important;
+}
+
+/* ------------------------------------------
+   2. GPU SKELETON LOADERS (0% CPU Usage)
+   ------------------------------------------ */
+/* Wipe out all old CPU-heavy 'background-position' animations globally */
+.skeleton, .skeleton-card, .skeleton-loader {
+    animation: none !important;
+    background: var(--md-surface-variant) !important;
+    position: relative !important;
+    overflow: hidden !important;
+    transform: translateZ(0) !important; /* Locks element to the graphics card */
+}
+
+/* Inject the shimmering light beam via a hardware-accelerated transform */
+.skeleton::after, .skeleton-card::after, .skeleton-loader::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    /* translateX is processed 100% by the GPU, saving massive battery! */
+    animation: gpu-shimmer 1.2s infinite cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Dark Mode adjustment for the GPU shimmer */
+body.dark-mode .skeleton, body.dark-mode .skeleton-card, body.dark-mode .skeleton-loader {
+    background: #1a1a1e !important;
+}
+body.dark-mode .skeleton::after, body.dark-mode .skeleton-card::after, body.dark-mode .skeleton-loader::after {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+}
+
+@keyframes gpu-shimmer {
+    100% { transform: translateX(400%); }
+}
+
+/* ------------------------------------------
+   3. APPLE PAY HAPTIC SPRING PHYSICS
+   ------------------------------------------ */
+/* The exact mathematical curve of a physical spring overshooting and settling */
+.btn-primary, .btn-primary-small, .m3-card.tap-target, .floating-action-button, .chip {
+    transition: transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.2s ease, box-shadow 0.2s ease !important;
+    will-change: transform;
+}
+
+/* Physical compression resistance on press */
+.btn-primary:active, .btn-primary-small:active, .m3-card.tap-target:active, .floating-action-button:active, .chip:active {
+    /* Translates Z to 0 to prevent text-blurring during the physical shrink */
+    transform: scale(0.93) translateZ(0) !important; 
+    transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1) !important; /* Fast, heavy compression */
+}
+/* ==========================================
+   ENTERPRISE UI: WIDESCREEN & TABLET OPTIMIZATION
+   ========================================== */
+@media (min-width: 850px) {
+    /* 1. Transform the standard full-screen forms into a clean side-by-side dashboard */
+    .activity-content form {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 24px !important;
+    }
+
+    /* 2. Force full-width spanning only on heavy inputs like "Notes" or "Item Lists" */
+    .form-group:has(textarea), 
+    .form-group.full-width-span,
+    .invoice-items-table-wrapper {
+        grid-column: span 2 !important;
+    }
+
+    /* 3. Transform the flat edge-to-edge sticky footer into a beautiful centered console */
+    .form-sticky-footer, .activity-bottom-bar, .bottom-action-bar {
+        max-width: 500px !important;
+        border-radius: 16px 16px 0 0 !important;
+        border: 1px solid var(--md-outline-variant) !important;
+        border-bottom: none !important;
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.1) !important;
+    }
+}
+/* ==========================================
+   ENTERPRISE FIX: PERFECT HEADER & BACK BUTTON ALIGNMENT
+   ========================================== */
+
+.activity-header, .sheet-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    position: relative !important; /* Critical for locking the title in the center */
+}
+
+/* 1. Force the Back Button to be a perfect, centered geometric circle */
+.activity-header .icon-circle:first-child,
+.sheet-header .icon-circle:first-child {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+    margin-left: -4px !important; /* Pulls it elegantly towards the bezel */
+    flex-shrink: 0 !important;
+    z-index: 2 !important;
+}
+
+/* 2. Strip invisible HTML text-baselines that push the arrow icon slightly downwards */
+.activity-header .icon-circle:first-child .material-symbols-outlined,
+.sheet-header .icon-circle:first-child .material-symbols-outlined {
+    line-height: 0 !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* 3. The "True Center" Title Lock */
+/* Prevents the back button from pushing the title off-center to the right */
+.activity-header h2, 
+.activity-header h3, 
+.activity-header strong,
+.sheet-header h2, 
+.sheet-header h3,
+#master-view-title,
+[id^="form-title-"],
+#expense-form-title,
+.activity-header span[style*="font-size: 18px"] {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    text-align: center !important;
+    pointer-events: none !important; 
+    margin: 0 !important;
+    width: 100% !important;
+    z-index: 1 !important;
+    display: block !important;
+}
+
+/* 4. Ensure any right-side buttons (like Save/Menu) sit above the centered title */
+.activity-header > *:last-child,
+.sheet-header > *:last-child {
+    z-index: 2 !important;
+    position: relative !important;
+}
+/* ==========================================
+   ENTERPRISE UX: ULTIMATE HARDWARE POLISH
+   ========================================== */
+
+/* 1. TAPTIC REJECTION ANIMATION */
+.form-error-shake {
+    animation: taptic-shake 0.5s cubic-bezier(.36,.07,.19,.97) both !important;
+    /* Flash a subtle warning red to indicate the error */
+    background-color: rgba(239, 68, 68, 0.03) !important; 
+    border-radius: 12px !important;
+}
+
+@keyframes taptic-shake {
+    10%, 90% { transform: translate3d(-1px, 0, 0); }
+    20%, 80% { transform: translate3d(2px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+    40%, 60% { transform: translate3d(4px, 0, 0); }
+}
+
+/* 2. DYNAMIC ISLAND & NOTCH PROTECTOR */
+.activity-header, .sheet-header, .main-header {
+    /* Reads the phone's hardware and pushes the UI down safely below the camera cutout! */
+    padding-top: calc(16px + env(safe-area-inset-top, 0px)) !important; 
+}
+
+/* 3. SCROLL ANCHORING SHIELD */
+.list-view, .activity-content, .invoice-items-table-wrapper {
+    /* Prevents the screen from violently jumping when "Load More" adds new database rows */
+    overflow-anchor: auto !important;
+    scroll-behavior: smooth !important;
+}
+/* ==========================================
+   ENTERPRISE UX: MODAL BACKGROUND FREEZE
+   ========================================== */
+/* The exact millisecond the custom Numpad, a Bottom Sheet, or the Privacy Lock is open, 
+   this physically locks the background invoice list from scrolling! */
+body:has(.numpad-container[style*="display: block"]),
+body:has(.numpad-container[style*="display: flex"]),
+body:has(.bottom-sheet.active),
+body:has(#privacy-lock-screen) {
+    overflow: hidden !important;
+    touch-action: none !important; /* Paralyzes all background touch events */
+}
+/* ==========================================
+   ENTERPRISE UX: NATIVE MICRO-INTERACTIONS
+   ========================================== */
+
+/* 1. SMART FAB SCROLL ANIMATION */
+.floating-action-button {
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.2s ease !important;
+    will-change: transform;
+}
+/* The class JavaScript will add when scrolling down */
+.fab-hidden {
+    transform: translateY(150px) scale(0.5) !important;
+    pointer-events: none !important;
+}
+
+/* 2. LIQUID RIPPLE EFFECT */
+.ripple-element {
+    position: relative;
+    overflow: hidden; /* Keeps the ripple inside the button */
+}
+.ink-ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    animation: ripple-animation 0.6s linear;
+    background-color: rgba(255, 255, 255, 0.3); /* White ripple for dark buttons */
+    pointer-events: none; /* Prevents the ripple from blocking clicks */
+}
+/* Darker ripple for light-colored cards/list items */
+.m3-card .ink-ripple, .list-view li .ink-ripple {
+    background-color: rgba(0, 0, 0, 0.08); 
+}
+@keyframes ripple-animation {
+    to {
+        transform: scale(4);
+        opacity: 0;
+    }
+}
+
+/* 3. SOFT-FADE VIEW TRANSITIONS */
+/* Applies a gorgeous fade-in whenever a new view is opened */
+.view.active, .bottom-sheet.active {
+    animation: smooth-fade-in 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes smooth-fade-in {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+/* ========================================== */
+/* 🚨 BIZOPS NATIVE THEME: MASTER UI OVERRIDE */
+/* ========================================== */
+/* This block completely crushes any leftover "Apple Glass" rules hiding higher up in the CSS */
+
+.activity-header, .top-app-bar {
+    background-color: var(--md-primary) !important;
+    color: var(--md-on-primary) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-bottom: none !important;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.2) !important;
+}
+
+body.dark-mode .activity-header, body.dark-mode .top-app-bar {
+    background-color: #121212 !important;
+    border-bottom: 1px solid rgba(255,255,255,0.05) !important;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.5) !important;
+}
+
+.sheet-header, .screen-header {
+    background-color: var(--md-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+body.dark-mode .sheet-header, body.dark-mode .screen-header {
+    background-color: #1e1e1e !important;
+}
+/* ========================================== */
+/* 🚨 BIZOPS NATIVE THEME: FLAT DASHBOARD JS INJECTIONS */
+/* ========================================== */
+#tab-dashboard .m3-card,
+#tab-dashboard div[id*="overdue"],
+#expense-ledger-container {
+    border-radius: 0 !important;
+    border: none !important;
+    border-top: 1px solid var(--md-outline-variant) !important;
+    border-bottom: 1px solid var(--md-outline-variant) !important;
+    box-shadow: none !important;
+    
+    /* 🚨 ALIGNMENT FIX: Pulls the JS cards edge-to-edge to perfectly match the main panel! */
+    margin-top: 0 !important;
+    margin-bottom: 24px !important; /* Proper native spacing between panels */
+    margin-left: -16px !important;
+    margin-right: -16px !important;
+    
+    padding: 16px !important;
+    background: var(--md-surface) !important; /* Restores the solid native background */
+    width: auto !important;
+    box-sizing: border-box !important;
+}
+
+body.dark-mode #tab-dashboard .m3-card,
+body.dark-mode #tab-dashboard div[id*="overdue"],
+body.dark-mode #expense-ledger-container {
+    border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    background: #121212 !important;
+}
+
+/* Ensure the text inside lists doesn't crash into the physical phone bezel */
+#expense-ledger-container ul, 
+#tab-dashboard div[id*="overdue"] ul {
+    padding-left: 0 !important;
+    margin: 0 !important;
+}
+/* ========================================== */
+/* 🚨 BIZOPS NATIVE THEME: HEADER ICON CONTRAST FIX */
+/* ========================================== */
+.activity-header .material-symbols-outlined,
+.top-app-bar .material-symbols-outlined,
+.activity-header .tap-target,
+.top-app-bar .tap-target,
+.activity-header span,
+.top-app-bar span,
+.activity-header div,
+.top-app-bar div,
+.activity-header strong,
+.top-app-bar strong {
+    color: #ffffff !important;
+}
+
+/* 🚨 THE FIX: Strip away the old light-green/orange bubbles from dynamically generated screens! */
+/* This forces all header icons to sit perfectly flat and transparent on the blue background */
+.activity-header .tap-target,
+.top-app-bar .tap-target {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Ensure the red delete icon stays red if the user is in a white-background view, but forces it white if it is in the blue top-header */
+.activity-header div[id*="delete"], 
+.activity-header span[id*="delete"] {
+    color: #ffffff !important;
+}
+/* ==========================================
+   🚨 BIZOPS NATIVE THEME: PURE WHITE CANVAS
+   ========================================== */
+/* Locks the app shell and main content to absolute white, stripping away grey boundaries */
+body:not(.dark-mode) #app-shell,
+body:not(.dark-mode) .main-content,
+body:not(.dark-mode) .activity-screen,
+body:not(.dark-mode) .bottom-sheet {
+    background-color: #ffffff !important;
+    background-image: none !important; /* Kills any subtle gradient overlays */
+}
+
+/* Elevates the cards with ultra-thin, razor-sharp borders instead of grey shadows */
+body:not(.dark-mode) .m3-card {
+    background-color: #ffffff !important;
+    border: 1px solid #f0f0f0 !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.02) !important;
+}
+
+/* Brightens the frosted glass bottom navigation */
+body:not(.dark-mode) .bottom-nav {
+    background: rgba(255, 255, 255, 0.95) !important;
+}
+/* ==========================================
+   🚨 BIZOPS NATIVE THEME: EDGE-TO-EDGE LEDGER SUMMARIES
+   ========================================== */
+
+/* 1. Account Statement & Party Ledger Summary Card */
+#ledger-summary-card {
+    border-radius: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    margin-left: -16px !important;
+    margin-right: -16px !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    box-shadow: none !important;
+    border-top: 1px solid var(--md-outline-variant) !important;
+    border-bottom: 1px solid var(--md-outline-variant) !important;
+    background: var(--md-surface) !important;
+}
+
+/* Fuse the Search Bar to the Summary Card seamlessly */
+#activity-report-viewer .search-bar {
+    margin-bottom: 0 !important;
+    border-bottom: none !important;
+}
+
+body.dark-mode #ledger-summary-card {
+    background: #121212 !important;
+    border-top: 1px solid rgba(255,255,255,0.05) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.05) !important;
+}
+
+/* 2. Item Ledger Filters & Stock Summaries */
+#activity-item-ledger .activity-content > .m3-card,
+#activity-item-ledger .activity-content > div[style*="gap: 8px"],
+#activity-item-ledger .activity-content > div[style*="gap: 6px"] {
+    border-radius: 0 !important;
+    margin-left: -16px !important;
+    margin-right: -16px !important;
+    margin-bottom: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    box-shadow: none !important;
+    border-top: none !important;
+    border-bottom: 1px solid var(--md-outline-variant) !important;
+    background: var(--md-surface) !important;
+}
+
+body.dark-mode #activity-item-ledger .activity-content > .m3-card,
+body.dark-mode #activity-item-ledger .activity-content > div[style*="gap: 8px"],
+body.dark-mode #activity-item-ledger .activity-content > div[style*="gap: 6px"] {
+    background: #121212 !important;
+    border-bottom: 1px solid rgba(255,255,255,0.05) !important;
+}
+
+/* Flatten the inner color boxes for IN/OUT so they look like native tabs */
+#activity-item-ledger .activity-content > div[style*="gap: 8px"] > div {
+    border-radius: 0 !important;
+    border: none !important;
+    border-right: 1px solid var(--md-outline-variant) !important;
+}
+
+#activity-item-ledger .activity-content > div[style*="gap: 8px"] > div:last-child {
+    border-right: none !important;
+}
+
+/* Kills the pastel backgrounds in dark mode for a cleaner look */
+body.dark-mode #activity-item-ledger .activity-content > div[style*="gap: 8px"] > div {
+    background: transparent !important; 
+    border-right: 1px solid rgba(255,255,255,0.05) !important;
+}
+/* ==========================================
+   🚨 BIZOPS NATIVE THEME: EDGE-TO-EDGE MENU CARDS
+   ========================================== */
+/* Target standalone cards in the Menu Tab (Business Profile, Cash Recovery, Doc Formats, Close FY) */
+#tab-menu > .m3-card {
+    border-radius: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    margin-left: -16px !important;
+    margin-right: -16px !important;
+    box-shadow: none !important;
+    background: var(--md-surface) !important;
+    border-top: 1px solid var(--md-outline-variant) !important;
+    border-bottom: 1px solid var(--md-outline-variant) !important;
+    width: auto !important; /* Stretch to physical edges */
+    box-sizing: border-box !important;
+}
+
+body.dark-mode #tab-menu > .m3-card {
+    background: #121212 !important;
+    border-top: 1px solid rgba(255,255,255,0.05) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.05) !important;
+}
+
+/* Fuse Document Formats and Close FY into a single solid block so there is no gap between them */
+#tab-menu > .m3-card[onclick*="sheet-document-formats"] {
+    margin-bottom: 0 !important;
+    border-bottom: none !important;
+}
+#tab-menu > .m3-card[onclick*="closeFinancialYear"] {
+    margin-top: 0 !important;
+}
+/* ==========================================
+   🚨 BIZOPS NATIVE THEME: CASH RECOVERY CONTRAST FIX
+   ========================================== */
+/* Fixes the hardcoded light-pink background on the Total Receivables header in Dark Mode */
+body.dark-mode #tab-menu div[style*="linear-gradient(135deg, #fff0f2 0%, #ffebee 100%)"] {
+    background: rgba(186, 26, 26, 0.15) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Ensure the text inside it glows perfectly in Dark Mode */
+body.dark-mode #tab-menu div[style*="linear-gradient(135deg, #fff0f2 0%, #ffebee 100%)"] strong {
+    color: var(--md-error) !important;
+}
+/* ==========================================
+   🚨 BIZOPS NATIVE THEME: WATERFALL LIST CASCADE
+   ========================================== */
+/* The animation engine: start transparent and slightly down, then slide up to visible */
+@keyframes waterfall-cascade {
+    0% { opacity: 0; transform: translateY(15px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Apply the engine to all flush list items */
+.list-view li {
+    /* 'backwards' ensures they stay invisible before their delay starts */
+    animation: waterfall-cascade 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards !important;
+}
+
+/* THE MAGIC: Stagger the animation delay for the first 12 items to create the flow */
+.list-view li:nth-child(1) { animation-delay: 0.00s !important; }
+.list-view li:nth-child(2) { animation-delay: 0.05s !important; }
+.list-view li:nth-child(3) { animation-delay: 0.10s !important; }
+.list-view li:nth-child(4) { animation-delay: 0.15s !important; }
+.list-view li:nth-child(5) { animation-delay: 0.20s !important; }
+.list-view li:nth-child(6) { animation-delay: 0.25s !important; }
+.list-view li:nth-child(7) { animation-delay: 0.30s !important; }
+.list-view li:nth-child(8) { animation-delay: 0.35s !important; }
+.list-view li:nth-child(9) { animation-delay: 0.40s !important; }
+.list-view li:nth-child(10) { animation-delay: 0.45s !important; }
+.list-view li:nth-child(11) { animation-delay: 0.50s !important; }
+.list-view li:nth-child(n+12) { animation-delay: 0.55s !important; }
+/* ==========================================
+   🚨 BIZOPS NATIVE THEME: FLOATING FORM LABELS
+   ========================================== */
+.form-group {
+    position: relative !important;
+    padding-top: 18px !important; /* Make room at the top for the floating label */
+    margin-bottom: 12px !important;
+}
+
+/* 1. The Default State: Label sits inside the empty text box */
+.form-group label {
+    position: absolute !important;
+    top: 30px !important; /* Resting position inside the box */
+    left: 12px !important;
+    font-size: 14px !important;
+    color: var(--md-text-muted) !important;
+    pointer-events: none !important; /* Lets clicks pass through to the input */
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    z-index: 5 !important;
+    margin: 0 !important;
+}
+
+/* Ensure input boxes stay a standard height to wrap the resting label */
+.form-group input, 
+.form-group textarea, 
+.form-group select {
+    padding: 12px 12px !important; 
+}
+
+/* 2. The Float Trigger: When the box is clicked, OR has text, OR is a Date/Select field */
+.form-group:focus-within label,
+.form-group.has-value label,
+.form-group:has(select) label,
+.form-group:has(input[type="date"]) label {
+    top: 0px !important; /* Floats above the box */
+    left: 0px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    color: var(--md-text-muted) !important;
+}
+
+/* 3. The Active Glow: Make it pop blue when currently typing! */
+.form-group:focus-within label {
+    color: var(--md-primary) !important;
+}
+body.dark-mode .form-group:focus-within label {
+    color: var(--md-primary) !important;
+}
+
+/* Exclude the custom field containers from floating logic since they are horizontal */
+#sales-custom-fields-container .form-group {
+    padding-top: 0 !important;
+}
+#sales-custom-fields-container .form-group label {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    font-size: 12px !important;
+}
