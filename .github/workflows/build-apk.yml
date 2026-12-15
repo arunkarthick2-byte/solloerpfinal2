@@ -1,7 +1,11 @@
 name: Build SOLLO ERP APK
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
+  
 
 jobs:
   build-android:
