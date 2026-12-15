@@ -28,7 +28,7 @@ jobs:
       - name: Prepare web assets
         run: |
           mkdir -p www
-          for f in index.html app.js ui.js style.css db.js utils.js cloud.js components.js state.js sw.js manifest.json; do
+                    for f in index.html app.js ui.js style.css db.js utils.js cloud.js components.js state.js manifest.json; do
             [ -f "$f" ] && cp "$f" www/
           done
           cp icon-*.png www/ 2>/dev/null || true
