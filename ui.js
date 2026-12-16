@@ -8233,6 +8233,19 @@ if (window.navigation) {
         }
     });
 }
+if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+    window.Capacitor.Plugins.App.addListener('backButton', () => {
+        const trapped = closeTopmostView();
+        if (trapped) return;
+        if (!window.exitAppPrompted) {
+            window.exitAppPrompted = true;
+            if (window.Utils) window.Utils.showToast("Press back again to exit");
+            setTimeout(() => { window.exitAppPrompted = false; }, 2000);
+        } else {
+            window.Capacitor.Plugins.App.exitApp();
+        }
+    });
+}
 // ==========================================
 // 🚨 ENTERPRISE UX: SMART CURRENCY FORMATTER
 // ==========================================
