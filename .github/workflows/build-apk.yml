@@ -26,26 +26,28 @@ jobs:
 
       - name: Prepare web assets
         run: |
-          mkdir -p www assets
+          mkdir -p www
           for f in index.html app.js ui.js style.css db.js utils.js cloud.js components.js state.js manifest.json; do
             [ -f "$f" ] && cp "$f" www/
           done
           cp icon-*.png www/ 2>/dev/null || true
-          if [ -f icon-512.png ]; then
-            cp icon-512.png assets/icon-only.png
-            cp icon-512.png assets/icon-foreground.png
-            cp icon-512.png assets/splash.png
-          fi
 
       - name: Initialize Capacitor Android project
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6
-          npm install -D @capacitor/assets
           npx cap init "SOLLO ERP" "com.sollo.erp" --web-dir www
           npx cap add android
-          if [ -f assets/icon-only.png ]; then
-            npx @capacitor/assets generate --android --iconBackgroundColor "#0b1930" --iconBackgroundColorDark "#0b1930"
+          if [ -f icon-512.png ]; then
+            command -v convert >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+              dir="android/app/src/main/res/mipmap-${spec%%:*}"
+              sz="${spec##*:}"
+              mkdir -p "$dir"
+              convert icon-512.png -resize "${sz}x${sz}!" "$dir/ic_launcher.png"
+              cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+            done
           fi
           npx cap sync android
 
