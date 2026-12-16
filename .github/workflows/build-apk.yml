@@ -39,6 +39,7 @@ jobs:
           npx cap init "SOLLO ERP" "com.sollo.erp" --web-dir www
           node -e 'require("fs").writeFileSync("capacitor.config.json", JSON.stringify({appId:"com.sollo.erp",appName:"SOLLO ERP",webDir:"www",plugins:{GoogleAuth:{scopes:["profile","email","https://www.googleapis.com/auth/drive.file"],serverClientId:"965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com",forceCodeForRefreshToken:true}}}, null, 2))'
           npx cap add android
+          node -e 'const fs=require("fs"),p="android/app/src/main/res/values/strings.xml";let s=fs.readFileSync(p,"utf8");if(!s.includes("server_client_id")){s=s.replace("</resources>","    <string name=\"server_client_id\">965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com</string>\n</resources>");fs.writeFileSync(p,s);}'
           if [ -f icon-512.png ]; then
             command -v convert >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
             rm -rf android/app/src/main/res/mipmap-anydpi-v26
