@@ -5,7 +5,6 @@ on:
     branches:
       - main
   workflow_dispatch:
-  
 
 jobs:
   build-android:
@@ -27,18 +26,27 @@ jobs:
 
       - name: Prepare web assets
         run: |
-          mkdir -p www
-                    for f in index.html app.js ui.js style.css db.js utils.js cloud.js components.js state.js manifest.json; do
+          mkdir -p www assets
+          for f in index.html app.js ui.js style.css db.js utils.js cloud.js components.js state.js manifest.json; do
             [ -f "$f" ] && cp "$f" www/
           done
           cp icon-*.png www/ 2>/dev/null || true
+          if [ -f icon-512.png ]; then
+            cp icon-512.png assets/icon-only.png
+            cp icon-512.png assets/icon-foreground.png
+            cp icon-512.png assets/splash.png
+          fi
 
       - name: Initialize Capacitor Android project
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6
+          npm install -D @capacitor/assets
           npx cap init "SOLLO ERP" "com.sollo.erp" --web-dir www
           npx cap add android
+          if [ -f assets/icon-only.png ]; then
+            npx @capacitor/assets generate --android --iconBackgroundColor "#0b1930" --iconBackgroundColorDark "#0b1930"
+          fi
           npx cap sync android
 
       - name: Build Debug APK
@@ -46,6 +54,10 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Print Debug SHA-1 for Google Drive OAuth
+        run: |
+          keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep "SHA1:" || true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
