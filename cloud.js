@@ -159,6 +159,49 @@ window.addEventListener('load', () => {
 
 const Cloud = {
     authenticate: async (callback) => {
+        if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth) {
+            if (!navigator.onLine) {
+                if (window.Utils) window.Utils.alertModal("You are offline. Please connect to the internet and try again.", "Offline");
+                return;
+            }
+            try {
+                if (window.Utils) window.Utils.showToast("Connecting to Google Drive...");
+                if (typeof gapi === 'undefined') {
+                    await new Promise((res) => {
+                        const s = document.createElement('script');
+                        s.src = 'https://apis.google.com/js/api.js';
+                        s.async = true;
+                        s.onload = () => res();
+                        s.onerror = () => res();
+                        document.head.appendChild(s);
+                    });
+                }
+                if (!gapiInited && typeof gapi !== 'undefined') {
+                    await new Promise((res) => gapi.load('client', async () => {
+                        try { await gapi.client.init({ discoveryDocs: [DISCOVERY_DOC] }); gapiInited = true; } catch (e) {}
+                        res();
+                    }));
+                }
+                if (typeof gapi === 'undefined' || !gapi.client) {
+                    if (window.Utils) window.Utils.alertModal("Could not load Google Drive API. Check your internet and try again.", "Connection Failed");
+                    return;
+                }
+                const existing = gapi.client.getToken();
+                if (!existing || !existing.access_token) {
+                    try { await window.Capacitor.Plugins.GoogleAuth.initialize(); } catch (e) {}
+                    const user = await window.Capacitor.Plugins.GoogleAuth.signIn();
+                    const token = user && user.authentication && user.authentication.accessToken;
+                    if (!token) throw new Error('No access token returned');
+                    gapi.client.setToken({ access_token: token });
+                }
+                gisInited = true;
+                callback();
+            } catch (err) {
+                console.error("Native Google Auth Error:", err);
+                if (window.Utils) window.Utils.alertModal("Google Drive login failed or was cancelled: " + (err && err.message ? err.message : "Auth Error"), "Auth Failed");
+            }
+            return;
+        }
         if (!gapiInited || !gisInited) {
             if (!navigator.onLine) {
                 if (window.Utils) window.Utils.alertModal("You are offline. Please connect to the internet and try again.", "Offline");
