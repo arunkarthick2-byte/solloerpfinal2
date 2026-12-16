@@ -4,23 +4,59 @@
 window.escHtml = (str) => String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 window.fmtINR = (n) => (parseFloat(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 if (!document._solloVTPatched) {
+    const _nativeVT = typeof document.startViewTransition === 'function' ? document.startViewTransition.bind(document) : null;
+    let _activeVT = null;
+    let _vtTimer = null;
     const _clearAllMorphNames = () => {
         document.querySelectorAll('[style*="view-transition-name"]').forEach(el => {
             el.style.viewTransitionName = '';
         });
         document.documentElement.classList.remove('morph-open', 'morph-close', 'morph-close-row', 'morph-close-sheet', 'fp-closing', 'slide-left', 'slide-right');
     };
-    window._solloSkipActiveVT = _clearAllMorphNames;
+    window._solloSkipActiveVT = () => {
+        if (_vtTimer) { clearTimeout(_vtTimer); _vtTimer = null; }
+        if (_activeVT) { try { _activeVT.skipTransition(); } catch (e) {} _activeVT = null; }
+        _clearAllMorphNames();
+    };
     document.startViewTransition = function(callback) {
-        _clearAllMorphNames();
-        try { if (typeof callback === 'function') callback(); } catch (e) { console.error(e); }
-        _clearAllMorphNames();
-        return {
-            ready: Promise.resolve(),
-            finished: Promise.resolve(),
-            updateCallbackDone: Promise.resolve(),
-            skipTransition: () => {}
+        if (_vtTimer) { clearTimeout(_vtTimer); _vtTimer = null; }
+        if (_activeVT) { try { _activeVT.skipTransition(); } catch (e) {} _activeVT = null; }
+        const fallback = () => {
+            _clearAllMorphNames();
+            try { if (typeof callback === 'function') callback(); } catch (e) { console.error(e); }
+            _clearAllMorphNames();
+            return { ready: Promise.resolve(), finished: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition: () => {} };
         };
+        if (!_nativeVT || document.hidden) return fallback();
+        try {
+            const seen = new Set();
+            document.querySelectorAll('[style*="view-transition-name"]').forEach(el => {
+                const n = el.style.viewTransitionName;
+                if (!n || n === 'none') return;
+                if (seen.has(n)) el.style.viewTransitionName = '';
+                else seen.add(n);
+            });
+            const vt = _nativeVT(() => {
+                try { if (typeof callback === 'function') callback(); } catch (e) { console.error(e); }
+            });
+            _activeVT = vt;
+            _vtTimer = setTimeout(() => {
+                if (_activeVT === vt) {
+                    try { vt.skipTransition(); } catch (e) {}
+                    _activeVT = null;
+                    _clearAllMorphNames();
+                }
+            }, 700);
+            if (vt && vt.finished && typeof vt.finished.finally === 'function') {
+                vt.finished.finally(() => {
+                    if (_vtTimer) { clearTimeout(_vtTimer); _vtTimer = null; }
+                    if (_activeVT === vt) _activeVT = null;
+                });
+            }
+            return vt;
+        } catch (err) {
+            return fallback();
+        }
     };
     document._solloVTPatched = true;
 }
@@ -797,24 +833,34 @@ const UI = {
             else if (tabId === 'tab-menu' && UI.updateSettingsHealth) UI.updateSettingsHealth();
         };
 
-        doSwitch();
-        const activeSection = document.getElementById(tabId);
-        if (activeSection) {
-            activeSection.classList.remove('compose-tab-left', 'compose-tab-right', 'compose-tab-fade');
-            if (direction !== 'none') {
-                void activeSection.offsetWidth;
-                activeSection.classList.add(direction === 'left' ? 'compose-tab-left' : (direction === 'right' ? 'compose-tab-right' : 'compose-tab-fade'));
+        if (document.startViewTransition) {
+            if (direction && direction !== 'none') document.documentElement.classList.add(`slide-${direction}`);
+            const transition = document.startViewTransition(doSwitch);
+            transition.finished.catch(() => {}).finally(() => {
+                document.documentElement.classList.remove('slide-left', 'slide-right');
+                const bNav = document.querySelector('.bottom-nav');
+                if (bNav) bNav.classList.remove('nav-hidden');
+                const mainContainer = document.querySelector('.main-content');
+                if (mainContainer) {
+                    mainContainer.scrollTop = (tabId === 'tab-dashboard' && typeof window._savedDashScroll === 'number') ? window._savedDashScroll : 0;
+                    if (tabId === 'tab-dashboard') window._savedDashScroll = null;
+                }
+                if (tabId === 'tab-dashboard' && UI.safeResizeChart) {
+                    requestAnimationFrame(() => UI.safeResizeChart());
+                }
+            });
+        } else {
+            doSwitch();
+            const bNav = document.querySelector('.bottom-nav');
+            if (bNav) bNav.classList.remove('nav-hidden');
+            const mainContainer = document.querySelector('.main-content');
+            if (mainContainer) {
+                mainContainer.scrollTop = (tabId === 'tab-dashboard' && typeof window._savedDashScroll === 'number') ? window._savedDashScroll : 0;
+                if (tabId === 'tab-dashboard') window._savedDashScroll = null;
             }
-        }
-        const bNav = document.querySelector('.bottom-nav');
-        if (bNav) bNav.classList.remove('nav-hidden');
-        const mainContainer = document.querySelector('.main-content');
-        if (mainContainer) {
-            mainContainer.scrollTop = (tabId === 'tab-dashboard' && typeof window._savedDashScroll === 'number') ? window._savedDashScroll : 0;
-            if (tabId === 'tab-dashboard') window._savedDashScroll = null;
-        }
-        if (tabId === 'tab-dashboard' && UI.safeResizeChart) {
-            requestAnimationFrame(() => UI.safeResizeChart());
+            if (tabId === 'tab-dashboard' && UI.safeResizeChart) {
+                requestAnimationFrame(() => UI.safeResizeChart());
+            }
         }
     },
 
@@ -888,10 +934,62 @@ const UI = {
             }
         };
 
+        const rawTap = (UI.state.lastTappedTrigger && (Date.now() - (UI.state.lastTappedAt || 0) < 2500)) ? UI.state.lastTappedTrigger : null;
+        const recentTap = (rawTap && !rawTap.closest('.activity-header, .sheet-header')) ? rawTap : null;
+        const morphCard = (UI.state.lastClickedCard && UI.state.lastClickedCard.isConnected && UI.state.lastClickedCard.offsetParent !== null) ? UI.state.lastClickedCard : ((recentTap && recentTap.isConnected && recentTap.offsetParent !== null) ? recentTap : null);
         UI.state.lastClickedCard = null;
         UI.state.lastTappedTrigger = null;
-        a._morphSource = null;
-        applyOpen();
+        if (document.startViewTransition && morphCard) {
+            const card = morphCard;
+            a._morphSource = card;
+            UI.state.lastOpenedCard = card;
+            let highestZ = 4000;
+            document.querySelectorAll('.activity-screen.open, .bottom-sheet.open, #sheet-party-due-aging').forEach(el => {
+                const z = parseInt(window.getComputedStyle(el).zIndex, 10);
+                if (!isNaN(z) && z > highestZ) highestZ = z;
+            });
+            if (activityId === 'activity-sales-form') UI.state.activeActivity = 'sales';
+            else if (activityId === 'activity-purchase-form') UI.state.activeActivity = 'purchase';
+            else if (activityId === 'activity-payment-in-form' && (!window.app || !window.app.state.currentReceiptId)) {
+                const disp = document.getElementById('pay-in-bills-display');
+                if (disp) { disp.innerText = 'Advance / On Account'; disp.style.color = 'var(--md-text-muted)'; }
+            } else if (activityId === 'activity-payment-out-form' && (!window.app || !window.app.state.currentReceiptId)) {
+                const disp = document.getElementById('pay-out-bills-display');
+                if (disp) { disp.innerText = 'Advance / On Account'; disp.style.color = 'var(--md-text-muted)'; }
+            }
+            a.style.zIndex = highestZ + 10;
+            a.classList.remove('hidden');
+            a.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            requestAnimationFrame(() => {
+                if (!a.isConnected || a.classList.contains('open')) return;
+                const morphSeq = (UI._morphSeq = (UI._morphSeq || 0) + 1);
+                document.documentElement.classList.remove('morph-close', 'morph-close-row', 'morph-close-sheet');
+                document.documentElement.classList.add('morph-open');
+                card.style.viewTransitionName = 'app-morph';
+                a.style.viewTransitionName = '';
+                const transition = document.startViewTransition(() => {
+                    card.style.viewTransitionName = '';
+                    a.style.viewTransitionName = 'app-morph';
+                    a.style.setProperty('transition', 'none', 'important');
+                    a.style.setProperty('animation', 'none', 'important');
+                    a.classList.add('open');
+                });
+                const clearActOpen = () => {
+                    if (UI._morphSeq === morphSeq) document.documentElement.classList.remove('morph-open');
+                    a.style.viewTransitionName = '';
+                    a.style.removeProperty('transition');
+                    a.style.removeProperty('animation');
+                };
+                transition.finished.then(clearActOpen).catch(() => {
+                    card.style.viewTransitionName = '';
+                    clearActOpen();
+                });
+            });
+        } else {
+            a._morphSource = null;
+            applyOpen();
+        }
     },
 
     closeActivity: async (activityId) => {
@@ -966,8 +1064,65 @@ const UI = {
             }
         };
 
-      a._morphSource = null;
+        const successAnimEl = document.getElementById('success-animation');
+        const isSuccessShowing = !!(successAnimEl && !successAnimEl.classList.contains('hidden'));
+        const closeCard = !isSuccessShowing ? ((a._morphSource && a._morphSource.isConnected) ? a._morphSource : ((UI.state.lastOpenedCard && UI.state.lastOpenedCard.isConnected) ? UI.state.lastOpenedCard : null)) : null;
+        a._morphSource = null;
+        if (document.startViewTransition && closeCard) {
+            const card = closeCard;
+            const scrollContainer = document.querySelector('.main-content');
+            const currentScroll = (savedMainScroll !== null && !isNaN(savedMainScroll)) ? savedMainScroll : (scrollContainer ? scrollContainer.scrollTop : 0);
+            const morphSeq = (UI._morphSeq = (UI._morphSeq || 0) + 1);
+            document.documentElement.classList.remove('morph-open', 'morph-close-row', 'morph-close-sheet');
+            document.documentElement.classList.add('morph-close');
+            const isRowClose = card.matches('.item-entry-card, .list-card, .virtual-item, .m3-card:not(.ws-create-card), .report-btn, .setting-btn, .master-action-btn, .premium-row, .cpd-row, .ded-clickable-row, .cpd-click-row, .dash-fulfillment-row, div.tap-target[onclick]:not(.capsule-btn):not(.dash-bento-card), div.tap-target[data-sollo-action], li, tr');
+            if (isRowClose) {
+                document.documentElement.classList.add('morph-close-row');
+                void card.offsetHeight;
+            }
+            a.style.viewTransitionName = 'app-morph';
+            if (card.isConnected) card.style.viewTransitionName = '';
+            const transition = document.startViewTransition(() => {
+                a.style.viewTransitionName = '';
+                a.style.setProperty('transition', 'none', 'important');
+                a.style.setProperty('animation', 'none', 'important');
+                a.classList.remove('open');
+                a.classList.add('hidden');
+                a.style.display = '';
+                a.style.zIndex = '';
+                window.softwareBackLock = false;
+                if (scrollContainer) scrollContainer.scrollTop = currentScroll;
+                if (card.isConnected && card.offsetParent !== null) card.style.viewTransitionName = 'app-morph';
+                if (activityId === 'activity-sales-form' || activityId === 'activity-purchase-form') {
+                    UI.state.activeActivity = null;
+                    window.salesObservableItems = null;
+                    window.purchaseObservableItems = null;
+                }
+                if ((activityId === 'activity-payment-in-form' || activityId === 'activity-payment-out-form') && window.app && window.app.state) {
+                    window.app.state.currentReceiptId = null;
+                }
+            });
+            const clearActClose = () => {
+                if (UI._morphSeq === morphSeq) document.documentElement.classList.remove('morph-close', 'morph-close-row', 'morph-close-sheet');
+                if (card.isConnected) card.style.viewTransitionName = '';
+                a.style.viewTransitionName = '';
+                a.style.removeProperty('transition');
+                a.style.removeProperty('animation');
+                if (UI.state.lastOpenedCard === card) UI.state.lastOpenedCard = null;
+                if (activityId !== 'activity-sales-form' && activityId !== 'activity-purchase-form') {
+                    if (window.app && window.app.state.currentEditId && UI.state.activeActivity) {
+                        window.app.populateEditForm(UI.state.activeActivity, window.app.state.currentEditId);
+                    }
+                }
+                UI._syncBodyOverflow();
+                restoreMainScroll();
+                requestAnimationFrame(restoreMainScroll);
+                window.softwareBackLock = false;
+            };
+            transition.finished.then(clearActClose).catch(clearActClose);
+        } else {
             applyClose();
+        }
     },
 
     toggleDeleteButton: (type, show) => {
@@ -3877,7 +4032,7 @@ const UI = {
                 }).join('');
                 const briefHtml = `<div id="sheet-ai-executive-brief" class="bottom-sheet drilldown-sheet hidden" data-no-swipe="true" data-remove-on-close="true"><div style="flex:1 1 auto;overflow-y:auto;background:var(--md-surface);position:relative;padding:0;"><div class="sheet-sticky-glass sheet-sticky-flush"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div style="flex:1;min-width:0;"><strong style="display:block;font-size:17px;font-weight:700;color:var(--md-on-surface);">AI Executive Brief</strong><small style="display:block;font-size:11.5px;color:var(--md-text-muted);margin-top:2px;">${escAi(d.aiPeriodLabel)} • Fair Pace &amp; Health Audit</small></div><button type="button" class="tap-target drilldown-close-btn" aria-label="Close" onclick="if(window.UI) window.UI.closeBottomSheet('sheet-ai-executive-brief')"><span class="material-symbols-outlined" style="font-size:20px;font-weight:700;">close</span></button></div></div><div style="padding:14px 16px 28px 16px;display:flex;flex-direction:column;gap:12px;"><div class="m3-card tap-target" onclick="if(window.UI){window.UI.openChartDrilldown('sales');}" style="padding:14px 16px;border-radius:14px;border:1px solid var(--md-outline-variant);margin:0;cursor:pointer;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;"><strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:#16a34a;">Sales Pace &amp; Forecast</strong>${paceBadge}</div><strong style="display:block;font-size:20px;font-weight:800;color:var(--md-on-surface);font-variant-numeric:tabular-nums;">${fmtAi(d.totalSales)}</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--md-outline-variant);font-size:12px;"><div><span style="color:var(--md-text-muted);display:block;">Invoices &amp; AOV</span><strong>${invCount} • ${fmtC(aov)}</strong></div><div><span style="color:var(--md-text-muted);display:block;">${projMonthEnd > 0 ? 'Month-End Est.' : 'Daily Run-Rate'}</span><strong>${projMonthEnd > 0 ? fmtC(projMonthEnd) : `${fmtC(d.dailyRunRate)}/day`}</strong></div><div><span style="color:var(--md-text-muted);display:block;">GST / Non-GST</span><strong>${fmtC(gstSales)} / ${fmtC(nonGstSales)}</strong></div><div><span style="color:var(--md-text-muted);display:block;">Prior Pace</span><strong>${d.prevSales > 0 ? fmtC(d.prevSales) : '—'}</strong></div></div>${d.fullPrevSales > 0 ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--md-outline-variant);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;margin-bottom:6px;"><span style="color:var(--md-text-muted);">Target (${escAi(d.fullPrevLabel)}: ${fmtC(d.fullPrevSales)})</span><strong style="color:${d.totalSales >= d.fullPrevSales ? '#15803d' : '#dc2626'};">${d.totalSales >= d.fullPrevSales ? `+${fmtC(d.totalSales - d.fullPrevSales)} ahead` : `${fmtC(d.fullPrevSales - d.totalSales)} to beat`}</strong></div><div class="da-share-track"><span class="da-share-fill" style="width:${Math.min(100, Math.max(2, (d.totalSales / d.fullPrevSales) * 100)).toFixed(1)}%;background:${d.totalSales >= d.fullPrevSales ? '#16a34a' : '#6366f1'};"></span></div></div>` : ''}</div><div class="m3-card tap-target" onclick="if(window.app && window.app.openNetProfitModal){window.app.openNetProfitModal('True Net Profit');}" style="padding:14px 16px;border-radius:14px;border:1px solid var(--md-outline-variant);margin:0;cursor:pointer;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;"><strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:#6366f1;">Profitability Breakdown</strong><span style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:${d.trueNetProfit >= 0 ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.12)'};color:${d.trueNetProfit >= 0 ? '#15803d' : '#dc2626'};">${d.netMarginPct.toFixed(1)}% Net</span></div><strong style="display:block;font-size:20px;font-weight:800;color:${d.trueNetProfit >= 0 ? 'var(--md-success)' : 'var(--md-error)'};font-variant-numeric:tabular-nums;">${d.trueNetProfit < 0 ? '-' : ''}${fmtAi(Math.abs(d.trueNetProfit))}</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--md-outline-variant);font-size:12px;"><div><span style="color:var(--md-text-muted);display:block;">Gross Margin</span><strong>${fmtC(d.grossMargin)} (${grossMarginPct.toFixed(1)}%)</strong></div><div><span style="color:var(--md-text-muted);display:block;">COGS</span><strong>${fmtC(d.cogs)}</strong></div><div><span style="color:var(--md-text-muted);display:block;">Operating Costs</span><strong>${fmtC(d.totalOperatingCosts)} (${d.expRatioPct.toFixed(1)}%)</strong></div><div><span style="color:var(--md-text-muted);display:block;">Purchases</span><strong>${fmtC(d.totalPurchases)}</strong></div></div></div><div class="m3-card tap-target" onclick="if(${odList.length} > 0 && window.app && window.app.openOverdueBucketModal){window.app.openOverdueBucketModal('Overdue Collections');}else if(window.UI){window.UI.openChartDrilldown('sales');}" style="padding:14px 16px;border-radius:14px;border:1px solid var(--md-outline-variant);margin:0;cursor:pointer;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;"><strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:${odList.length > 0 ? '#dc2626' : '#16a34a'};">Cash &amp; Collections</strong><span style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:${odList.length > 0 ? 'rgba(220,38,38,0.12)' : 'rgba(22,163,74,0.12)'};color:${odList.length > 0 ? '#dc2626' : '#15803d'};">${odList.length > 0 ? `${odList.length} Overdue` : 'All Clear'}</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;"><div><span style="color:var(--md-text-muted);display:block;">Overdue Dues</span><strong style="color:${odList.length > 0 ? 'var(--md-error)' : 'var(--md-on-surface)'};">${odList.length > 0 ? fmtC(odTotal) : '₹0'}</strong></div><div><span style="color:var(--md-text-muted);display:block;">Collection Rate</span><strong>${collRatePct.toFixed(0)}% (${fmtC(cashInPeriod)})</strong></div><div><span style="color:var(--md-text-muted);display:block;">Open Pipeline</span><strong>${d.openCount || 0} • ${fmtC(d.openOrders || 0)}</strong></div><div><span style="color:var(--md-text-muted);display:block;">Unpaid Purchases</span><strong>${unpaidBillCount} • ${fmtC(pendingPayables)}</strong></div></div></div><div class="m3-card" style="padding:14px 16px;border-radius:14px;border:1px solid var(--md-outline-variant);margin:0;"><strong style="display:block;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:#16a34a;margin-bottom:6px;">Top 3 Customers</strong>${renderRank(topCusts, d.totalSales, '#16a34a')}<strong style="display:block;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--md-primary);margin:12px 0 6px 0;">Top 3 Products</strong>${renderRank(topProds, d.totalSales, 'var(--md-primary)')}<strong style="display:block;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:#dc2626;margin:12px 0 6px 0;">Top 3 Expenses</strong>${renderRank(topExps, d.totalExpenses, '#dc2626')}</div><div class="m3-card" style="padding:14px 16px;border-radius:14px;border:1px solid var(--md-outline-variant);margin:0;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:#6366f1;">Actionable Recommendations</strong><span style="font-size:11px;font-weight:700;color:${(outStock.length + lowStock.length) > 0 ? '#d97706' : '#15803d'};">${outStock.length} Out • ${lowStock.length} Low Stock</span></div><div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.45;color:var(--md-on-surface);">${actions.map(a => `<div style="display:flex;gap:8px;align-items:flex-start;"><span style="color:#6366f1;font-weight:800;">•</span><span>${a}</span></div>`).join('')}</div></div></div></div></div>`;
                 document.body.insertAdjacentHTML('beforeend', briefHtml);
-                window.UI.openBottomSheet('sheet-ai-executive-brief');
+                window.UI.openBottomSheet('sheet-ai-executive-brief', aiCard);
             };
             aiCard.onclick = () => { if (window._openAiExecutiveBrief) window._openAiExecutiveBrief(); };
         }
@@ -5095,7 +5250,8 @@ const UI = {
         };
         const html = `<div id="sheet-chart-drilldown" class="bottom-sheet drilldown-sheet hidden" data-no-swipe="true" data-remove-on-close="true" data-keep-open="true"><div style="flex:1 1 auto;overflow-y:auto;background:var(--md-surface);position:relative;padding:0;"><div class="sheet-sticky-glass sheet-sticky-flush"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;"><div style="flex:1;min-width:0;"><strong style="display:block;font-size:17px;font-weight:700;color:var(--md-on-surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${cfg.title}</strong><small id="chart-dd-sub-count" style="display:block;font-size:11.5px;color:var(--md-text-muted);margin-top:2px;">${recs.length} Record${recs.length === 1 ? '' : 's'} • ${esc(periodLabel)}</small></div><button type="button" class="tap-target drilldown-close-btn" aria-label="Close" onclick="if(window.UI) window.UI.closeBottomSheet('sheet-chart-drilldown')"><span class="material-symbols-outlined" style="font-size:20px;font-weight:700;">close</span></button></div><div style="display:flex;flex-direction:column;gap:8px;padding:10px 16px;margin:0 -16px 12px -16px;background:var(--md-surface-variant);border-top:1px solid var(--md-outline-variant);border-bottom:1px solid var(--md-outline-variant);"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><strong id="chart-dd-summary-total" style="font-size:16px;font-weight:800;color:${cfg.color};font-variant-numeric:tabular-nums;">${fmt(totalAmt)}</strong><button type="button" class="da-pill-btn" onclick="if(window._openChartFullList) window._openChartFullList()">Full List</button></div><div style="display:flex;flex-wrap:wrap;gap:6px;">${kpiPills}</div></div><div class="search-container" style="position:relative;margin-bottom:0;flex-shrink:0;"><span class="material-symbols-outlined" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--md-outline);">search</span><input id="chart-dd-search-input" type="text" enterkeyhint="search" placeholder="Search party, bill, or category..." autocomplete="off" oninput="if(window._filterChartDrilldown) window._filterChartDrilldown(this.value)" style="width:100%;border:none;font-size:15.5px;background:transparent;outline:none;padding-right:36px;"><span id="chart-dd-search-clear" class="material-symbols-outlined tap-target" onclick="const i=document.getElementById('chart-dd-search-input');if(i){i.value='';i.blur();}if(window._filterChartDrilldown) window._filterChartDrilldown('');" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--md-outline);cursor:pointer;display:none;">close</span></div></div>${topHtml}<div id="chart-dd-records-list" style="padding-bottom:24px;">${renderRows(recs)}</div></div></div>`;
         document.body.insertAdjacentHTML('beforeend', html);
-        if (window.UI) window.UI.openBottomSheet('sheet-chart-drilldown');
+        const chartSrc = (UI.state && UI.state.lastTappedTrigger && UI.state.lastTappedTrigger.isConnected) ? UI.state.lastTappedTrigger : (document.getElementById('dashboard-chart')?.closest('.m3-card, .dash-bento-card') || document.getElementById('dashboard-chart'));
+        if (window.UI) window.UI.openBottomSheet('sheet-chart-drilldown', chartSrc);
     },
     openDashChartSheet: (key) => {
         const isPurch = key === 'purchases';
@@ -5222,7 +5378,7 @@ const UI = {
         const autoSrc = (rawSheetTap && !rawSheetTap.closest('.activity-header, .sheet-header')) ? rawSheetTap : null;
         const activeMorphSource = morphSource || autoSrc;
         UI.state.lastTappedTrigger = null;
-        const canMorph = false;
+        const canMorph = !!(sheet && !skipMorph && activeMorphSource && activeMorphSource.isConnected && activeMorphSource.offsetParent !== null && document.startViewTransition);
         if (canMorph) {
             let highestZ = 5100;
             let lowestSheetZ = Infinity;
@@ -5394,7 +5550,84 @@ const UI = {
         }
         const remainingSheets = Array.from(document.querySelectorAll('.bottom-sheet.open')).filter(s => s.id !== sheetId);
         const overlay = document.getElementById('sheet-overlay');
-        sheet._morphSource = null;
+        const successAnimSheetEl = document.getElementById('success-animation');
+        const isSuccessShowingSheet = !!(successAnimSheetEl && !successAnimSheetEl.classList.contains('hidden'));
+        if (sheet._morphSource && !isSuccessShowingSheet && document.startViewTransition) {
+            const src = sheet._morphSource;
+            sheet._morphSource = null;
+            const morphSeq = (UI._morphSeq = (UI._morphSeq || 0) + 1);
+            document.documentElement.classList.remove('morph-open', 'morph-close-row', 'morph-close-sheet');
+            document.documentElement.classList.add('morph-close');
+            const isRowClose = !!(src.isConnected && src.matches('.item-entry-card, .list-card, .virtual-item, .m3-card:not(.ws-create-card), .report-btn, .setting-btn, .master-action-btn, .premium-row, .cpd-row, .ded-clickable-row, .cpd-click-row, .dash-fulfillment-row, div.tap-target[onclick]:not(.capsule-btn):not(.dash-bento-card), div.tap-target[data-sollo-action], li, tr'));
+            if (isRowClose) {
+                document.documentElement.classList.add('morph-close-row');
+                if (sheet.classList.contains('drilldown-sheet') || (sheet.getAttribute('data-no-swipe') === 'true' && !sheet.classList.contains('centered-modal'))) document.documentElement.classList.add('morph-close-sheet');
+                void src.offsetHeight;
+            }
+            sheet.style.viewTransitionName = 'app-morph';
+            if (src.isConnected) src.style.viewTransitionName = '';
+            let revealedSheet = null;
+            const vt = document.startViewTransition(() => {
+                sheet.style.viewTransitionName = '';
+                sheet.style.setProperty('transition', 'none', 'important');
+                sheet.style.setProperty('animation', 'none', 'important');
+                sheet.classList.remove('open');
+                sheet.classList.add('hidden');
+                sheet.style.display = '';
+                sheet.style.zIndex = '';
+                if (remainingSheets.length > 0) {
+                    let highestZ = 5100;
+                    let topRemaining = null;
+                    let lowestZ = Infinity;
+                    remainingSheets.forEach(el => {
+                        const z = parseInt(window.getComputedStyle(el).zIndex, 10);
+                        if (!isNaN(z) && z >= highestZ) { highestZ = z; topRemaining = el; }
+                        if (!isNaN(z) && z < lowestZ) lowestZ = z;
+                    });
+                    if (topRemaining) {
+                        revealedSheet = topRemaining;
+                        topRemaining.style.setProperty('transition', 'none', 'important');
+                        topRemaining.classList.remove('sheet-behind');
+                        topRemaining.style.visibility = '';
+                        topRemaining.style.pointerEvents = '';
+                    }
+                    if (overlay) overlay.style.zIndex = (lowestZ !== Infinity ? lowestZ : highestZ) - 5;
+                } else if (overlay) {
+                    overlay.style.setProperty('transition', 'none', 'important');
+                    overlay.classList.remove('open');
+                    overlay.classList.add('hidden');
+                    overlay.style.display = '';
+                    overlay.style.zIndex = '';
+                    UI._syncBodyOverflow();
+                    UI.resetStatusBarColor();
+                }
+                if (src.isConnected && src.offsetParent !== null) {
+                    src.style.viewTransitionName = 'app-morph';
+                }
+            });
+            const clearCloseOverrides = () => {
+                if (UI._morphSeq === morphSeq) document.documentElement.classList.remove('morph-close', 'morph-close-row', 'morph-close-sheet');
+                if (src.isConnected) src.style.viewTransitionName = '';
+                sheet.style.viewTransitionName = '';
+                sheet.style.removeProperty('transition');
+                sheet.style.removeProperty('animation');
+                if (revealedSheet) revealedSheet.style.removeProperty('transition');
+                if (overlay) overlay.style.removeProperty('transition');
+                if (sheet && sheet.dataset && sheet.dataset.removeOnClose === 'true') sheet.remove();
+                window.softwareBackLock = false;
+            };
+            vt.finished.then(clearCloseOverrides).catch(clearCloseOverrides);
+            if ((sheetId === 'sheet-payment-in' || sheetId === 'sheet-payment-out') && typeof app !== 'undefined' && app.state) {
+                app.state.currentReceiptId = null;
+            }
+            if (sheetId === 'sheet-stock-adjustment' && typeof app !== 'undefined' && app.state) {
+                app.state.currentAdjustmentId = null;
+            }
+            if (sheetId === 'sheet-contra-transfer' && typeof app !== 'undefined' && app.state) {
+                app.state.currentContraId = null;
+            }
+            return;
+        }
         sheet.classList.remove('open');
 
         if (remainingSheets.length === 0 && overlay) {
@@ -8230,19 +8463,6 @@ if (window.navigation) {
                 window.history.pushState({ internalRoute: true }, '');
                 setTimeout(() => { window.exitAppPrompted = false; }, 2000);
             }
-        }
-    });
-}
-if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-    window.Capacitor.Plugins.App.addListener('backButton', () => {
-        const trapped = closeTopmostView();
-        if (trapped) return;
-        if (!window.exitAppPrompted) {
-            window.exitAppPrompted = true;
-            if (window.Utils) window.Utils.showToast("Press back again to exit");
-            setTimeout(() => { window.exitAppPrompted = false; }, 2000);
-        } else {
-            window.Capacitor.Plugins.App.exitApp();
         }
     });
 }
