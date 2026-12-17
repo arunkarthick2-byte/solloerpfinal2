@@ -5389,6 +5389,8 @@ const UI = {
         const autoSrc = (rawSheetTap && !rawSheetTap.closest('.activity-header, .sheet-header')) ? rawSheetTap : null;
         const activeMorphSource = morphSource || autoSrc;
         UI.state.lastTappedTrigger = null;
+        const activeToast = document.getElementById('sollo-premium-toast');
+        if (activeToast) activeToast.remove();
         const canMorph = !!(sheet && !skipMorph && activeMorphSource && activeMorphSource.isConnected && activeMorphSource.offsetParent !== null && document.startViewTransition);
         if (canMorph) {
             let highestZ = 5100;
@@ -9776,6 +9778,8 @@ window.closeSolloViewerWithMorph = function(viewer, doClose) {
                 const isViewer = node.id === 'in-app-pdf-viewer' || node.id === 'in-app-excel-viewer';
                 const isDateModal = node.id === 'sollo-pdf-date-modal' || node.id === 'sollo-item-date-modal';
                 if (isViewer || isDateModal) {
+                    const activeToast = document.getElementById('sollo-premium-toast');
+                    if (activeToast) activeToast.remove();
                     if (isDateModal && window.pushSolloHistoryState) window.pushSolloHistoryState();
                     const morphEl = isDateModal ? node.firstElementChild : node;
                     const rawSrc = (window.UI && UI.state && UI.state.lastTappedTrigger && (Date.now() - (UI.state.lastTappedAt || 0) < 2500)) ? UI.state.lastTappedTrigger : null;
