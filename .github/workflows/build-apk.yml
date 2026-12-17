@@ -241,7 +241,7 @@ jobs:
           txt = re.sub(r'versionCode\s+\d+', f'versionCode {run_num}', txt)
           txt = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.0.{run_num}"', txt)
 
-          signing_block = '''    signingConfigs {
+          replacement = '''signingConfigs {
                   release {
                       storeFile file("sollo-release.keystore")
                       storePassword System.getenv("KEYSTORE_PASSWORD")
@@ -249,16 +249,13 @@ jobs:
                       keyPassword System.getenv("KEY_PASSWORD")
                   }
               }
-              buildTypes {'''
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release'''
 
-          if "signingConfigs {" not in txt:
-              txt = txt.replace("buildTypes {", signing_block, 1)
-          txt = re.sub(
-              r'(release\s*\{)',
-              r'\1\n            signingConfig signingConfigs.release',
-              txt,
-              count=1
-          )
+          txt, n = re.subn(r'buildTypes\s*\{\s*release\s*\{', replacement, txt, count=1)
+          if n != 1:
+              raise RuntimeError("Could not find buildTypes { release { in build.gradle")
           with open(gradle_path, "w") as f:
               f.write(txt)
           PYEOF
