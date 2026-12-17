@@ -6021,7 +6021,7 @@ Data & Security</strong>
                 const cap = window.Capacitor;
                 const isNative = Boolean(cap && cap.isNativePlatform && cap.isNativePlatform());
                 const href = this.getAttribute('href') || this.href || '';
-                if (isNative && this.hasAttribute('download') && href.startsWith('blob:') && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
+                if (isNative && this.hasAttribute('download') && href.startsWith('blob:') && cap.Plugins && cap.Plugins.Filesystem) {
                     const rawName = (this.getAttribute('download') || 'SOLLO_Export.dat').trim();
                     const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_') || 'SOLLO_Export.dat';
                     fetch(href).then(r => r.blob()).then(blob => new Promise((resolve, reject) => {
@@ -6032,12 +6032,21 @@ Data & Security</strong>
                     })).then(base64 => cap.Plugins.Filesystem.writeFile({
                         path: safeName,
                         data: base64,
-                        directory: 'CACHE'
-                    })).then(res => cap.Plugins.Share.share({
-                        title: safeName,
-                        url: res.uri
+                        directory: 'DOCUMENTS'
+                    }).then(() => {
+                        if (window.Utils) window.Utils.showToast('Saved to Documents: ' + safeName);
+                    }).catch(() => {
+                        if (!cap.Plugins.Share) throw new Error('Share unavailable');
+                        return cap.Plugins.Filesystem.writeFile({
+                            path: safeName,
+                            data: base64,
+                            directory: 'CACHE'
+                        }).then(res => cap.Plugins.Share.share({
+                            title: safeName,
+                            url: res.uri
+                        }));
                     })).catch(() => {
-                        if (window.Utils) window.Utils.showToast('Could not save/share file on device.', 'error');
+                        if (window.Utils) window.Utils.showToast('Could not save file on device.', 'error');
                     });
                     return;
                 }
