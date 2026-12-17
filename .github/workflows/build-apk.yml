@@ -35,21 +35,55 @@ jobs:
       - name: Initialize Capacitor Android project
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @codetrix-studio/capacitor-google-auth@3.4.0-rc.4
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @capacitor/filesystem@6 @capacitor/share@6 @codetrix-studio/capacitor-google-auth@3.4.0-rc.4
           npx cap init "SOLLO ERP" "com.sollo.erp" --web-dir www
           node -e 'require("fs").writeFileSync("capacitor.config.json", JSON.stringify({appId:"com.sollo.erp",appName:"SOLLO ERP",webDir:"www",plugins:{GoogleAuth:{scopes:["profile","email","https://www.googleapis.com/auth/drive.file"],serverClientId:"965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com",forceCodeForRefreshToken:true}}}, null, 2))'
           npx cap add android
           node -e 'const fs=require("fs"),p="android/app/src/main/res/values/strings.xml";let s=fs.readFileSync(p,"utf8");if(!s.includes("server_client_id")){s=s.replace("</resources>","    <string name=\"server_client_id\">965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com</string>\n</resources>");fs.writeFileSync(p,s);}'
+
+      - name: Generate Android App Icons
+        run: |
+          ICON_SRC=""
           if [ -f icon-512.png ]; then
+            ICON_SRC="icon-512.png"
+          elif [ -f icon-192.png ]; then
+            ICON_SRC="icon-192.png"
+          fi
+          if [ -n "$ICON_SRC" ]; then
             command -v convert >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
-            rm -rf android/app/src/main/res/mipmap-anydpi-v26
-            for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
-              dir="android/app/src/main/res/mipmap-${spec%%:*}"
-              sz="${spec##*:}"
+            ALPHA=$(convert "$ICON_SRC" -format "%[fx:int(p{1,1}.a*255)]" info: 2>/dev/null || echo "0")
+            BG_COLOR=$(convert "$ICON_SRC" -format "%[hex:u.p{1,1}]" info: 2>/dev/null | head -c 6)
+            if [ "${ALPHA:-0}" -lt 200 ] || ! echo "$BG_COLOR" | grep -Eq '^[0-9A-Fa-f]{6}$'; then
+              BG_COLOR="070e26"
+            fi
+            rm -f android/app/src/main/res/drawable/ic_launcher_background.xml
+            rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+            for spec in "mdpi:48:108" "hdpi:72:162" "xhdpi:96:216" "xxhdpi:144:324" "xxxhdpi:192:432"; do
+              IFS=':' read -r density legacy_sz fg_sz <<< "$spec"
+              dir="android/app/src/main/res/mipmap-${density}"
               mkdir -p "$dir"
-              convert icon-512.png -resize "${sz}x${sz}!" "$dir/ic_launcher.png"
+              rm -f "$dir"/ic_launcher*.webp "$dir"/ic_launcher*.png
+              convert "$ICON_SRC" -resize "${legacy_sz}x${legacy_sz}!" "$dir/ic_launcher.png"
               cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+              inner_sz=$(( fg_sz * 68 / 100 ))
+              convert "$ICON_SRC" -resize "${inner_sz}x${inner_sz}" -background none -gravity center -extent "${fg_sz}x${fg_sz}" "$dir/ic_launcher_foreground.png"
             done
+            mkdir -p android/app/src/main/res/values
+            cat > android/app/src/main/res/values/ic_launcher_background.xml <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#${BG_COLOR}</color>
+          </resources>
+          EOF
+            mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+            cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+            cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           fi
           npx cap sync android
 
