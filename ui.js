@@ -8662,13 +8662,19 @@ document.addEventListener('visibilitychange', () => {
         window.solloAppHiddenTime = Date.now();
         window.solloWasLockedBeforeHide = Boolean(lockScreen && window.getComputedStyle(lockScreen).display !== 'none');
         if (appShell) appShell.style.visibility = 'hidden';
+        if (lockScreen) {
+            if (window.resetLockPinPad) window.resetLockPinPad();
+            lockScreen.style.transition = 'none';
+            lockScreen.style.opacity = '1';
+            lockScreen.style.display = 'flex';
+        }
     } else if (document.visibilityState === 'visible') {
-        const hasPin = Boolean(localStorage.getItem('sollo_app_pin'));
-        const lockLimit = hasPin ? (5 * 60 * 1000) : (30 * 1000);
+        const bgLockLimit = 30 * 1000;
+        const idleLockLimit = 5 * 60 * 1000;
         const hiddenAt = window.solloAppHiddenTime || Date.now();
         const timeAway = Date.now() - hiddenAt;
         const totalIdle = Date.now() - (window.solloLastActivityAt || hiddenAt);
-        const shouldLock = Boolean(window.solloWasLockedBeforeHide || timeAway >= lockLimit || totalIdle >= lockLimit);
+        const shouldLock = Boolean(window.solloWasLockedBeforeHide || timeAway >= bgLockLimit || totalIdle >= idleLockLimit);
         if (shouldLock && lockScreen) {
             if (window.resetLockPinPad) window.resetLockPinPad();
             lockScreen.style.transition = 'none';
@@ -8700,6 +8706,13 @@ window.addEventListener('pagehide', () => {
     const appShell = document.getElementById('app-shell');
     if (appShell) appShell.style.visibility = 'hidden';
 });
+if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+    window.Capacitor.Plugins.App.addListener('appStateChange', ({ isActive }) => {
+        if (!isActive) {
+            window.solloAppHiddenTime = Date.now();
+        }
+    });
+}
 
 // ==========================================
 // 🚀 ENTERPRISE SAAS: ZERO-LAG AUDIO & SENSORY ENGINE

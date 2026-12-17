@@ -131,7 +131,7 @@
         html body #splash-screen.custom-splash::before { content: ''; position: absolute; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(37, 99, 235, 0.1) 42%, transparent 72%); pointer-events: none; opacity: 0; transform: translate3d(0, -24px, 0) scale(0.55); animation: solloAuraGlow 1.0s ease-out 0.65s both; z-index: 1; }
         html body #splash-screen.custom-splash.fade-out { opacity: 0 !important; pointer-events: none !important; }
         html body #splash-screen.custom-splash.hidden { display: none !important; opacity: 0 !important; pointer-events: none !important; }
-        #splash-screen .splash-zoom-card { position: relative; width: 132px; height: 132px; border-radius: 0; overflow: visible; background: transparent; border: none; box-shadow: none; margin-bottom: 18px; transform: translate3d(0, 0, 0) scale(3.85); backface-visibility: hidden; will-change: transform, opacity; animation: solloFullZoomBack 1.35s cubic-bezier(0.65, 0, 0.35, 1) both; transition: transform 0.22s ease-in, opacity 0.22s ease-in; z-index: 2; }
+        #splash-screen .splash-zoom-card { position: relative; width: 132px; height: 132px; border-radius: 0; overflow: visible; background: transparent; border: none; box-shadow: none; margin-bottom: 18px; transform: translate3d(0, 0, 0) scale(2.35); backface-visibility: hidden; will-change: transform, opacity, filter; animation: solloFullZoomBack 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; transition: transform 0.22s ease-in, opacity 0.22s ease-in; z-index: 2; }
         #splash-screen .splash-logo-img { width: 100%; height: 100%; object-fit: contain; display: block; border: none; outline: none; box-shadow: none; -webkit-mask-image: radial-gradient(circle closest-side at 50% 50%, #000 72%, rgba(0, 0, 0, 0.85) 82%, transparent 100%); mask-image: radial-gradient(circle closest-side at 50% 50%, #000 72%, rgba(0, 0, 0, 0.85) 82%, transparent 100%); animation: none !important; }
         #splash-screen .splash-title { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; color: #f8fafc !important; font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 25px !important; font-weight: 800 !important; letter-spacing: 3.5px !important; text-shadow: 0 2px 18px rgba(56, 189, 248, 0.26); margin: 0 0 12px 0 !important; padding-bottom: 10px; transition: transform 0.18s ease-in, opacity 0.18s ease-in; }
         #splash-screen .splash-title::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 44px; height: 2px; border-radius: 999px; background: linear-gradient(90deg, transparent, #38bdf8, transparent); transform: translateX(-50%) scaleX(0); opacity: 0; animation: solloLineReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) 1.2s both; }
@@ -141,7 +141,7 @@
         #splash-screen.splash-content-out .splash-zoom-card { opacity: 0 !important; transform: translate3d(0, 0, 0) scale(0.92) !important; }
         #splash-screen.splash-content-out .splash-title, #splash-screen.splash-content-out .splash-tagline { opacity: 0 !important; transform: translate3d(0, -6px, 0) !important; }
         #tab-dashboard.dashboard-reveal { animation: solloDashReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        @keyframes solloFullZoomBack { 0% { opacity: 0.96; transform: translate3d(0, 0, 0) scale(3.85); } 14% { opacity: 1; transform: translate3d(0, 0, 0) scale(3.65); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+        @keyframes solloFullZoomBack { 0% { opacity: 1; transform: translate3d(0, 0, 0) scale(5.6); } 12% { opacity: 1; transform: translate3d(0, 0, 0) scale(5.2); } 84% { opacity: 1; transform: translate3d(0, 0, 0) scale(0.96); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
         @keyframes solloAuraGlow { 0% { opacity: 0; transform: translate3d(0, -24px, 0) scale(0.55); } 100% { opacity: 1; transform: translate3d(0, -24px, 0) scale(1); } }
         @keyframes solloCharMorph { 0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.72); } 60% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.06); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
         @keyframes solloLineReveal { 0% { opacity: 0; transform: translateX(-50%) scaleX(0); } 100% { opacity: 1; transform: translateX(-50%) scaleX(1); } }
@@ -149,6 +149,37 @@
         @keyframes solloDashReveal { 0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.99); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
     </style>
     <link rel="stylesheet" href="style.css">
+    <style id="sollo-native-polish">
+        html, body { overscroll-behavior-y: contain; -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-variant-numeric: tabular-nums; }
+        * { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; scrollbar-width: none; }
+        *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+        input, textarea, select, [contenteditable="true"], .selectable-text { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+        button, .tap-target, .nav-item, .m3-btn, .fab { transition: transform 110ms cubic-bezier(0.2, 0, 0, 1), opacity 110ms ease; }
+        button:active, .tap-target:active, .nav-item:active { transform: scale(0.97); }
+        .list-card { content-visibility: auto; contain-intrinsic-size: auto 76px; }
+        #in-app-pdf-viewer > div:first-child, #in-app-excel-viewer > div:first-child { padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important; }
+        #pdf-preview-content { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important; }
+        body.dark-mode #in-app-pdf-viewer, body.dark-mode #in-app-excel-viewer { background-color: #0b1120 !important; }
+        body.dark-mode #in-app-pdf-viewer > div:first-child, body.dark-mode #in-app-excel-viewer > div:first-child { background: #111827 !important; color: #f8fafc !important; border-bottom-color: #1f2937 !important; }
+        body.dark-mode #in-app-pdf-viewer #preview-action-print, body.dark-mode #in-app-pdf-viewer #preview-action-download { color: #e2e8f0 !important; }
+        body.dark-mode #in-app-pdf-viewer #preview-action-share { color: #38bdf8 !important; }
+        html body #splash-screen.custom-splash { z-index: 1000005 !important; }
+        #app-lock-screen.lock-screen-container { z-index: 1000000 !important; background: radial-gradient(circle at 50% 24%, #eef5ff 0%, #f8fafc 58%, #f1f5f9 100%) !important; padding: calc(28px + env(safe-area-inset-top, 0px)) 24px calc(32px + env(safe-area-inset-bottom, 0px)) !important; gap: 10px; }
+        body.dark-mode #app-lock-screen.lock-screen-container { background: radial-gradient(circle at 50% 24%, #132245 0%, #0b1222 55%, #070d1b 100%) !important; }
+        #app-lock-screen .lock-icon-box { width: 76px !important; height: 76px !important; border-radius: 24px !important; background: linear-gradient(145deg, #0061a4, #0ea5e9) !important; color: #ffffff !important; box-shadow: 0 12px 30px rgba(0, 97, 164, 0.28), 0 0 0 8px rgba(14, 165, 233, 0.12) !important; margin-bottom: 10px !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+        #app-lock-screen .lock-icon-symbol { font-size: 34px !important; color: #ffffff !important; }
+        #app-lock-screen .lock-title { font-size: 22px !important; font-weight: 800 !important; letter-spacing: -0.3px !important; color: #0f172a !important; }
+        body.dark-mode #app-lock-screen .lock-title { color: #f8fafc !important; }
+        #app-lock-screen .lock-subtitle { font-size: 13.5px !important; color: #64748b !important; margin: 0 0 16px 0 !important; }
+        body.dark-mode #app-lock-screen .lock-subtitle { color: #94a3b8 !important; }
+        #app-lock-screen .pin-dot { width: 15px !important; height: 15px !important; border-width: 2px !important; transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, border-color 140ms ease !important; }
+        #app-lock-screen .pin-pad-btn { height: 62px !important; border-radius: 50% !important; width: 62px !important; margin: 0 auto !important; font-size: 22px !important; font-weight: 700 !important; background: rgba(255, 255, 255, 0.92) !important; border: 1px solid rgba(15, 23, 42, 0.08) !important; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important; color: #0f172a !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+        body.dark-mode #app-lock-screen .pin-pad-btn { background: rgba(255, 255, 255, 0.08) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25) !important; color: #f8fafc !important; }
+        #app-lock-screen .pin-pad-btn:active { transform: scale(0.9) !important; background: rgba(0, 97, 164, 0.14) !important; }
+        body.dark-mode #app-lock-screen .pin-pad-btn:active { background: rgba(56, 189, 248, 0.24) !important; }
+        #lock-unlock-action-btn.lock-unlock-btn { background: linear-gradient(135deg, #0061a4 0%, #0284c7 100%) !important; color: #ffffff !important; border: none !important; box-shadow: 0 10px 26px rgba(0, 97, 164, 0.34) !important; letter-spacing: 0.3px !important; margin-top: 8px !important; }
+        #lock-unlock-action-btn.lock-unlock-btn:active { transform: scale(0.96) !important; box-shadow: 0 4px 12px rgba(0, 97, 164, 0.28) !important; }
+    </style>
 
 </head>
 
@@ -6144,20 +6175,31 @@ Data & Security</strong>
                 });
                 return loadedMap[url];
             };
+            var loadWithFallback = function(localUrl, cdnUrl, integrity) {
+                var isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+                if (isNative) {
+                    return loadScriptOnce(localUrl).then(function(ok) {
+                        return ok ? true : loadScriptOnce(cdnUrl, integrity);
+                    });
+                }
+                return loadScriptOnce(cdnUrl, integrity);
+            };
             window.ensurePdfLibs = function() {
-                return loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js', 'sha384-VFQrHzqBh5qiJIU0uGU5CIW3+OWpdGGJM9LBnGbuIH2mkICcFZ7lPd/AAtI7SNf7')
-                    .then(function(ok) { return ok ? loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js', 'sha384-/RlQG9uf0M2vcTw3CX7fbqgbj/h8wKxw7C3zu9/GxcBPRKOEcESxaxufwRXqzq6n') : false; })
-                    .then(function(ok) { return ok ? loadScriptOnce('https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.5.0/browser.js') : false; });
+                return loadWithFallback('./libs/pdfmake.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js', 'sha384-VFQrHzqBh5qiJIU0uGU5CIW3+OWpdGGJM9LBnGbuIH2mkICcFZ7lPd/AAtI7SNf7')
+                    .then(function(ok) { return ok ? loadWithFallback('./libs/vfs_fonts.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js', 'sha384-/RlQG9uf0M2vcTw3CX7fbqgbj/h8wKxw7C3zu9/GxcBPRKOEcESxaxufwRXqzq6n') : false; })
+                    .then(function(ok) { return ok ? loadWithFallback('./libs/html-to-pdfmake.js', 'https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.5.0/browser.js') : false; });
             };
             window.ensurePdfJsLib = function() {
-                return loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js').then(function() {
-                    if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
-                        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+                var isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+                return loadWithFallback('./libs/pdf.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js').then(function(ok) {
+                    if (ok && window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+                        window.pdfjsLib.GlobalWorkerOptions.workerSrc = isNative ? './libs/pdf.worker.min.js' : 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
                     }
+                    return ok;
                 });
             };
             window.ensureXlsxLib = function() {
-                return loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==');
+                return loadWithFallback('./libs/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==');
             };
             var warmHeavyLibs = function() {
                 window.ensurePdfLibs().then(function() {
