@@ -1052,6 +1052,11 @@ const getGlobalTimeline = async (firmId) => {
 // ==========================================
 const triggerAutoBackup = async () => {
     if (window.localBackupTimer) clearTimeout(window.localBackupTimer);
+    if (!window._solloBackupDbCleaned) {
+        window._solloBackupDbCleaned = true;
+        try { localStorage.removeItem('sollo_auto_backup'); localStorage.removeItem('sollo_auto_backup_date'); indexedDB.deleteDatabase('SOLLO_BACKUP_DB'); } catch (e) {}
+    }
+    return;
     
     window.localBackupTimer = setTimeout(async () => {
         try {

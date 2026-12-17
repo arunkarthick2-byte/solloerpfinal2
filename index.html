@@ -127,21 +127,25 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js" integrity="sha512-K/oyQtMXpxI4+K0W7H25UopjM8pzq0yrVdFdG21Fh5dBe91I40pDd9A4lzNlHPHBIP2cwZuoxaUSX0GJSObvGA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <link rel="preload" as="image" href="./icon-512.png">
     <style>
-        html body #splash-screen.custom-splash { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; z-index: 999999 !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 42%, #101f4d 0%, #070e26 68%) !important; overflow: hidden !important; transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+        html body #splash-screen.custom-splash { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; z-index: 999999 !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 44%, #11214a 0%, #0a1224 52%, #070d1b 100%) !important; overflow: hidden !important; transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+        html body #splash-screen.custom-splash::before { content: ''; position: absolute; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(37, 99, 235, 0.1) 42%, transparent 72%); pointer-events: none; opacity: 0; transform: translate3d(0, -24px, 0) scale(0.55); animation: solloAuraGlow 1.0s ease-out 0.65s both; z-index: 1; }
         html body #splash-screen.custom-splash.fade-out { opacity: 0 !important; pointer-events: none !important; }
         html body #splash-screen.custom-splash.hidden { display: none !important; opacity: 0 !important; pointer-events: none !important; }
-        #splash-screen .splash-zoom-card { position: relative; width: 108px; height: 108px; border-radius: 26px; overflow: hidden; background: #070e26; margin-bottom: 22px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08); transform: translate3d(0, 0, 0) scale(2.8); backface-visibility: hidden; will-change: transform, opacity; animation: solloSmoothZoom 0.62s cubic-bezier(0.22, 1, 0.36, 1) both; transition: transform 0.16s ease-in, opacity 0.16s ease-in; z-index: 2; }
-        #splash-screen .splash-logo-img { width: 100%; height: 100%; object-fit: cover; display: block; animation: none !important; }
-        #splash-screen .splash-title { color: #ffffff !important; font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 24px !important; font-weight: 800 !important; letter-spacing: 2.5px !important; margin: 0 0 6px 0 !important; opacity: 0; animation: solloTextReveal 0.34s ease-out 0.3s both; transition: transform 0.14s ease-in, opacity 0.14s ease-in; }
-        #splash-screen .splash-tagline { color: rgba(148, 163, 184, 0.88) !important; font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 11px !important; font-weight: 600 !important; letter-spacing: 3px !important; margin: 0 !important; opacity: 0; animation: solloTextReveal 0.34s ease-out 0.4s both; transition: transform 0.14s ease-in, opacity 0.14s ease-in; }
-        #splash-screen .splash-progress { position: absolute; bottom: max(44px, env(safe-area-inset-bottom, 24px)); width: 104px; height: 3px; border-radius: 999px; background: rgba(148, 163, 184, 0.18); overflow: hidden; opacity: 0; animation: solloTextReveal 0.3s ease-out 0.42s both; transition: opacity 0.14s ease-in; }
-        #splash-screen .splash-progress span { display: block; width: 46%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #818cf8); animation: solloProgressSlide 1.05s ease-in-out infinite; }
+        #splash-screen .splash-zoom-card { position: relative; width: 132px; height: 132px; border-radius: 0; overflow: visible; background: transparent; border: none; box-shadow: none; margin-bottom: 18px; transform: translate3d(0, 0, 0) scale(3.85); backface-visibility: hidden; will-change: transform, opacity; animation: solloFullZoomBack 1.35s cubic-bezier(0.65, 0, 0.35, 1) both; transition: transform 0.22s ease-in, opacity 0.22s ease-in; z-index: 2; }
+        #splash-screen .splash-logo-img { width: 100%; height: 100%; object-fit: contain; display: block; border: none; outline: none; box-shadow: none; -webkit-mask-image: radial-gradient(circle closest-side at 50% 50%, #000 72%, rgba(0, 0, 0, 0.85) 82%, transparent 100%); mask-image: radial-gradient(circle closest-side at 50% 50%, #000 72%, rgba(0, 0, 0, 0.85) 82%, transparent 100%); animation: none !important; }
+        #splash-screen .splash-title { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; color: #f8fafc !important; font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 25px !important; font-weight: 800 !important; letter-spacing: 3.5px !important; text-shadow: 0 2px 18px rgba(56, 189, 248, 0.26); margin: 0 0 12px 0 !important; padding-bottom: 10px; transition: transform 0.18s ease-in, opacity 0.18s ease-in; }
+        #splash-screen .splash-title::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 44px; height: 2px; border-radius: 999px; background: linear-gradient(90deg, transparent, #38bdf8, transparent); transform: translateX(-50%) scaleX(0); opacity: 0; animation: solloLineReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) 1.2s both; }
+        #splash-screen .splash-ch { display: inline-block; opacity: 0; will-change: transform, opacity; animation: solloCharMorph 0.42s cubic-bezier(0.22, 1, 0.36, 1) calc(0.76s + var(--i) * 55ms) both; }
+        #splash-screen .splash-space { display: inline-block; width: 10px; }
+        #splash-screen .splash-tagline { position: relative; z-index: 2; color: rgba(186, 210, 238, 0.78) !important; font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: 3.6px !important; margin: 0 !important; opacity: 0; animation: solloTextReveal 0.42s ease-out 1.32s both; transition: transform 0.18s ease-in, opacity 0.18s ease-in; }
         #splash-screen.splash-content-out .splash-zoom-card { opacity: 0 !important; transform: translate3d(0, 0, 0) scale(0.92) !important; }
-        #splash-screen.splash-content-out .splash-title, #splash-screen.splash-content-out .splash-tagline, #splash-screen.splash-content-out .splash-progress { opacity: 0 !important; transform: translate3d(0, -6px, 0) !important; }
+        #splash-screen.splash-content-out .splash-title, #splash-screen.splash-content-out .splash-tagline { opacity: 0 !important; transform: translate3d(0, -6px, 0) !important; }
         #tab-dashboard.dashboard-reveal { animation: solloDashReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        @keyframes solloSmoothZoom { 0% { opacity: 0.15; transform: translate3d(0, 0, 0) scale(2.8); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+        @keyframes solloFullZoomBack { 0% { opacity: 0.96; transform: translate3d(0, 0, 0) scale(3.85); } 14% { opacity: 1; transform: translate3d(0, 0, 0) scale(3.65); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+        @keyframes solloAuraGlow { 0% { opacity: 0; transform: translate3d(0, -24px, 0) scale(0.55); } 100% { opacity: 1; transform: translate3d(0, -24px, 0) scale(1); } }
+        @keyframes solloCharMorph { 0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.72); } 60% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.06); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+        @keyframes solloLineReveal { 0% { opacity: 0; transform: translateX(-50%) scaleX(0); } 100% { opacity: 1; transform: translateX(-50%) scaleX(1); } }
         @keyframes solloTextReveal { 0% { opacity: 0; transform: translate3d(0, 8px, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); } }
-        @keyframes solloProgressSlide { 0% { transform: translate3d(-110%, 0, 0); } 100% { transform: translate3d(240%, 0, 0); } }
         @keyframes solloDashReveal { 0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.99); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
     </style>
     <link rel="stylesheet" href="style.css">
@@ -206,9 +210,8 @@
         <div class="splash-zoom-card">
             <img src="./icon-512.png" alt="SOLLO ERP" class="splash-logo-img" decoding="sync" fetchpriority="high">
         </div>
-        <h1 class="splash-title">SOLLO ERP</h1>
+        <h1 class="splash-title" aria-label="SOLLO ERP"><span class="splash-ch" style="--i:0">S</span><span class="splash-ch" style="--i:1">O</span><span class="splash-ch" style="--i:2">L</span><span class="splash-ch" style="--i:3">L</span><span class="splash-ch" style="--i:4">O</span><span class="splash-gap"></span><span class="splash-ch" style="--i:5">E</span><span class="splash-ch" style="--i:6">R</span><span class="splash-ch" style="--i:7">P</span></h1>
         <p class="splash-tagline">GST • INVENTORY • KHATA</p>
-        <div class="splash-progress"><span></span></div>
     </div>
     <div id="app-shell">
         <div id="offline-banner" class="offline-banner">
@@ -3284,10 +3287,12 @@ Data & Security</strong>
                                         }
                                         lines.push(`Thank you,\n*${firmName}*`);
                                         const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
-                                        const win = window.open(url, '_blank');
-                                        if (!win) window.location.href = url;
+                                        const win = window.open(url, '_blank', 'noopener');
+                                        if (!win && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) window.location.href = url;
                                     } catch (err) {
-                                        window.location.href = `https://wa.me/${waPhone}?text=${encodeURIComponent('Hello ' + (partyName || '') + ', sharing an update regarding your account.')}`;
+                                        const fallbackUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent('Hello ' + (partyName || '') + ', sharing an update regarding your account.')}`;
+                                        const w2 = window.open(fallbackUrl, '_blank', 'noopener');
+                                        if (!w2 && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) window.location.href = fallbackUrl;
                                     }
                                 };
                             }
@@ -4469,6 +4474,16 @@ Data & Security</strong>
                             document.getElementById('temp-sales-sort').value = targetSort;
                             document.getElementById('display-sales-sort').innerText = opt.querySelector('.sub-radio-text').innerText;
                         }
+                        const syncSeg = (inputId, groupName) => {
+                            const val = document.getElementById(inputId)?.value;
+                            if (!val) return;
+                            document.querySelectorAll(`.erp-segment-btn[data-group="${groupName}"]`).forEach(btn => {
+                                const oc = btn.getAttribute('onclick') || '';
+                                btn.classList.toggle('active', oc.includes(`'${val}'`));
+                            });
+                        };
+                        syncSeg('sales-tax-filter', 'sales-tax-type');
+                        syncSeg('sales-date-basis', 'sales-date-basis-type');
                     } 
                 } 
             });
@@ -5531,8 +5546,8 @@ Data & Security</strong>
                     <div style="flex: 1;"><label class="erp-section-label">To Date</label><input type="date" id="report-pnl-end" class="erp-date-input"></div>
                 </div>
                 <div id="adv-filter-bs-dates" class="hidden" style="display: flex; gap: 14px;">
-                    <div style="flex: 1;"><label class="erp-section-label">From Date</label><input type="date" id="report-bs-start" class="erp-date-input"></div>
-                    <div style="flex: 1;"><label class="erp-section-label">To Date</label><input type="date" id="report-bs-end" class="erp-date-input"></div>
+                    <input type="hidden" id="report-bs-start">
+                    <div style="flex: 1;"><label class="erp-section-label">As of Date</label><input type="date" id="report-bs-end" class="erp-date-input"></div>
                 </div>
             </div>
         </div>
@@ -5747,6 +5762,58 @@ Data & Security</strong>
     </div>
 
     <script>
+        (function() {
+            const syncSeg = (inputId, group) => {
+                const val = (document.getElementById(inputId) || {}).value || 'All';
+                document.querySelectorAll('[data-group="' + group + '"]').forEach(btn => {
+                    const oc = btn.getAttribute('onclick') || '';
+                    btn.classList.toggle('active', oc.includes("'" + val + "'"));
+                });
+            };
+            const syncQuickDate = (startId, endId, group) => {
+                const s = (document.getElementById(startId) || {}).value || '';
+                const e = (document.getElementById(endId) || {}).value || '';
+                const now = new Date();
+                const y = now.getFullYear(), m = now.getMonth();
+                const pad = n => String(n).padStart(2, '0');
+                const td = y + '-' + pad(m + 1) + '-' + pad(now.getDate());
+                const mS = y + '-' + pad(m + 1) + '-01';
+                const mE = y + '-' + pad(m + 1) + '-' + pad(new Date(y, m + 1, 0).getDate());
+                const lm = m === 0 ? 11 : m - 1, ly = m === 0 ? y - 1 : y;
+                const lmS = ly + '-' + pad(lm + 1) + '-01';
+                const lmE = ly + '-' + pad(lm + 1) + '-' + pad(new Date(ly, lm + 1, 0).getDate());
+                const fyY = m >= 3 ? y : y - 1;
+                const fyS = fyY + '-04-01', fyE = (fyY + 1) + '-03-31';
+                let activeKey = '';
+                if (!s && !e) activeKey = 'all';
+                else if (s === td && e === td) activeKey = 'today';
+                else if (s === mS && e === mE) activeKey = 'month';
+                else if (s === lmS && e === lmE) activeKey = 'last_month';
+                else if (s === fyS && e === fyE) activeKey = 'fy';
+                document.querySelectorAll('[data-group="' + group + '"]').forEach(btn => {
+                    const dv = btn.getAttribute('data-val') || '';
+                    const oc = btn.getAttribute('onclick') || '';
+                    const isMatch = activeKey ? (dv === activeKey || oc.includes("'" + activeKey + "'")) : false;
+                    btn.classList.toggle('active', isMatch);
+                });
+            };
+            const sheets = [
+                { id: 'sheet-expenses-filter', s: 'expenses-start-date', e: 'expenses-end-date', q: 'expenses-quick-date', segs: [] },
+                { id: 'sheet-cashbook-filter', s: 'cashbook-start-date', e: 'cashbook-end-date', q: 'cashbook-quick-date', segs: [['cashbook-mode-filter', 'cashbook-mode-type']] },
+                { id: 'sheet-sales-filter', s: 'sales-start-date', e: 'sales-end-date', q: 'sales-quick-date', segs: [] },
+                { id: 'sheet-purchases-filter', s: 'purchases-start-date', e: 'purchases-end-date', q: 'purchase-quick-date', segs: [['purchases-tax-filter', 'purchases-tax-type']] },
+                { id: 'sheet-timeline-filter', s: 'timeline-start-date', e: 'timeline-end-date', q: 'timeline-quick-date', segs: [['timeline-tax-filter', 'timeline-tax-type']] }
+            ];
+            sheets.forEach(cfg => {
+                const el = document.getElementById(cfg.id);
+                if (!el) return;
+                el.addEventListener('sollo-sheet-open', function(ev) {
+                    if (ev.target !== this || !this.classList.contains('open')) return;
+                    syncQuickDate(cfg.s, cfg.e, cfg.q);
+                    cfg.segs.forEach(pair => syncSeg(pair[0], pair[1]));
+                });
+            });
+        })();
         // 🚀 SMART QUICK-DATE ENGINE FOR BANK & CASHBOOK FILTERS
         window.setQuickDates = function(type, startId, endId, tabName, btnElement) {
             const today = new Date();
@@ -5943,19 +6010,91 @@ Data & Security</strong>
             const shell = document.getElementById('app-shell');
             if (shell) shell.classList.remove('privacy-blur-active');
         };
-        window.addEventListener('blur', function() {
-            const shell = document.getElementById('app-shell');
-            if (shell) shell.classList.add('privacy-blur-active');
-        });
         window.addEventListener('focus', clearPrivacyBlur);
         window.addEventListener('pageshow', clearPrivacyBlur);
-        window.addEventListener('pointerdown', clearPrivacyBlur, true);
         document.addEventListener('visibilitychange', function() {
             if (document.visibilityState === 'visible') clearPrivacyBlur();
         });
+        (function initCapacitorBlobDownloads() {
+            const origClick = HTMLAnchorElement.prototype.click;
+            HTMLAnchorElement.prototype.click = function() {
+                const cap = window.Capacitor;
+                const isNative = Boolean(cap && cap.isNativePlatform && cap.isNativePlatform());
+                const href = this.getAttribute('href') || this.href || '';
+                if (isNative && this.hasAttribute('download') && href.startsWith('blob:') && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
+                    const rawName = (this.getAttribute('download') || 'SOLLO_Export.dat').trim();
+                    const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_') || 'SOLLO_Export.dat';
+                    fetch(href).then(r => r.blob()).then(blob => new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve(String(reader.result || '').split(',')[1] || '');
+                        reader.onerror = reject;
+                        reader.readAsDataURL(blob);
+                    })).then(base64 => cap.Plugins.Filesystem.writeFile({
+                        path: safeName,
+                        data: base64,
+                        directory: 'CACHE'
+                    })).then(res => cap.Plugins.Share.share({
+                        title: safeName,
+                        url: res.uri
+                    })).catch(() => {
+                        if (window.Utils) window.Utils.showToast('Could not save/share file on device.', 'error');
+                    });
+                    return;
+                }
+                return origClick.apply(this, arguments);
+            };
+        })();
     </script>
 
 
+    <script>
+        (function() {
+            var cap = window.Capacitor;
+            if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return;
+            var getPlugins = function() { return cap.Plugins || {}; };
+            try {
+                Object.defineProperty(navigator, 'canShare', {
+                    configurable: true,
+                    value: function() {
+                        var p = getPlugins();
+                        return !!(p.Share && p.Filesystem);
+                    }
+                });
+                Object.defineProperty(navigator, 'share', {
+                    configurable: true,
+                    value: async function(data) {
+                        var p = getPlugins();
+                        if (!p.Share) throw new Error('Share plugin unavailable');
+                        var payload = { title: (data && data.title) || 'SOLLO ERP', text: (data && data.text) || '' };
+                        if (data && data.url) payload.url = data.url;
+                        if (data && Array.isArray(data.files) && data.files.length > 0 && p.Filesystem) {
+                            var uris = [];
+                            for (var i = 0; i < data.files.length; i++) {
+                                var f = data.files[i];
+                                var safeName = ('sollo_' + Date.now() + '_' + (f.name || 'file.pdf')).replace(/[^a-zA-Z0-9._-]/g, '_');
+                                var b64 = await new Promise(function(resolve, reject) {
+                                    var reader = new FileReader();
+                                    reader.onloadend = function() {
+                                        var res = String(reader.result || '');
+                                        resolve(res.indexOf(',') !== -1 ? res.split(',')[1] : res);
+                                    };
+                                    reader.onerror = reject;
+                                    reader.readAsDataURL(f);
+                                });
+                                var saved = await p.Filesystem.writeFile({ path: safeName, data: b64, directory: 'CACHE' });
+                                if (saved && saved.uri) uris.push(saved.uri);
+                            }
+                            if (uris.length > 0) {
+                                payload.files = uris;
+                                payload.url = uris[0];
+                            }
+                        }
+                        return await p.Share.share(payload);
+                    }
+                });
+            } catch (e) {}
+        })();
+    </script>
     <script src="components.js"></script>
     <script src="db.js"></script>
     <script src="utils.js"></script>
@@ -6002,13 +6141,18 @@ Data & Security</strong>
                     .then(function(ok) { return ok ? loadScriptOnce('https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.5.0/browser.js') : false; });
             };
             window.ensurePdfJsLib = function() {
-                return loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js');
+                return loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js').then(function() {
+                    if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+                        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+                    }
+                });
             };
             window.ensureXlsxLib = function() {
                 return loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==');
             };
             var warmHeavyLibs = function() {
                 window.ensurePdfLibs().then(function() {
+                    window.ensurePdfJsLib();
                     if (window.requestIdleCallback) requestIdleCallback(window.ensureXlsxLib, { timeout: 5000 });
                     else setTimeout(window.ensureXlsxLib, 1500);
                 });
@@ -6048,7 +6192,8 @@ Data & Security</strong>
 
         // UPGRADE 2: Stable Production Service Worker Registration
         let newWorker;
-        if ('serviceWorker' in navigator) {
+        const isNativeCapacitorApp = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+        if ('serviceWorker' in navigator && !isNativeCapacitorApp) {
             window.addEventListener('load', () => {
                 // ENTERPRISE UPGRADE: Dynamic Service Worker Registration
                 // 🚨 ENTERPRISE FIX: updateViaCache: 'none' forces the browser to always check sw.js directly!
@@ -6074,7 +6219,7 @@ Data & Security</strong>
                         if (document.hidden || !navigator.onLine) return;
                         try { reg.update(); } catch(e) {}
                     }, 3600000);
-                });
+                }).catch(() => {});
                 
                 // 🚨 ENTERPRISE UPGRADE: Listen for the Service Worker's Background Sync command!
                 navigator.serviceWorker.addEventListener('message', (event) => {
@@ -6774,9 +6919,12 @@ Data & Security</strong>
                 const syncStatusBar = () => {
                     const isDark = document.body.classList.contains('dark-mode');
                     
-                    // 1. If a bottom sheet is open, dim the status bar beautifully
+                    const applyBar = (c) => {
+                        if (window.UI && typeof window.UI.setStatusBarColor === 'function') window.UI.setStatusBarColor(c);
+                        else themeMeta.setAttribute('content', c);
+                    };
                     if (sheetOverlay && !sheetOverlay.classList.contains('hidden')) {
-                        themeMeta.setAttribute('content', isDark ? '#000000' : '#64748b');
+                        applyBar(isDark ? '#000000' : '#64748b');
                         return;
                     }
 
@@ -6788,14 +6936,14 @@ Data & Security</strong>
                             // Extract the exact color of the header and paint the status bar!
                             const bgColor = window.getComputedStyle(header).backgroundColor;
                             if (bgColor !== 'rgba(0, 0, 0, 0)' && bgColor !== 'transparent') {
-                                themeMeta.setAttribute('content', bgColor);
+                                applyBar(bgColor);
                                 return;
                             }
                         }
                     }
 
                     // 3. Default state (Dashboard/Home)
-                    themeMeta.setAttribute('content', isDark ? '#121212' : '#ffffff');
+                    applyBar(isDark ? '#121212' : '#FFFFFF');
                 };
 
                 // Watch for bottom sheets opening/closing
@@ -7753,10 +7901,13 @@ Data & Security</strong>
             }
             
             timeline.sort((a,b) => {
-                const dateA = new Date(a.date || 0).getTime();
-                const dateB = new Date(b.date || 0).getTime();
+                const dateA = window.Utils ? window.Utils.safeDate(a.date).getTime() : new Date(a.date || 0).getTime();
+                const dateB = window.Utils ? window.Utils.safeDate(b.date).getTime() : new Date(b.date || 0).getTime();
                 if (dateA !== dateB) return dateA - dateB;
-                return ((a.ref || '') > (b.ref || '')) ? 1 : -1;
+                const timeA = parseInt(String(a.recordId || '').split('-').pop()) || 0;
+                const timeB = parseInt(String(b.recordId || '').split('-').pop()) || 0;
+                if (timeA !== timeB) return timeA - timeB;
+                return String(a.ref || '').localeCompare(String(b.ref || ''));
             });
             
             // Save the Base Party Timeline to RAM

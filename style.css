@@ -9674,25 +9674,21 @@ html body.dark-mode #expense-history-container .m3-card:active:not(#_) {
     background: rgba(255, 255, 255, 0.05) !important;
 }
 html body .activity-screen .activity-header:not(#_) {
-    background: rgba(247, 249, 252, 0.88) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
+    background: rgba(247, 249, 252, 0.96) !important;
     border-bottom: 1px solid var(--md-outline-variant) !important;
     box-shadow: none !important;
 }
 html body.dark-mode .activity-screen .activity-header:not(#_) {
-    background: rgba(0, 0, 0, 0.86) !important;
+    background: rgba(0, 0, 0, 0.94) !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 html body #main-bottom-nav.bottom-nav:not(#_) {
-    background: rgba(255, 255, 255, 0.92) !important;
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
+    background: rgba(255, 255, 255, 0.98) !important;
     border-top: 1px solid var(--md-outline-variant) !important;
     box-shadow: none !important;
 }
 html body.dark-mode #main-bottom-nav.bottom-nav:not(#_) {
-    background: rgba(0, 0, 0, 0.9) !important;
+    background: rgba(0, 0, 0, 0.96) !important;
     border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 html body .bottom-sheet:not(#_) {
@@ -9706,8 +9702,6 @@ html body.dark-mode .bottom-sheet:not(#_) {
 }
 html body #sheet-overlay.sheet-overlay:not(#_) {
     background: rgba(0, 0, 0, 0.45) !important;
-    backdrop-filter: blur(4px) !important;
-    -webkit-backdrop-filter: blur(4px) !important;
 }
 html body.dark-mode #sheet-overlay.sheet-overlay:not(#_) {
     background: rgba(0, 0, 0, 0.72) !important;
@@ -9726,14 +9720,12 @@ html body #tab-dashboard .dash-royal-hero:not(#_) {
     box-shadow: none !important;
 }
 html body .form-sticky-footer:not(#_) {
-    background: rgba(255, 255, 255, 0.9) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
+    background: rgba(255, 255, 255, 0.98) !important;
     border-top: 1px solid var(--md-outline-variant) !important;
     box-shadow: none !important;
 }
 html body.dark-mode .form-sticky-footer:not(#_) {
-    background: rgba(0, 0, 0, 0.9) !important;
+    background: rgba(0, 0, 0, 0.96) !important;
     border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 html body #app-shell #tab-workspace .search-bar:not(#_),
@@ -9741,23 +9733,19 @@ html body #activity-report-viewer .search-bar:not(#_) {
     position: sticky !important;
     top: 0 !important;
     z-index: 40 !important;
-    background: rgba(247, 249, 252, 0.94) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+    background: rgba(247, 249, 252, 0.98) !important;
     border-bottom: 1px solid var(--md-outline-variant) !important;
 }
 html body.dark-mode #app-shell #tab-workspace .search-bar:not(#_),
 html body.dark-mode #activity-report-viewer .search-bar:not(#_) {
-    background: rgba(0, 0, 0, 0.92) !important;
+    background: rgba(0, 0, 0, 0.96) !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 html body #activity-item-ledger .activity-content > div:has(#adv-item-search):not(#_) {
     position: sticky !important;
     top: 0 !important;
     z-index: 40 !important;
-    background: rgba(247, 249, 252, 0.94) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+    background: rgba(247, 249, 252, 0.98) !important;
     border: 1px solid var(--md-outline-variant) !important;
 }
 html body.dark-mode #activity-item-ledger .activity-content > div:has(#adv-item-search):not(#_) {
@@ -14838,9 +14826,8 @@ html body .bottom-sheet.hidden {
     color: inherit !important;
 }
 /* === HIGH-PRIORITY GPU & RAM CRASH SHIELD (KEEPS MORPH, FIXES AW SNAP) === */
-html body *:not(#_):not(#__):not(#___):not(#____),
-html body *::before:not(#_):not(#__):not(#___):not(#____),
-html body *::after:not(#_):not(#__):not(#___):not(#____) {
+html body :is(.bottom-sheet, .activity-header, .main-header, header, .bottom-nav, .form-sticky-footer, .search-bar, .toast, .sub-modal-overlay, #sheet-overlay, #khata-overlay, #app-lock-screen, th):not(#_):not(#__):not(#___):not(#____),
+html body #activity-item-ledger .activity-content > div:has(#adv-item-search):not(#_):not(#__):not(#___):not(#____) {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }

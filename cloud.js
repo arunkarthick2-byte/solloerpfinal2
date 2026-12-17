@@ -256,6 +256,12 @@ const Cloud = {
         // Auto-backup will now ONLY run if the user is already actively logged in!
         if (gapi.client.getToken() === null) {
             console.warn("Cloud Sync skipped: User not logged in this session.");
+            const statusEl = document.getElementById('cloud-status-tab');
+            if (statusEl && (statusEl.innerText === 'Sync Up to Date' || statusEl.innerText === 'Google Drive Sync Ready')) {
+                statusEl.innerText = 'Tap Backup to Auto-Sync';
+                statusEl.style.color = 'var(--md-text-muted)';
+                statusEl.style.background = 'rgba(100, 116, 139, 0.14)';
+            }
             return; 
         }
         

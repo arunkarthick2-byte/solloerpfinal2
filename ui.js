@@ -437,8 +437,7 @@ const UI = {
         const isDark = document.body.classList.toggle('dark-mode');
         localStorage.setItem('sollo_theme_preference', isDark ? 'dark' : 'light');
         
-        const metaTheme = document.getElementById('meta-theme-color');
-        if (metaTheme) metaTheme.setAttribute('content', isDark ? '#000000' : '#F7F9FC');
+        UI.setStatusBarColor(isDark ? '#121212' : '#FFFFFF');
         
         if (window.UI && window.UI.triggerHaptic) window.UI.triggerHaptic('medium');
         UI._dashDirty = true;
@@ -462,13 +461,26 @@ const UI = {
 
     resetStatusBarColor: () => {
         const isDark = document.body.classList.contains('dark-mode');
-        const metaTheme = document.getElementById('meta-theme-color');
-        if (metaTheme) metaTheme.setAttribute('content', isDark ? '#000000' : '#F7F9FC');
+        UI.setStatusBarColor(isDark ? '#121212' : '#FFFFFF');
     },
-
     setStatusBarColor: (color) => {
+        const hex = String(color || '#FFFFFF').trim();
         const metaTheme = document.getElementById('meta-theme-color');
-        if (metaTheme) metaTheme.setAttribute('content', color);
+        if (metaTheme) metaTheme.setAttribute('content', hex);
+        if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar) {
+            const sb = window.Capacitor.Plugins.StatusBar;
+            const clean = hex.replace('#', '');
+            let isLightBg = !document.body.classList.contains('dark-mode');
+            if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+                const r = parseInt(clean.slice(0, 2), 16);
+                const g = parseInt(clean.slice(2, 4), 16);
+                const b = parseInt(clean.slice(4, 6), 16);
+                isLightBg = ((r * 299) + (g * 587) + (b * 114)) / 1000 > 140;
+            }
+            sb.setOverlaysWebView({ overlay: false }).catch(() => {});
+            sb.setBackgroundColor({ color: /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : (isLightBg ? '#FFFFFF' : '#121212') }).catch(() => {});
+            sb.setStyle({ style: isLightBg ? 'LIGHT' : 'DARK' }).catch(() => {});
+        }
     },
 
 
@@ -766,16 +778,15 @@ const UI = {
         const splash = document.getElementById('splash-screen');
         if (splash && !splash.dataset.hiding) {
             splash.dataset.hiding = '1';
-            const elapsed = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 700;
-            const waitMs = Math.max(0, Math.round(700 - elapsed));
+            const elapsed = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 1750;
+            const waitMs = Math.max(0, Math.round(2100 - elapsed));
             setTimeout(() => {
                 if (UI.safeResizeChart) {
                     try { UI.safeResizeChart(false); } catch (e) {}
                 }
                 splash.classList.add('splash-content-out');
                 setTimeout(() => {
-                    const metaTheme = document.getElementById('meta-theme-color');
-                    if (metaTheme) metaTheme.setAttribute('content', document.body.classList.contains('dark-mode') ? '#000000' : '#F7F9FC');
+                    UI.resetStatusBarColor();
                     const dash = document.getElementById('tab-dashboard');
                     if (dash) {
                         dash.classList.add('dashboard-reveal');
@@ -1941,7 +1952,8 @@ const UI = {
             const returnMap = {};
             UI.state.rawData.sales.forEach(d => {
                 if (d.documentType === 'return' && d.status !== 'Open' && d.status !== 'Cancelled' && d.orderNo) {
-                    returnMap[d.orderNo] = (returnMap[d.orderNo] || 0) + Math.abs(parseFloat(d.grandTotal) || 0);
+                    const retKey = `${d.customerId}_${d.orderNo}`;
+                    returnMap[retKey] = (returnMap[retKey] || 0) + Math.abs(parseFloat(d.grandTotal) || 0);
                 }
             });
 
@@ -1958,7 +1970,7 @@ const UI = {
                 let matchFilter = true;
                 const uniqueRefs = [...new Set([s.orderNo, s.invoiceNo, s.id].filter(Boolean))];
                 const paid = uniqueRefs.reduce((sum, ref) => sum + (paymentMap[`${s.customerId}_${ref}`] || 0), 0);
-                const returnTotal = uniqueRefs.reduce((sum, ref) => sum + (returnMap[ref] || 0), 0);
+                const returnTotal = uniqueRefs.reduce((sum, ref) => sum + (returnMap[`${s.customerId}_${ref}`] || 0), 0);
                 const balance = Math.max(0, Math.abs(parseFloat(s.grandTotal) || 0) - paid - returnTotal);
                 
                 if (activeFilter === 'Open') matchFilter = s.status === 'Open' || s.status === 'Unpaid';
@@ -2047,7 +2059,7 @@ const UI = {
                     const uniqueRefs = [...new Set([s.orderNo, s.invoiceNo, s.id].filter(Boolean))];
                     const explicitPaid = uniqueRefs.reduce((sum, ref) => sum + (paymentMap[`${s.customerId}_${ref}`] || 0), 0);
                     // 🚨 NEW: Include returns to calculate correct raw balance!
-                    const returned = uniqueRefs.reduce((sum, ref) => sum + (returnMap[ref] || 0), 0);
+                    const returned = uniqueRefs.reduce((sum, ref) => sum + (returnMap[`${s.customerId}_${ref}`] || 0), 0);
                     
                     const paid = explicitPaid + returned;
                     // 🚨 NEW: Calculate the raw balance to detect Overpayments / Advances!
@@ -2797,7 +2809,7 @@ const UI = {
                     const iconColor = adj.type === 'add' ? 'var(--md-success)' : 'var(--md-error)';
                     const iconBg = adj.type === 'add' ? 'rgba(20, 108, 46, 0.1)' : 'rgba(186, 26, 26, 0.1)';
                     return `
-                        <div class="m3-card tap-target" data-sollo-action="item-ledger" data-id="${window.escAttr ? window.escAttr(adj.itemId) : ''}" data-name="${window.escAttr ? window.escAttr(safeProdName) : ''}" style="padding: 14px 16px; margin-bottom: 8px; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.04); border: 1px solid var(--md-outline-variant); cursor: pointer;">
+                        <div class="m3-card tap-target" data-sollo-action="item-ledger" data-id="${window.escAttr ? window.escAttr(adj.itemId) : ''}" data-name="${window.escAttr ? window.escAttr(prodName) : ''}" style="padding: 14px 16px; margin-bottom: 8px; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.04); border: 1px solid var(--md-outline-variant); cursor: pointer;">
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
                             <div class="icon-circle" style="width: 40px; height: 40px; background: ${iconBg}; color: ${iconColor}; border-radius: 50%; display: flex; justify-content: center; align-items: center; flex-shrink: 0;">
                                 <span class="material-symbols-outlined" style="font-size: 20px;">${rowIcon}</span>
@@ -3570,6 +3582,7 @@ const UI = {
 
         // 🚨 ELITE UPGRADE: DASHBOARD TAX-AWARE AUTO-FIFO ENGINE
         const paymentMap = {};
+        if (!window.computeBillAllocations) {
         const floatingPools = {}; 
         const dashSalesDocMap = {};
         const dashPartySalesDocMap = {};
@@ -3643,10 +3656,8 @@ const UI = {
             }
         });
 
-        // 3. Strict Bill-to-Payment Linking for Dashboard Overdue (Unified via shared helper)
-        if (window.computeBillAllocations) {
+        } else {
             const shared = window.computeBillAllocations({ docs: sales, receipts: cashbook, isSales: true });
-            Object.keys(paymentMap).forEach(k => delete paymentMap[k]);
             Object.assign(paymentMap, shared.paymentMap);
         }
 
@@ -6151,14 +6162,14 @@ const UI = {
                 <div class="item-entry-card" style="padding: 14px; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--md-outline-variant); background: var(--md-surface); box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
                     <input type="hidden" class="row-item-id" value="${item.id}">
                     <input type="hidden" class="row-item-name" value="${String(item.name || '').replace(/"/g, '&quot;')}">
-                    <input type="hidden" class="row-uom" value="${item.uom || ''}">
+                    <input type="hidden" class="row-uom" value="${window.escAttr ? window.escAttr(item.uom || '') : (item.uom || '')}">
                     
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                         <div style="flex: 1; padding-right: 8px; min-width: 0;">
                             <strong style="font-size: 14px; color: var(--md-on-surface); display: block; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${window.escHtml(item.name)}</strong>
                             <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
                                 <input type="text" inputmode="decimal" class="row-qty" value="${item.customQty}" oninput="UI.calc${prefix.charAt(0).toUpperCase() + prefix.slice(1)}Totals();" style="width: 65px; padding: 6px 4px; text-align: center; font-weight: bold; border: 1px solid var(--md-primary); border-radius: 4px; color: var(--md-primary); font-size: 16px; background: var(--md-surface); outline: none;">
-                                <span style="font-size: 11px; color: var(--md-text-muted); font-weight: 700;">${item.uom || 'Unit'}</span>
+                                <span style="font-size: 11px; color: var(--md-text-muted); font-weight: 700;">${window.escHtml ? window.escHtml(item.uom || 'Unit') : (item.uom || 'Unit')}</span>
                                 <span style="font-size: 12px; color: var(--md-text-muted); font-weight: bold; margin: 0 2px;">×</span>
                                 <input type="text" inputmode="decimal" class="row-rate" value="${item.finalRate}" oninput="UI.calc${prefix.charAt(0).toUpperCase() + prefix.slice(1)}Totals();" style="width: 85px; padding: 6px 4px; border: 1px solid var(--md-outline-variant); border-radius: 4px; font-size: 16px; background: var(--md-surface); outline: none;">
                                 <span class="row-gst-badge" style="display: inline-block; font-size: 10px; color: var(--md-text-muted); background: transparent; padding: 2px 4px; border-radius: 0; font-weight: 800; white-space: nowrap; line-height: 1.2; margin-top: 2px;">${item.gst || 0}% GST</span>
@@ -6204,7 +6215,7 @@ const UI = {
             <div style="display:flex; align-items:center; gap:6px; margin-top:10px; background:transparent; padding:4px 0; border:none; width:max-content;">
                 <span style="font-size:11px; color:var(--md-primary); font-weight:800;">Quick Convert:</span>
                 <input type="text" inputmode="decimal" class="row-qty row-alt-qty" placeholder="0" style="width:50px !important; min-height:28px !important; height:28px !important; padding:2px 4px !important; font-size:14px !important; border:none !important; border-bottom:1px solid var(--md-outline-variant) !important; background:transparent !important; border-radius:0 !important; text-align:center !important; font-weight:bold; color:var(--md-on-surface); outline:none;">
-                <span style="font-size:11px; color:var(--md-text-muted); font-weight:800;">${altUom}s</span>
+                <span style="font-size:11px; color:var(--md-text-muted); font-weight:800;">${window.Utils && window.Utils.sanitizeHTML ? window.Utils.sanitizeHTML(altUom) : altUom}s</span>
                 <span class="material-symbols-outlined tap-target" style="font-size:16px; color:var(--md-primary); cursor:pointer; background:transparent; padding:4px;" title="Convert to Base Units" onclick="const p=this.parentElement; const altQty=parseFloat(p.querySelector('.row-alt-qty').value)||0; const baseQtyEl=this.closest('.item-entry-card').querySelector('.row-qty:not(.row-alt-qty)'); baseQtyEl.value=(altQty * ${conv}); baseQtyEl.dispatchEvent(new Event('input', {bubbles:true})); p.querySelector('.row-alt-qty').value=''; window.Utils.showToast('Converted ${safeAltUom} to ${safeBaseUom}!');">arrow_forward</span>
             </div>
             `;
@@ -6845,8 +6856,8 @@ const UI = {
         allFirmAccs.forEach(a => {
             let bal = parseFloat(a.openingBalance) || 0;
             (UI.state.rawData.cashbook || []).forEach(c => {
-                const cAcc = isCashId5(c.accountId) ? bsCashId : String(c.accountId);
-                if (String(cAcc) === String(a.id) && inRange(c.date) && (!activeFirmId || c.firmId === activeFirmId)) {
+                const matchAcc = isCashId5(a.id) ? isCashId5(c.accountId) : String(c.accountId) === String(a.id);
+                if (matchAcc && inRange(c.date) && (!activeFirmId || c.firmId === activeFirmId)) {
                     bal += c.type === 'in' ? (parseFloat(c.amount) || 0) : -(parseFloat(c.amount) || 0);
                 }
             });
@@ -7030,7 +7041,7 @@ const UI = {
                 ? localStorage.getItem('sollo_brand_color') : '#0061a4';
 
             const tableBody = [
-                [{text: 'TYPE', style: 'th'}, {text: 'DESCRIPTION', style: 'th'}, {text: 'AMOUNT (₹)', style: 'th', alignment: 'right'}]
+                [{text: 'TYPE', style: 'th'}, {text: 'DESCRIPTION', style: 'th'}, {text: 'AMOUNT (Rs.)', style: 'th', alignment: 'right'}]
             ];
 
             let totalIn = 0, totalOut = 0;
@@ -7155,7 +7166,7 @@ const UI = {
                 ? localStorage.getItem('sollo_brand_color') : '#0061a4';
 
             const tableBody = [
-                [{text: 'PARTICULARS', style: 'th'}, {text: 'AMOUNT (₹)', style: 'th', alignment: 'right'}],
+                [{text: 'PARTICULARS', style: 'th'}, {text: 'AMOUNT (Rs.)', style: 'th', alignment: 'right'}],
                 [{text: 'Total Net Revenue', margin: [0, 4, 0, 4]}, {text: totalRevenue.toFixed(2), alignment: 'right', margin: [0, 4, 0, 4]}]
             ];
             
@@ -7169,7 +7180,7 @@ const UI = {
             if (indirectExpense > 0) tableBody.push([{text: 'Indirect Expenses', color: '#dc2626', margin: [0, 4, 0, 4]}, {text: '-' + indirectExpense.toFixed(2), alignment: 'right', color: '#dc2626', margin: [0, 4, 0, 4]}]);
             if (stockLoss > 0) tableBody.push([{text: 'Stock Loss (Damaged/Removed)', color: '#dc2626', margin: [0, 4, 0, 4]}, {text: '-' + stockLoss.toFixed(2), alignment: 'right', color: '#dc2626', margin: [0, 4, 0, 4]}]);
             
-            tableBody.push([{text: 'TRUE NET PROFIT', bold: true, fontSize: 14, color: netProfit >= 0 ? '#16a34a' : '#dc2626', margin: [0, 8, 0, 8]}, {text: '₹' + netProfit.toFixed(2), bold: true, fontSize: 14, alignment: 'right', color: netProfit >= 0 ? '#16a34a' : '#dc2626', margin: [0, 8, 0, 8]}]);
+            tableBody.push([{text: 'TRUE NET PROFIT', bold: true, fontSize: 14, color: netProfit >= 0 ? '#16a34a' : '#dc2626', margin: [0, 8, 0, 8]}, {text: 'Rs. ' + netProfit.toFixed(2), bold: true, fontSize: 14, alignment: 'right', color: netProfit >= 0 ? '#16a34a' : '#dc2626', margin: [0, 8, 0, 8]}]);
 
             const docDefinition = {
                 pageSize: 'A4',
@@ -8300,9 +8311,12 @@ window.updateAdvPeriodBadge = () => {
     if (tab === 'daybook') {
         const d = document.getElementById('report-daybook-date')?.value || today;
         badge.textContent = d === today ? 'Today' : fmtD(d);
+    } else if (tab === 'bs') {
+        const e = document.getElementById('report-bs-end')?.value || today;
+        badge.textContent = e === today ? 'As of Today' : `As of ${fmtD(e)}`;
     } else {
-        const s = document.getElementById(tab === 'pnl' ? 'report-pnl-start' : 'report-bs-start')?.value || '';
-        const e = document.getElementById(tab === 'pnl' ? 'report-pnl-end' : 'report-bs-end')?.value || '';
+        const s = document.getElementById('report-pnl-start')?.value || '';
+        const e = document.getElementById('report-pnl-end')?.value || '';
         badge.textContent = (s === '2000-01-01') ? 'All Time' : (s && e ? `${fmtD(s)} – ${fmtD(e)}` : 'Select Period');
     }
 };
@@ -8466,6 +8480,32 @@ if (window.navigation) {
         }
     });
 }
+if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+    window.Capacitor.Plugins.App.addListener('backButton', () => {
+        const lockEl = document.getElementById('app-lock-screen');
+        if (lockEl && window.getComputedStyle(lockEl).display !== 'none') return;
+        if (window.softwareBackLock || window.isHardwareSwiping) return;
+        if (closeTopmostView()) {
+            window.exitAppPrompted = false;
+            return;
+        }
+        const dashTab = document.getElementById('tab-dashboard');
+        const isOnNonHomeTab = dashTab && !dashTab.classList.contains('active-screen');
+        if (isOnNonHomeTab) {
+            window.exitAppPrompted = false;
+            if (window.UI) window.UI.switchTab('tab-dashboard', 'Home', document.getElementById('nav-dash'));
+            return;
+        }
+        if (!window.exitAppPrompted) {
+            window.exitAppPrompted = true;
+            if (window.Utils) window.Utils.showToast("Press back again to exit");
+            clearTimeout(window._exitPromptTimer);
+            window._exitPromptTimer = setTimeout(() => { window.exitAppPrompted = false; }, 2000);
+        } else {
+            window.Capacitor.Plugins.App.exitApp();
+        }
+    });
+}
 // ==========================================
 // 🚨 ENTERPRISE UX: SMART CURRENCY FORMATTER
 // ==========================================
@@ -8612,30 +8652,36 @@ scrollContainers.forEach(container => {
 // 🚨 ENTERPRISE FIX: BACKGROUND RESUME & INSTANT APP LOCK
 // ==========================================
 document.addEventListener('visibilitychange', () => {
-    
     const lockScreen = document.getElementById('app-lock-screen');
-
+    const appShell = document.getElementById('app-shell');
     if (document.visibilityState === 'hidden') {
-        // 🚨 CRITICAL KEYBOARD FIX: Force any active input to lose focus so the OS drops the keyboard!
         if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
             document.activeElement.blur();
         }
-        // Also shut down our custom POS Numpad just in case
         if (window.UI && window.UI.closeNumpad) window.UI.closeNumpad();
-
-        // ⏱️ TRACK TIME: Record exactly when the user left the app
         window.solloAppHiddenTime = Date.now();
-
         window.solloWasLockedBeforeHide = Boolean(lockScreen && window.getComputedStyle(lockScreen).display !== 'none');
-        if (lockScreen) {
+        if (appShell) appShell.style.visibility = 'hidden';
+    } else if (document.visibilityState === 'visible') {
+        const hasPin = Boolean(localStorage.getItem('sollo_app_pin'));
+        const lockLimit = hasPin ? (5 * 60 * 1000) : (30 * 1000);
+        const hiddenAt = window.solloAppHiddenTime || Date.now();
+        const timeAway = Date.now() - hiddenAt;
+        const totalIdle = Date.now() - (window.solloLastActivityAt || hiddenAt);
+        const shouldLock = Boolean(window.solloWasLockedBeforeHide || timeAway >= lockLimit || totalIdle >= lockLimit);
+        if (shouldLock && lockScreen) {
             if (window.resetLockPinPad) window.resetLockPinPad();
             lockScreen.style.transition = 'none';
             lockScreen.style.opacity = '1';
             lockScreen.style.display = 'flex';
             void lockScreen.offsetWidth;
+        } else if (lockScreen) {
+            lockScreen.style.transition = 'none';
+            lockScreen.style.opacity = '0';
+            lockScreen.style.display = 'none';
+            if (window.resetSolloInactivityTimer) window.resetSolloInactivityTimer();
         }
-    }
-    else if (document.visibilityState === 'visible') {
+        if (appShell) appShell.style.visibility = 'visible';
         if (window.UI) {
             if (window.UI._lastChartData) window.UI._pendingChartData = window.UI._lastChartData;
             const hasOverlayOpen = document.querySelector('.activity-screen.open, .bottom-sheet.open, #sheet-party-due-aging');
@@ -8648,33 +8694,11 @@ document.addEventListener('visibilitychange', () => {
                 }
             }
         }
-        if (lockScreen && window.getComputedStyle(lockScreen).display !== 'none') {
-            const hasPin = Boolean(localStorage.getItem('sollo_app_pin'));
-            const lockLimit = hasPin ? (5 * 60 * 1000) : (30 * 1000);
-            const timeAway = Date.now() - (window.solloAppHiddenTime || 0);
-            const totalIdle = Date.now() - (window.solloLastActivityAt || window.solloAppHiddenTime || 0);
-            if (!window.solloWasLockedBeforeHide && timeAway < lockLimit && totalIdle < lockLimit) {
-                lockScreen.style.transition = 'opacity 0.25s ease';
-                lockScreen.style.opacity = '0';
-                setTimeout(() => {
-                    if (document.visibilityState === 'visible') {
-                        lockScreen.style.display = 'none';
-                        if (window.resetSolloInactivityTimer) window.resetSolloInactivityTimer();
-                    }
-                }, 260);
-            }
-        }
     }
 });
 window.addEventListener('pagehide', () => {
-    const lockScreen = document.getElementById('app-lock-screen');
-    if (lockScreen) {
-        if (window.resetLockPinPad) window.resetLockPinPad();
-        lockScreen.style.transition = 'none';
-        lockScreen.style.opacity = '1';
-        lockScreen.style.display = 'flex';
-        void lockScreen.offsetWidth;
-    }
+    const appShell = document.getElementById('app-shell');
+    if (appShell) appShell.style.visibility = 'hidden';
 });
 
 // ==========================================
@@ -9142,7 +9166,7 @@ window.openInvoiceOverview = function(type, id) {
                             <span class="material-symbols-outlined" style="font-size: 18px;">assignment_return</span>
                         </div>
                         <div>
-                            <strong style="font-size: 14px; color: var(--md-on-surface); display: block;">${retNo}</strong>
+                            <strong style="font-size: 14px; color: var(--md-on-surface); display: block;">${window.Utils && window.Utils.sanitizeHTML ? window.Utils.sanitizeHTML(retNo) : retNo}</strong>
                             <small style="color:var(--md-text-muted);">${ret.date ? window.Utils.formatDateDisplay(ret.date) : ''} • ${retLabel}</small>
                         </div>
                     </div>
@@ -9229,7 +9253,7 @@ window.openInvoiceOverview = function(type, id) {
                     <span class="material-symbols-outlined" style="font-size: 19px;">local_shipping</span> ${isSales ? 'Mark as Dispatched' : 'Mark as Received'}
                 </button>
             </div>`;
-        } else if (doc.documentType !== 'return' && balance <= 0.01 && (doc.status === 'Unpaid' || doc.status === 'Shipped') && safeShipDate && !safeCompDate && doc.status !== 'Completed' && doc.status !== 'Cancelled') {
+        } else if (doc.documentType !== 'return' && balance <= 0.01 && ((doc.status === 'Unpaid' && safeShipDate) || doc.status === 'Shipped') && !safeCompDate && doc.status !== 'Completed' && doc.status !== 'Cancelled') {
             quickActionHTML = `
             <div style="padding: 12px 16px; border-bottom: 1px solid var(--md-outline-variant); background: transparent; display: flex; gap: 8px;">
                 <button class="btn-primary tap-target" style="flex: 1; padding: 11px 14px; border-radius: 10px; font-weight: 800; font-size: 13px; background: #16a34a; color: #fff; border: none; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="if(window.quickUpdateStatus) window.quickUpdateStatus('${storeKey}', '${doc.id}', 'Completed')">
@@ -9735,36 +9759,38 @@ window.closeSolloViewerWithMorph = function(viewer, doClose) {
         const origAppend = document.body.appendChild;
         document.body.appendChild = function(node) {
             const res = origAppend.call(this, node);
-            if (node && node.nodeType === 1 && (node.id === 'in-app-pdf-viewer' || node.id === 'in-app-excel-viewer')) {
-                const rawSrc = (window.UI && UI.state && UI.state.lastTappedTrigger && (Date.now() - (UI.state.lastTappedAt || 0) < 2500)) ? UI.state.lastTappedTrigger : null;
-                const src = (rawSrc && rawSrc.isConnected && rawSrc.offsetParent !== null) ? rawSrc : null;
-                if (src && document.startViewTransition) {
-                    node._morphSource = src;
-                    UI.state.lastTappedTrigger = null;
-                    const targetDisplay = node.style.display || 'flex';
-                    node.style.display = 'none';
-                    src.style.viewTransitionName = 'app-morph';
-                    node.style.viewTransitionName = '';
-                    const vt = document.startViewTransition(() => {
-                        src.style.viewTransitionName = '';
-                        if (node.isConnected) {
-                            node.style.display = targetDisplay;
-                            node.style.viewTransitionName = 'app-morph';
-                        }
-                    });
-                    vt.finished.then(() => {
-                        if (src.isConnected) src.style.viewTransitionName = '';
-                        if (node.isConnected) {
-                            node.style.viewTransitionName = '';
-                            if (node.style.display === 'none') node.style.display = targetDisplay;
-                        }
-                    }).catch(() => {
-                        if (src.isConnected) src.style.viewTransitionName = '';
-                        if (node.isConnected) {
-                            node.style.viewTransitionName = '';
-                            node.style.display = targetDisplay;
-                        }
-                    });
+            if (node && node.nodeType === 1) {
+                const isViewer = node.id === 'in-app-pdf-viewer' || node.id === 'in-app-excel-viewer';
+                const isDateModal = node.id === 'sollo-pdf-date-modal' || node.id === 'sollo-item-date-modal';
+                if (isViewer || isDateModal) {
+                    if (isDateModal && window.pushSolloHistoryState) window.pushSolloHistoryState();
+                    const morphEl = isDateModal ? node.firstElementChild : node;
+                    const rawSrc = (window.UI && UI.state && UI.state.lastTappedTrigger && (Date.now() - (UI.state.lastTappedAt || 0) < 2500)) ? UI.state.lastTappedTrigger : null;
+                    const src = (rawSrc && rawSrc.isConnected && rawSrc.offsetParent !== null) ? rawSrc : null;
+                    if (morphEl && src && document.startViewTransition) {
+                        node._morphSource = src;
+                        UI.state.lastTappedTrigger = null;
+                        const targetDisplay = node.style.display || 'flex';
+                        node.style.display = 'none';
+                        src.style.viewTransitionName = 'app-morph';
+                        morphEl.style.viewTransitionName = '';
+                        const vt = document.startViewTransition(() => {
+                            src.style.viewTransitionName = '';
+                            if (node.isConnected) {
+                                node.style.display = targetDisplay;
+                                morphEl.style.viewTransitionName = 'app-morph';
+                            }
+                        });
+                        vt.finished.then(() => {
+                            if (src.isConnected) src.style.viewTransitionName = '';
+                            if (morphEl.isConnected) morphEl.style.viewTransitionName = '';
+                            if (node.isConnected && node.style.display === 'none') node.style.display = targetDisplay;
+                        }).catch(() => {
+                            if (src.isConnected) src.style.viewTransitionName = '';
+                            if (morphEl.isConnected) morphEl.style.viewTransitionName = '';
+                            if (node.isConnected) node.style.display = targetDisplay;
+                        });
+                    }
                 }
             }
             return res;
@@ -10412,41 +10438,7 @@ document.addEventListener('click', function(e) {
     document.addEventListener('DOMContentLoaded', wrapPickSubOption);
     if (document.body && !document.body._solloDateModalMorphPatched) {
         document.body._solloDateModalMorphPatched = true;
-        const prevAppend = document.body.appendChild;
-        document.body.appendChild = function(node) {
-            const res = prevAppend.call(this, node);
-            if (node && node.nodeType === 1 && (node.id === 'sollo-pdf-date-modal' || node.id === 'sollo-item-date-modal')) {
-                if (window.pushSolloHistoryState) window.pushSolloHistoryState();
-                const card = node.firstElementChild;
-                const rawSrc = (window.UI && UI.state && UI.state.lastTappedTrigger && (Date.now() - (UI.state.lastTappedAt || 0) < 2500)) ? UI.state.lastTappedTrigger : null;
-                const src = (rawSrc && rawSrc.isConnected && rawSrc.offsetParent !== null) ? rawSrc : null;
-                if (card && src && document.startViewTransition) {
-                    node._morphSource = src;
-                    UI.state.lastTappedTrigger = null;
-                    const targetDisplay = node.style.display || 'flex';
-                    node.style.display = 'none';
-                    src.style.viewTransitionName = 'app-morph';
-                    card.style.viewTransitionName = '';
-                    const vt = document.startViewTransition(() => {
-                        src.style.viewTransitionName = '';
-                        if (node.isConnected) {
-                            node.style.display = targetDisplay;
-                            card.style.viewTransitionName = 'app-morph';
-                        }
-                    });
-                    vt.finished.then(() => {
-                        if (src.isConnected) src.style.viewTransitionName = '';
-                        if (card.isConnected) card.style.viewTransitionName = '';
-                        if (node.isConnected && node.style.display === 'none') node.style.display = targetDisplay;
-                    }).catch(() => {
-                        if (src.isConnected) src.style.viewTransitionName = '';
-                        if (card.isConnected) card.style.viewTransitionName = '';
-                        if (node.isConnected) node.style.display = targetDisplay;
-                    });
-                }
-            }
-            return res;
-        };
+        // Date-modal morphing is handled by the unified appendChild patch above
         document.addEventListener('click', (e) => {
             const modal = e.target && e.target.closest ? e.target.closest('#sollo-pdf-date-modal, #sollo-item-date-modal') : null;
             if (!modal || modal._morphClosing) return;

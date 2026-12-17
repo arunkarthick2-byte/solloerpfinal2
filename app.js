@@ -814,8 +814,8 @@ const app = {
                             totalStock,
                             trueCost,
                             valuation,
-                            gstVal: Math.max(0, gstStock) * trueCost,
-                            nonGstVal: Math.max(0, nonGstStock) * trueCost,
+                            gstVal: gstStock * trueCost,
+                            nonGstVal: nonGstStock * trueCost,
                             sold30d: Math.max(0, Math.round((velocityMap[String(i.id)] || 0) * 100) / 100)
                         };
                         if (totalStock > 0) {
@@ -3230,15 +3230,16 @@ const app = {
 
             const statusEl = document.getElementById('cloud-status-tab');
             if (statusEl) {
+                const hasDriveToken = typeof gapi !== 'undefined' && gapi.client && gapi.client.getToken() !== null;
                 if (pendingCount > 0) {
-                    statusEl.innerText = `${pendingCount} Pending Syncs`;
+                    statusEl.innerText = hasDriveToken ? `${pendingCount} Pending Syncs` : `${pendingCount} Pending · Tap Backup`;
                     statusEl.style.color = 'var(--md-error)';
                     statusEl.style.background = 'rgba(186, 26, 26, 0.1)';
                 } else {
                     if (typeof gapiInited !== 'undefined' && gapiInited && typeof gisInited !== 'undefined' && gisInited) {
-                        statusEl.innerText = 'Sync Up to Date';
-                        statusEl.style.color = 'var(--md-success)';
-                        statusEl.style.background = 'rgba(20, 108, 46, 0.1)';
+                        statusEl.innerText = hasDriveToken ? 'Sync Up to Date' : 'Up to Date · Tap Backup to Auto-Sync';
+                        statusEl.style.color = hasDriveToken ? 'var(--md-success)' : 'var(--md-text-muted)';
+                        statusEl.style.background = hasDriveToken ? 'rgba(20, 108, 46, 0.1)' : 'rgba(100, 116, 139, 0.14)';
                     } else if (!navigator.onLine) {
                         statusEl.innerText = 'Offline (Local)';
                         statusEl.style.color = 'var(--md-text-muted)';
@@ -3300,7 +3301,7 @@ const app = {
             ]);
             const origSnapMap = {};
             for (let i of allItems) {
-                origSnapMap[i.id] = { s: safeMoney(i.stock), g: safeMoney(i.stockGst), n: safeMoney(i.stockNonGst), b: safeMoney(i.buyPrice) };
+                origSnapMap[i.id] = { s: safeMoney(i.stock), g: safeMoney(i.stockGst), n: safeMoney(i.stockNonGst), b: safeMoney(i.buyPrice), ob: i.openingBuyPrice };
             }
             
             // 1. Reset all items to their Initial Opening Stock securely
@@ -3324,8 +3325,12 @@ const app = {
                 itemMap.set(String(i.id), i);
                 origBuyPriceMap[i.id] = parseFloat(i.buyPrice) || 0;
                 hadPurchaseMap[i.id] = false;
-                if (i.openingBuyPrice !== undefined) i.buyPrice = safeMoney(i.openingBuyPrice);
-                else if (i.stock <= 0) i.buyPrice = 0;
+                if (i.openingBuyPrice !== undefined) {
+                    i.buyPrice = safeMoney(i.openingBuyPrice);
+                } else {
+                    i.openingBuyPrice = safeMoney(i.buyPrice);
+                    if (i.stock <= 0) i.buyPrice = 0;
+                }
             }
             const timeline = [];
             allSales.forEach(doc => {
@@ -3397,7 +3402,7 @@ const app = {
                 i.stockNonGst = safeMoney(i.stockNonGst);
                 i.stock = safeMoney(i.stockGst + i.stockNonGst);
                 const prev = origSnapMap[i.id];
-                if (!prev || prev.s !== i.stock || prev.g !== i.stockGst || prev.n !== i.stockNonGst || prev.b !== safeMoney(i.buyPrice)) {
+                if (!prev || prev.s !== i.stock || prev.g !== i.stockGst || prev.n !== i.stockNonGst || prev.b !== safeMoney(i.buyPrice) || prev.ob !== i.openingBuyPrice) {
                     await window.saveRecord('items', i);
                 }
             }
@@ -3659,7 +3664,7 @@ const app = {
             const safeVal = String(val || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
             const safeText = String(text || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
             return `<div class="sub-radio-row ${isSelected ? 'selected' : ''}" data-val="${safeVal}" onclick="window.pickSubOption('${inputId}', '${safeVal}', '${safeText}', '${modalId}', this)">
-                        <span class="sub-radio-text">${text}</span>
+                        <span class="sub-radio-text">${window.Utils && window.Utils.sanitizeHTML ? window.Utils.sanitizeHTML(text) : text}</span>
                         <div class="sub-radio-circle"></div>
                     </div>`;
         };
@@ -4559,10 +4564,13 @@ const app = {
             timeline.sort((a, b) => {
                 if (a.id === 'open-bal') return -1;
                 if (b.id === 'open-bal') return 1;
-                const dateA = new Date(a.date || 0).getTime();
-                const dateB = new Date(b.date || 0).getTime();
+                const dateA = window.Utils ? window.Utils.safeDate(a.date).getTime() : new Date(a.date || 0).getTime();
+                const dateB = window.Utils ? window.Utils.safeDate(b.date).getTime() : new Date(b.date || 0).getTime();
                 if (dateA !== dateB) return dateA - dateB;
-                return (a.id > b.id) ? 1 : -1;
+                const timeA = parseInt(String(a.id || '').split('-').pop()) || 0;
+                const timeB = parseInt(String(b.id || '').split('-').pop()) || 0;
+                if (timeA !== timeB) return timeA - timeB;
+                return String(a.id || '').localeCompare(String(b.id || ''));
             });
 
             // Calculate Running Balance
@@ -4867,43 +4875,17 @@ const app = {
                 else trueBalGST = Money.add(trueBalGST, impact);
             }
         });
+        const partyAllDocs = allDocs.filter(d => String(d.firmId) === String(activeFirmId) && String(d[partyKey]) === String(partyId));
+        const partyReceipts = receipts.filter(c => String(c.firmId) === String(activeFirmId) && String(c.ledgerId) === String(partyId) && String(c.id) !== String(app.state.currentReceiptId || ''));
+        const sharedAlloc = window.computeBillAllocations ? window.computeBillAllocations({ docs: partyAllDocs, receipts: partyReceipts, isSales: isCustomer }) : { paymentMap: {}, returnMap: {} };
+        const pPrefix = `${String(partyId)}_`;
         const returnMap = {};
-        allDocs.forEach(d => {
-            if (String(d.firmId) === String(activeFirmId) && String(d[partyKey]) === String(partyId) && d.documentType === 'return' && d.status !== 'Open' && d.status !== 'Cancelled' && d.orderNo) {
-                returnMap[String(d.orderNo)] = Money.add(returnMap[String(d.orderNo)] || 0, Math.abs(Money.round(d.grandTotal)));
-            }
+        Object.keys(sharedAlloc.returnMap || {}).forEach(k => {
+            if (k.startsWith(pPrefix)) returnMap[k.slice(pPrefix.length)] = sharedAlloc.returnMap[k];
         });
         const paymentMap = {};
-        receipts.forEach(c => {
-            const rawRef = c.invoiceRef || c.linkedInvoice;
-            if (String(c.firmId) === String(activeFirmId) && String(c.ledgerId) === String(partyId) && rawRef && String(c.id) !== String(app.state.currentReceiptId || '')) {
-                let amt = Math.abs(Money.round(c.amount));
-                let impact = isCustomer ? (c.type === 'in' ? amt : -amt) : (c.type === 'out' ? amt : -amt);
-                if (impact > 0) {
-                    const refs = String(rawRef).split(',').map(r => r.trim()).filter(Boolean);
-                    if (refs.length > 0) {
-                        let remainingPayment = impact;
-                        refs.forEach(ref => {
-                            const linkedDoc = allDocs.find(d => String(d[partyKey]) === String(partyId) && (String(d.id) === ref || String(d.invoiceNo || '') === ref || String(d.poNo || '') === ref || String(d.orderNo || '') === ref || String(d.id).endsWith(ref))) || allDocs.find(d => String(d.id) === ref || String(d.invoiceNo || '') === ref || String(d.poNo || '') === ref || String(d.orderNo || '') === ref || String(d.id).endsWith(ref));
-                            const uniqueRetRefs = [...new Set([linkedDoc?.orderNo, linkedDoc?.invoiceNo, linkedDoc?.poNo, linkedDoc?.id, ref].filter(Boolean).map(String))];
-                            const returnedAmt = Money.sum(uniqueRetRefs, r => returnMap[r] || 0);
-                            let applyAmt = 0;
-                            if (c.allocationMap && c.allocationMap[ref] !== undefined) {
-                                applyAmt = Math.abs(Money.round(c.allocationMap[ref]));
-                                remainingPayment = Money.sub(remainingPayment, applyAmt);
-                            } else {
-                                let docTotal = linkedDoc ? Math.max(0, Money.sub(Math.abs(Money.round(linkedDoc.grandTotal)), returnedAmt)) : Money.round(impact / refs.length);
-                                applyAmt = Math.min(docTotal, remainingPayment);
-                                if (applyAmt > 0) remainingPayment = Money.sub(remainingPayment, applyAmt);
-                            }
-                            if (applyAmt > 0) {
-                                paymentMap[ref] = Money.add(paymentMap[ref] || 0, applyAmt);
-                            }
-                        });
-                        if (remainingPayment > 0.01 && refs[0] && !(c.allocationMap && Object.keys(c.allocationMap).length > 0)) paymentMap[refs[0]] = Money.add(paymentMap[refs[0]] || 0, remainingPayment);
-                    }
-                }
-            }
+        Object.keys(sharedAlloc.paymentMap || {}).forEach(k => {
+            if (k.startsWith(pPrefix)) paymentMap[k.slice(pPrefix.length)] = sharedAlloc.paymentMap[k];
         });
         let partyDocs = allDocs.filter(doc => {
             if (String(doc.firmId) !== String(activeFirmId) || String(doc[partyKey]) !== String(partyId) || doc.documentType === 'return' || doc.status === 'Open' || doc.status === 'Cancelled') return false;
@@ -5221,14 +5203,51 @@ const app = {
                 // Injecting the Editable Auto-Numbering Engine
                 if (type === 'sales' && typeof getNextDocumentNumber === 'function') {
                     const prefix = docType === 'return' ? 'CN' : 'INV';
-                    document.getElementById('sales-invoice-no').value = await getNextDocumentNumber('sales', prefix);
-                    // NEW: Auto increment Order Ref No as well
-                    document.getElementById('sales-order-no').value = await getNextDocumentNumber('sales', 'ORD', 'orderNo');
+                    const sDateEl = document.getElementById('sales-date');
+                    const sInvEl = document.getElementById('sales-invoice-no');
+                    const sOrdEl = document.getElementById('sales-order-no');
+                    const sDateVal = sDateEl ? (sDateEl.value || null) : null;
+                    const nextInv = await getNextDocumentNumber('sales', prefix, null, sDateVal);
+                    const nextOrd = await getNextDocumentNumber('sales', 'ORD', 'orderNo', sDateVal);
+                    if (sInvEl) { sInvEl.value = nextInv; sInvEl.dataset.autoNo = nextInv; }
+                    if (sOrdEl) { sOrdEl.value = nextOrd; sOrdEl.dataset.autoNo = nextOrd; }
+                    if (sDateEl) {
+                        sDateEl.onchange = async () => {
+                            if (app.state.currentEditId) return;
+                            const dVal = sDateEl.value || null;
+                            const curPrefix = app.state.currentDocType === 'return' ? 'CN' : 'INV';
+                            if (sInvEl && sInvEl.value && sInvEl.value === sInvEl.dataset.autoNo) {
+                                const updInv = await getNextDocumentNumber('sales', curPrefix, null, dVal);
+                                sInvEl.value = updInv;
+                                sInvEl.dataset.autoNo = updInv;
+                            }
+                            if (sOrdEl && (!sOrdEl.value || sOrdEl.value === sOrdEl.dataset.autoNo)) {
+                                const updOrd = await getNextDocumentNumber('sales', 'ORD', 'orderNo', dVal);
+                                sOrdEl.value = updOrd;
+                                sOrdEl.dataset.autoNo = updOrd;
+                            }
+                        };
+                    }
                 } else if (type === 'purchase' && typeof getNextDocumentNumber === 'function') {
-                    document.getElementById('purchase-po-no').value = ''; // Keep Supplier Bill blank
-                    // ENTERPRISE FIX: Dynamically assign DN prefix for Debit Notes to prevent PO corruption!
+                    document.getElementById('purchase-po-no').value = '';
                     const prefix = docType === 'return' ? 'DN' : 'PO';
-                    document.getElementById('purchase-order-no').value = await getNextDocumentNumber('purchases', prefix, 'orderNo');
+                    const pDateEl = document.getElementById('purchase-date');
+                    const pOrdEl = document.getElementById('purchase-order-no');
+                    const pDateVal = pDateEl ? (pDateEl.value || null) : null;
+                    const nextPOrd = await getNextDocumentNumber('purchases', prefix, 'orderNo', pDateVal);
+                    if (pOrdEl) { pOrdEl.value = nextPOrd; pOrdEl.dataset.autoNo = nextPOrd; }
+                    if (pDateEl) {
+                        pDateEl.onchange = async () => {
+                            if (app.state.currentEditId) return;
+                            const dVal = pDateEl.value || null;
+                            const curPrefix = app.state.currentDocType === 'return' ? 'DN' : 'PO';
+                            if (pOrdEl && (!pOrdEl.value || pOrdEl.value === pOrdEl.dataset.autoNo)) {
+                                const updPOrd = await getNextDocumentNumber('purchases', curPrefix, 'orderNo', dVal);
+                                pOrdEl.value = updPOrd;
+                                pOrdEl.dataset.autoNo = updPOrd;
+                            }
+                        };
+                    }
                 }
             }
             
@@ -5662,7 +5681,10 @@ const app = {
                         invInput.value = cached;
                     } else if (!invInput.value && typeof getNextDocumentNumber === 'function') {
                         const prefix = app.state.currentDocType === 'return' ? 'CN' : 'INV';
-                        invInput.value = await getNextDocumentNumber('sales', prefix);
+                        const sDateEl = document.getElementById('sales-date');
+                        const nextInv = await getNextDocumentNumber('sales', prefix, null, sDateEl ? (sDateEl.value || null) : null);
+                        invInput.value = nextInv;
+                        invInput.dataset.autoNo = nextInv;
                     }
                     invInput.placeholder = '';
                 }
@@ -5692,10 +5714,8 @@ const app = {
                     }
                     const docDate = document.getElementById(`${type}-date`).value;
                     if (docDate) {
-                        const selectedDate = window.Utils.safeDate(docDate);
-                        const today = new Date();
-                        today.setDate(today.getDate() + 1);
-                        if (selectedDate > today) {
+                        const todayIso = (window.Utils && window.Utils.getLocalDate) ? window.Utils.getLocalDate() : new Date().toISOString().split('T')[0];
+                        if (String(docDate) > todayIso) {
                             if (window.Utils) window.Utils.alertModal("You cannot save a document with a future date. Please correct the date to protect your financial reports.", "Invalid Date");
                             return;
                         }
@@ -6082,23 +6102,14 @@ if (type === 'sales' && data.documentType !== 'return' && data.status === 'Compl
     data.notes = (data.notes || '') + `\n[Split Tender: ₹${splitConfirmed.cash} Cash, ₹${splitConfirmed.bank} Bank. Pending: ₹${splitConfirmed.credit}]`;
 }
 
-// Execute the perfect database math with the upgraded data payload
-// 🚨 NEW: Save the invoice FIRST to prevent database corruption!
-await saveInvoiceTransaction(storeName, data);
-if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalculateAllStock === 'function') {
-    await app.recalculateAllStock(true);
-}
-
-// 🚨 CRITICAL FIX: The Split-Tender Blackhole Shield!
-// Use 'data.id' directly and verify splitConfirmed exists!
+// Build split-tender receipts first so invoice, stock, and receipts commit in one atomic transaction
+const splitOps = [];
 if (data.id && splitConfirmed) {
     const splitTaxPool = data.invoiceType === 'Non-GST' ? 'Non-GST' : 'GST';
     const splitCashId = window.getCashAccountId ? window.getCashAccountId(data.firmId || app.state.firmId) : 'cash';
-    const splitOps = [];
     if (splitConfirmed.cash > 0) {
         splitOps.push({
             store: 'receipts',
-            action: 'put',
             data: {
                 id: 'split-cash-' + Utils.generateId(),
                 receiptNo: 'REC-' + data.invoiceNo,
@@ -6121,7 +6132,6 @@ if (data.id && splitConfirmed) {
     if (splitConfirmed.bank > 0) {
         splitOps.push({
             store: 'receipts',
-            action: 'put',
             data: {
                 id: 'split-bank-' + Utils.generateId(),
                 receiptNo: 'REC-' + data.invoiceNo + (splitConfirmed.cash > 0 ? '-B' : ''),
@@ -6141,13 +6151,10 @@ if (data.id && splitConfirmed) {
             }
         });
     }
-    if (splitOps.length > 0) {
-        if (typeof window.executeAtomicBatch === 'function') {
-            await window.executeAtomicBatch(splitOps);
-        } else {
-            for (const op of splitOps) await saveRecord(op.store, op.data);
-        }
-    }
+}
+await saveInvoiceTransaction(storeName, data, splitOps);
+if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalculateAllStock === 'function') {
+    await app.recalculateAllStock(true);
 }
 
                         // THE STATE TRANSITION LOCK
@@ -6901,14 +6908,15 @@ if (data.id && splitConfirmed) {
                         }
                     if (window.isUsingAdvancePool && typeof window.settleSelectedWithAdvancePool === 'function') {
                         const settledFromAdv = await window.settleSelectedWithAdvancePool(type);
-                        if (settledFromAdv > 0.01) {
+                        const extraCashAmt = parseFloat(document.getElementById(`pay-${type}-amount`).value) || 0;
+                        if (settledFromAdv > 0.01 && extraCashAmt <= 0.01) {
                             saveSucceeded = true;
                             UI.showSuccess();
                             UI.closeActivity(`activity-payment-${type}-form`);
                             await app.refreshAll();
                             return;
                         }
-                        if ((parseFloat(document.getElementById(`pay-${type}-amount`).value) || 0) <= 0) return;
+                        if (extraCashAmt <= 0.01) return;
                     }
                         const checkAmt = parseFloat(document.getElementById(`pay-${type}-amount`).value) || 0;
                         if (checkAmt <= 0) {
@@ -7553,45 +7561,17 @@ if (data.id && splitConfirmed) {
                 else trueBalGST += impact;
             }
         });
+        const partyAllDocs = allDocs.filter(d => String(d.firmId) === String(app.state.firmId) && String(d[partyKey]) === String(partyId));
+        const partyReceipts = allReceipts.filter(c => String(c.firmId) === String(app.state.firmId) && String(c.ledgerId) === String(partyId));
+        const sharedAlloc = window.computeBillAllocations ? window.computeBillAllocations({ docs: partyAllDocs, receipts: partyReceipts, isSales }) : { paymentMap: {}, returnMap: {} };
+        const pPrefix = `${String(partyId)}_`;
         const returnMap = {};
-        allDocs.forEach(d => {
-            if (String(d.firmId) === String(app.state.firmId) && String(d[partyKey]) === String(partyId) && d.documentType === 'return' && d.status !== 'Open' && d.status !== 'Cancelled' && d.orderNo) {
-                returnMap[String(d.orderNo)] = (returnMap[String(d.orderNo)] || 0) + Math.abs(parseFloat(d.grandTotal) || 0);
-            }
+        Object.keys(sharedAlloc.returnMap || {}).forEach(k => {
+            if (k.startsWith(pPrefix)) returnMap[k.slice(pPrefix.length)] = sharedAlloc.returnMap[k];
         });
         const paymentMap = {};
-        allReceipts.forEach(c => {
-            if (String(c.firmId) === String(app.state.firmId) && String(c.ledgerId) === String(partyId)) {
-                let amt = Math.abs(parseFloat(c.amount) || 0);
-                let impact = isSales ? (c.type === 'in' ? amt : -amt) : (c.type === 'out' ? amt : -amt);
-                const legacyRef = c.invoiceRef || c.linkedInvoice;
-                if (legacyRef && impact !== 0) {
-                    const refs = String(legacyRef).split(',').map(r => r.trim()).filter(Boolean);
-                    if (refs.length > 0) {
-                        const sign = Math.sign(impact);
-                        let remainingPayment = Math.abs(impact);
-                        refs.forEach(ref => {
-                            const linkedDoc = allDocs.find(d => String(d.id) === ref || String(d.invoiceNo || '') === ref || String(d.poNo || '') === ref || String(d.orderNo || '') === ref || String(d.id).endsWith(ref));
-                            const uniqueRetRefs = [...new Set([linkedDoc?.orderNo, linkedDoc?.invoiceNo, linkedDoc?.poNo, linkedDoc?.id, ref].filter(Boolean).map(String))];
-                            const returnedAmt = uniqueRetRefs.reduce((sum, r) => sum + (returnMap[r] || 0), 0);
-                            let applyAmt = 0;
-                            if (c.allocationMap && c.allocationMap[ref] !== undefined) {
-                                applyAmt = Math.abs(parseFloat(c.allocationMap[ref]) || 0);
-                                remainingPayment -= applyAmt;
-                            } else {
-                                const alreadyPaid = linkedDoc ? uniqueRetRefs.reduce((sum, r) => sum + (paymentMap[r] || 0), 0) : (paymentMap[ref] || 0);
-                                let docTotal = linkedDoc ? Math.max(0, Math.abs(parseFloat(linkedDoc.grandTotal) || 0) - returnedAmt - Math.max(0, alreadyPaid)) : (Math.abs(impact) / refs.length);
-                                applyAmt = Math.min(docTotal, Math.max(0, remainingPayment));
-                                if (applyAmt > 0) remainingPayment -= applyAmt;
-                            }
-                            if (applyAmt > 0) {
-                                paymentMap[ref] = (paymentMap[ref] || 0) + (applyAmt * sign);
-                            }
-                        });
-                        if (remainingPayment > 0.01 && refs[0] && !(c.allocationMap && Object.keys(c.allocationMap).length > 0)) paymentMap[refs[0]] = (paymentMap[refs[0]] || 0) + (remainingPayment * sign);
-                    }
-                }
-            }
+        Object.keys(sharedAlloc.paymentMap || {}).forEach(k => {
+            if (k.startsWith(pPrefix)) paymentMap[k.slice(pPrefix.length)] = sharedAlloc.paymentMap[k];
         });
         let partyDocs = allDocs.filter(doc => String(doc.firmId) === String(app.state.firmId) && String(doc[partyKey]) === String(partyId) && doc.documentType !== 'return' && doc.status !== 'Open' && doc.status !== 'Cancelled');
         partyDocs.sort((a, b) => window.Utils.safeDate(a.date) - window.Utils.safeDate(b.date));
@@ -9521,36 +9501,11 @@ if (data.id && splitConfirmed) {
             const btnShare = document.getElementById('preview-action-share');
             const btnPrint = document.getElementById('preview-action-print');
 
-            btnDown.onclick = () => {
-                pdfDocGenerator.download(filename);
-                if (window.Utils) window.Utils.showToast("✅ Download Started!");
-            };
+            btnDown.onclick = () => window.SolloPdfActions.download(blob, filename, pdfDocGenerator);
 
-            btnShare.onclick = async () => {
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({
-                            title: filename,
-                            text: shareText,
-                            files: [file]
-                        });
-                    } catch (err) { console.log("Share cancelled."); }
-                } else {
-                    window.Utils.showToast("⚠️ Native Share blocked by phone. Downloading instead...");
-                    pdfDocGenerator.download(filename);
-                }
-            };
+            btnShare.onclick = () => window.SolloPdfActions.share(blob, filename, filename, shareText, pdfDocGenerator);
             
-            btnPrint.onclick = () => {
-                const blobUrl = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = blobUrl;
-                a.target = "_blank";
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-            };
+            btnPrint.onclick = () => window.SolloPdfActions.print(blob, filename, filename, shareText, pdfDocGenerator);
 
             // PDF.js Preview Rendering Engine
             try {
@@ -9583,7 +9538,7 @@ if (data.id && splitConfirmed) {
                 previewContent.style.justifyContent = 'flex-start';
                 for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
                     const page = await pdf.getPage(pageNum);
-                    const viewport = page.getViewport({ scale: (typeof pdf !== 'undefined' && pdf && pdf.numPages > 12) ? 2.5 : ((typeof pdf !== 'undefined' && pdf && pdf.numPages > 5) ? 3.2 : 4.5) });
+                    const viewport = page.getViewport({ scale: (typeof pdf !== 'undefined' && pdf && pdf.numPages > 12) ? 1.5 : ((typeof pdf !== 'undefined' && pdf && pdf.numPages > 5) ? 1.75 : 2.0) });
                     const canvas = document.createElement('canvas');
                     const context = canvas.getContext('2d');
                     canvas.height = viewport.height;
@@ -9997,8 +9952,17 @@ if (data.id && splitConfirmed) {
                 else { entry.camt = R(r.cgst); entry.samt = R(r.sgst); }
                 return entry;
             });
-            const hsnData = (report.hsnSummary || [])
-                .filter(r => /^\d{4,8}$/.test(String(r.hsn || '').trim()))
+            const allHsnRows = report.hsnSummary || [];
+            const isValidHsn = (r) => /^\d{4,8}$/.test(String(r.hsn || '').trim());
+            const droppedHsnRows = allHsnRows.filter(r => !isValidHsn(r));
+            if (droppedHsnRows.length > 0) {
+                const droppedTaxable = droppedHsnRows.reduce((s, r) => s + (Number(r.taxable) || 0), 0);
+                const msg = `${droppedHsnRows.length} HSN row(s) (Taxable: ₹${droppedTaxable.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) have missing or invalid HSN codes (must be 4-8 digits) and will be excluded from Table 12, which may cause a GST portal mismatch. Export anyway?`;
+                const proceed = (window.Utils && window.Utils.confirmModal) ? await window.Utils.confirmModal(msg, 'Export Anyway', true) : confirm(msg);
+                if (!proceed) return;
+            }
+            const hsnData = allHsnRows
+                .filter(isValidHsn)
                 .map((r, i) => ({
                     num: i + 1,
                     hsn_sc: String(r.hsn).trim(),
@@ -15235,25 +15199,11 @@ if (data.id && splitConfirmed) {
                 const btnShare = document.getElementById('preview-action-share');
                 const btnPrint = document.getElementById('preview-action-print');
 
-                btnDown.onclick = () => {
-                    pdfDocGenerator.download(safeFilename);
-                    if (window.Utils) window.Utils.showToast("✅ Download Started!");
-                };
+                btnDown.onclick = () => window.SolloPdfActions.download(blob, safeFilename, pdfDocGenerator);
 
-                btnShare.onclick = async () => {
-                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                        try {
-                            await navigator.share({ title: safeFilename, text: "Here is your report.", files: [file] });
-                        } catch (err) { console.log("Share cancelled."); }
-                    } else {
-                        window.Utils.showToast("⚠️ Native Share blocked by phone. Downloading instead...");
-                        pdfDocGenerator.download(safeFilename);
-                    }
-                };
+                btnShare.onclick = () => window.SolloPdfActions.share(blob, safeFilename, safeFilename, "Here is your report.", pdfDocGenerator);
                 
-                btnPrint.onclick = () => {
-                    pdfDocGenerator.print();
-                };
+                btnPrint.onclick = () => window.SolloPdfActions.print(blob, safeFilename, safeFilename, "Here is your report.", pdfDocGenerator);
 
                 try {
                     if (typeof window.pdfjsLib === 'undefined') {
@@ -15287,7 +15237,7 @@ if (data.id && splitConfirmed) {
                     // Render all pages in the preview
                     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
                         const page = await pdf.getPage(pageNum);
-                        const viewport = page.getViewport({ scale: (typeof pdf !== 'undefined' && pdf && pdf.numPages > 12) ? 2.5 : ((typeof pdf !== 'undefined' && pdf && pdf.numPages > 5) ? 3.2 : 4.5) });
+                        const viewport = page.getViewport({ scale: (typeof pdf !== 'undefined' && pdf && pdf.numPages > 12) ? 1.5 : ((typeof pdf !== 'undefined' && pdf && pdf.numPages > 5) ? 1.75 : 2.0) });
                         const canvas = document.createElement('canvas');
                         const context = canvas.getContext('2d');
                         canvas.height = viewport.height;
@@ -15425,10 +15375,13 @@ window.executeAccountReport = async (accountId) => {
     timeline.sort((a, b) => {
         if (a.id === 'open-bal') return -1;
         if (b.id === 'open-bal') return 1;
-        const dateA = new Date(a.date || 0).getTime();
-        const dateB = new Date(b.date || 0).getTime();
+        const dateA = window.Utils ? window.Utils.safeDate(a.date).getTime() : new Date(a.date || 0).getTime();
+        const dateB = window.Utils ? window.Utils.safeDate(b.date).getTime() : new Date(b.date || 0).getTime();
         if (dateA !== dateB) return dateA - dateB;
-        return (a.id > b.id) ? 1 : -1;
+        const timeA = parseInt(String(a.id || '').split('-').pop()) || 0;
+        const timeB = parseInt(String(b.id || '').split('-').pop()) || 0;
+        if (timeA !== timeB) return timeA - timeB;
+        return String(a.id || '').localeCompare(String(b.id || ''));
     });
 
     let html = `
@@ -15757,7 +15710,7 @@ setInterval(() => {
 // ==========================================
 let inactivityTimer;
 let lastActivityAt = Date.now();
-const getIdleTimeout = () => localStorage.getItem('sollo_app_pin') ? (5 * 60 * 1000) : (30 * 1000);
+const getIdleTimeout = () => (5 * 60 * 1000);
 const isLockScreenHidden = (el) => !el || window.getComputedStyle(el).display === 'none';
 const triggerPrivacyLock = () => {
     const lockScreen = document.getElementById('app-lock-screen');
@@ -16257,25 +16210,15 @@ window.openBalanceSheetPreview = async function() {
             const btnPrint = document.getElementById('preview-action-print');
             if (btnDown) {
                 btnDown.style.display = 'inline-block';
-                btnDown.onclick = () => {
-                    pdfDocGenerator.download(safeFilename);
-                    if (window.Utils) window.Utils.showToast("✅ Download Started!");
-                };
+                btnDown.onclick = () => window.SolloPdfActions.download(blob, safeFilename, pdfDocGenerator);
             }
             if (btnShare) {
                 btnShare.style.display = 'inline-block';
-                btnShare.onclick = async () => {
-                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                        try { await navigator.share({ title: safeFilename, text: "Balance Sheet Statement", files: [file] }); } catch (err) {}
-                    } else {
-                        if (window.Utils) window.Utils.showToast("⚠️ Native Share unavailable. Downloading instead...");
-                        pdfDocGenerator.download(safeFilename);
-                    }
-                };
+                btnShare.onclick = () => window.SolloPdfActions.share(blob, safeFilename, safeFilename, "Balance Sheet Statement", pdfDocGenerator);
             }
             if (btnPrint) {
                 btnPrint.style.display = 'inline-block';
-                btnPrint.onclick = () => pdfDocGenerator.print();
+                btnPrint.onclick = () => window.SolloPdfActions.print(blob, safeFilename, safeFilename, "Balance Sheet Statement", pdfDocGenerator);
             }
             try {
                 if (typeof window.pdfjsLib === 'undefined') {
@@ -16299,7 +16242,7 @@ window.openBalanceSheetPreview = async function() {
                 for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
                     if (!document.getElementById('in-app-pdf-viewer')) break;
                     const page = await pdf.getPage(pageNum);
-                    const viewport = page.getViewport({ scale: 3.2 });
+                    const viewport = page.getViewport({ scale: 2.0 });
                     const canvas = document.createElement('canvas');
                     canvas.height = viewport.height;
                     canvas.width = viewport.width;
@@ -16659,3 +16602,96 @@ document.addEventListener('focusout', (e) => {
         }
     }
 });
+window.SolloPdfActions = {
+    blobToBase64: (blob) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            const res = String(reader.result || '');
+            const idx = res.indexOf(',');
+            resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    }),
+    isNativeCap: () => !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()),
+    share: async (blob, filename, title, text, pdfDocGenerator) => {
+        const safeName = String(filename || 'document.pdf').replace(/[\/\\:*?"<>|]/g, '_');
+        if (window.SolloPdfActions.isNativeCap() && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) {
+            try {
+                const base64 = await window.SolloPdfActions.blobToBase64(blob);
+                const saved = await window.Capacitor.Plugins.Filesystem.writeFile({
+                    path: safeName,
+                    data: base64,
+                    directory: 'CACHE'
+                });
+                await window.Capacitor.Plugins.Share.share({
+                    title: title || safeName,
+                    text: text || '',
+                    url: saved.uri,
+                    files: [saved.uri],
+                    dialogTitle: title || 'Share PDF'
+                });
+                return;
+            } catch (err) {
+                if (err && /cancel/i.test(String(err.message || ''))) return;
+            }
+        }
+        const file = new File([blob], safeName, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+                await navigator.share({ title: title || safeName, text: text || '', files: [file] });
+                return;
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+        }
+        if (window.Utils) window.Utils.showToast('⚠️ Native Share unavailable. Downloading instead...');
+        await window.SolloPdfActions.download(blob, safeName, pdfDocGenerator);
+    },
+    download: async (blob, filename, pdfDocGenerator) => {
+        const safeName = String(filename || 'document.pdf').replace(/[\/\\:*?"<>|]/g, '_');
+        if (window.SolloPdfActions.isNativeCap() && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
+            try {
+                const base64 = await window.SolloPdfActions.blobToBase64(blob);
+                await window.Capacitor.Plugins.Filesystem.writeFile({
+                    path: safeName,
+                    data: base64,
+                    directory: 'DOCUMENTS'
+                });
+                if (window.Utils) window.Utils.showToast(`✅ Saved to Documents: ${safeName}`);
+                return;
+            } catch (docErr) {
+                if (window.Capacitor.Plugins.Share) {
+                    return window.SolloPdfActions.share(blob, safeName, safeName, 'Save PDF', pdfDocGenerator);
+                }
+            }
+        }
+        if (pdfDocGenerator && typeof pdfDocGenerator.download === 'function') {
+            pdfDocGenerator.download(safeName);
+        } else {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = safeName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 15000);
+        }
+        if (window.Utils) window.Utils.showToast('✅ Download Started!');
+    },
+    print: async (blob, filename, title, text, pdfDocGenerator) => {
+        const isMobile = window.SolloPdfActions.isNativeCap() || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        if (isMobile) {
+            return window.SolloPdfActions.share(blob, filename, title || filename, text || 'Print / Open PDF', pdfDocGenerator);
+        }
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.target = '_blank';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    }
+};

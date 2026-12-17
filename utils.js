@@ -855,6 +855,7 @@ Please process this accordingly. Thank you!`;
             if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover');
             
             document.getElementById('preview-action-download').onclick = () => {
+                if (window.SolloPdfActions) return window.SolloPdfActions.download(pdfBlob, filename);
                 const url = URL.createObjectURL(pdfBlob);
                 const a = document.createElement("a");
                 a.href = url;
@@ -863,8 +864,8 @@ Please process this accordingly. Thank you!`;
                 a.click();
                 setTimeout(() => { URL.revokeObjectURL(url); if (a.parentNode) document.body.removeChild(a); }, 60000);
             };
-
             document.getElementById('preview-action-print').onclick = () => {
+                if (window.SolloPdfActions) return window.SolloPdfActions.print(pdfBlob, filename, filename, customMsg || '');
                 // 🚨 FIX: Force the print dialog to use the generated Blob instead of printing the screen background!
                 const iframe = document.createElement('iframe');
                 iframe.style.display = 'none';
@@ -885,14 +886,9 @@ Please process this accordingly. Thank you!`;
                     const cleanDocumentName = filename.replace('.pdf', '').replace(/_/g, ' ');
                     const finalMsg = customMsg ? customMsg : `Here is your document: ${cleanDocumentName}`;
                     
-                    if (navigator.canShare && navigator.canShare({ files: [readyPdfFile] })) {
-                        await navigator.share({
-                            title: cleanDocumentName,
-                            text: finalMsg,
-                            files: [readyPdfFile]
-                        });
+                    if (window.SolloPdfActions) {
+                        await window.SolloPdfActions.share(pdfBlob, filename, cleanDocumentName, finalMsg);
                     } else {
-                        if (window.Utils) window.Utils.showToast("⚠️ Native Share blocked by phone. Downloading instead...");
                         document.getElementById('preview-action-download').click();
                     }
                 } catch (err) {
@@ -998,7 +994,7 @@ Please process this accordingly. Thank you!`;
             doc.linkedReceipts.forEach(r => {
                 const rAmt = (r.trueSplitAmt !== undefined && r.trueSplitAmt !== null) ? parseFloat(r.trueSplitAmt) : parseFloat(r.amount);
                 linkedSum += (rAmt || 0);
-                if (r.date && (!lastPaymentDate || new Date(r.date) > new Date(lastPaymentDate))) {
+                if (r.date && (!lastPaymentDate || window.Utils.safeDate(r.date) > window.Utils.safeDate(lastPaymentDate))) {
                     lastPaymentDate = r.date;
                 }
             });
@@ -1063,7 +1059,7 @@ Please process this accordingly. Thank you!`;
                                         biz.state ? { text: 'State Name : ' + biz.state + (/^\d{2}/.test(bizGst) ? ', Code : ' + bizGst.substring(0, 2) : ''), fontSize: 9 } : null
                                     ].filter(Boolean)
                                 },
-                                biz.logo ? { width: 55, image: biz.logo, fit: [55, 55], alignment: 'right' } : { width: 0, text: '' }
+                                (biz.logo && String(biz.logo).startsWith('data:image')) ? { width: 55, image: biz.logo, fit: [55, 55], alignment: 'right' } : { width: 0, text: '' }
                             ]
                         }
                     ],
@@ -1541,7 +1537,7 @@ Please process this accordingly. Thank you!`;
                                                 margin: [0, 4, 4, 5]
                                             },
                                             !isNonGST ? { text: `for ${safeBizName}`, bold: true, fontSize: 10, alignment: 'right', margin: [0, 4, 4, 5] } : { text: '' },
-                                            !isNonGST ? (biz.signature ? { image: biz.signature, fit: [120, 40], alignment: 'right', margin: [0, 0, 4, 5] } : { text: '\n\n', margin: [0, 0, 0, 5] }) : { text: '' },
+                                            !isNonGST ? ((biz.signature && String(biz.signature).startsWith('data:image')) ? { image: biz.signature, fit: [120, 40], alignment: 'right', margin: [0, 0, 4, 5] } : { text: '\n\n', margin: [0, 0, 0, 5] }) : { text: '' },
                                             !isNonGST ? { text: 'Authorised Signatory', fontSize: 9, alignment: 'right', margin: [0, 0, 4, 4] } : { text: '' }
                                         ]
                                     }
@@ -1667,36 +1663,10 @@ Please process this accordingly. Thank you!`;
             const btnShare = document.getElementById('preview-action-share');
             const btnPrint = document.getElementById('preview-action-print');
 
-            btnDown.onclick = () => {
-                pdfDocGenerator.download(filename);
-                if (window.Utils) window.Utils.showToast("✅ Download Started!");
-            };
-
-            btnShare.onclick = async () => {
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({
-                            title: filename,
-                            text: shareText,
-                            files: [file]
-                        });
-                    } catch (err) { console.log("Share cancelled."); }
-                } else {
-                    window.Utils.showToast("⚠️ Native Share blocked by phone. Downloading instead...");
-                    pdfDocGenerator.download(filename);
-                }
-            };
+            btnDown.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.download(blob, filename, pdfDocGenerator) : pdfDocGenerator.download(filename);
+            btnShare.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.share(blob, filename, filename, shareText, pdfDocGenerator) : pdfDocGenerator.download(filename);
             
-            btnPrint.onclick = () => {
-                const blobUrl = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = blobUrl;
-                a.target = "_blank";
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-            };
+            btnPrint.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.print(blob, file.name, file.name, shareText, pdfDocGenerator) : pdfDocGenerator.download(file.name);
 
             try {
                 if (typeof window.pdfjsLib === 'undefined') {
@@ -1979,7 +1949,8 @@ Please process this accordingly. Thank you!`;
         if (!party) {
             party = (window.UI.state.rawData.accounts || []).find(a => String(a.name || '').trim().toLowerCase() === partyName.toLowerCase());
             if (!party && partyName.toLowerCase().includes('cash')) {
-                party = { id: 'cash', name: 'Cash Drawer', type: 'Account', firmId: activeFirmId };
+                const cashAccId = window.getCashAccountId ? window.getCashAccountId(activeFirmId) : 'cash';
+                party = { id: cashAccId, name: 'Cash Drawer', type: 'Account', firmId: activeFirmId };
             }
             if (party) isAccount = true;
         }
@@ -1995,6 +1966,7 @@ Please process this accordingly. Thank you!`;
         }
         
         if (!party) return window.Utils.showToast("Could not identify details for: " + partyName);
+        if (isItem) return window.Utils.executeItemLedgerReport(party.id, party.name);
 
         const dateRange = await window.Utils.pickPdfDateRange(`Statement Period — ${party.name}`);
         if (!dateRange) return;
@@ -2166,7 +2138,7 @@ Please process this accordingly. Thank you!`;
                         {
                             width: '50%',
                             stack: [
-                                biz.logo ? { image: biz.logo, fit: [150, 60], margin: [0, 0, 0, 10] } : null,
+                                (biz.logo && String(biz.logo).startsWith('data:image')) ? { image: biz.logo, fit: [150, 60], margin: [0, 0, 0, 10] } : null,
                                 { text: biz.name || 'Company Name', style: 'h1' },
                                 { text: (biz.address || '') + '\n' + statementBizLocationStr, style: 'sub' },
                                 { text: 'Ph: ' + (biz.phone || ''), style: 'sub' }
@@ -2207,7 +2179,7 @@ Please process this accordingly. Thank you!`;
                         {
                             width: 200,
                             stack: [
-                                biz.signature ? { image: biz.signature, fit: [150, 50], alignment: 'center', margin: [0, 20, 0, 5] } : { text: '\n\n\n', margin: [0, 20, 0, 5] },
+                                (biz.signature && String(biz.signature).startsWith('data:image')) ? { image: biz.signature, fit: [150, 50], alignment: 'center', margin: [0, 20, 0, 5] } : { text: '\n\n\n', margin: [0, 20, 0, 5] },
                                 { text: 'Authorized Signatory', style: 'subBold', alignment: 'center', margin: [0, 5, 0, 0] }
                             ]
                         }
@@ -2290,25 +2262,10 @@ Please process this accordingly. Thank you!`;
             const btnShare = document.getElementById('preview-action-share');
             const btnPrint = document.getElementById('preview-action-print');
 
-            btnDown.onclick = () => {
-                pdfDocGenerator.download(safeFilename);
-                if (window.Utils) window.Utils.showToast("✅ Download Started!");
-            };
-
-            btnShare.onclick = async () => {
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({ title: safeFilename, text: shareText, files: [file] });
-                    } catch (err) { console.log("Share cancelled."); }
-                } else {
-                    window.Utils.showToast("⚠️ Native Share blocked by phone. Downloading instead...");
-                    pdfDocGenerator.download(safeFilename);
-                }
-            };
+            btnDown.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.download(blob, safeFilename, pdfDocGenerator) : pdfDocGenerator.download(safeFilename);
+            btnShare.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.share(blob, safeFilename, safeFilename, shareText, pdfDocGenerator) : pdfDocGenerator.download(safeFilename);
             
-            btnPrint.onclick = () => {
-                pdfDocGenerator.print();
-            };
+            btnPrint.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.print(blob, file.name, file.name, shareText, pdfDocGenerator) : pdfDocGenerator.download(file.name);
 
             try {
                 if (typeof window.pdfjsLib === 'undefined') {
@@ -2474,8 +2431,8 @@ const pdf = window.currentActivePDF;
         }
 
         timeline.sort((a, b) => {
-            const dateA = new Date(a.date || 0).getTime();
-            const dateB = new Date(b.date || 0).getTime();
+            const dateA = window.Utils.safeDate(a.date).getTime();
+            const dateB = window.Utils.safeDate(b.date).getTime();
             if (dateA !== dateB) return dateA - dateB;
             const timeA = parseInt(String(a.id || '').split('-').pop()) || 0;
             const timeB = parseInt(String(b.id || '').split('-').pop()) || 0;
@@ -2582,7 +2539,7 @@ const pdf = window.currentActivePDF;
                         {
                             width: '60%',
                             stack: [
-                                biz.logo ? { image: biz.logo, fit: [150, 60], margin: [0, 0, 0, 10] } : null,
+                                (biz.logo && String(biz.logo).startsWith('data:image')) ? { image: biz.logo, fit: [150, 60], margin: [0, 0, 0, 10] } : null,
                                 { text: biz.name || 'Company Name', style: 'h1' },
                                 { text: 'Official Stock Ledger & Inventory Audit', style: 'sub' }
                             ].filter(Boolean)
@@ -2649,7 +2606,7 @@ const pdf = window.currentActivePDF;
                         {
                             width: 200,
                             stack: [
-                                biz.signature ? { image: biz.signature, fit: [150, 50], alignment: 'center', margin: [0, 20, 0, 5] } : { text: '\n\n\n', margin: [0, 20, 0, 5] },
+                                (biz.signature && String(biz.signature).startsWith('data:image')) ? { image: biz.signature, fit: [150, 50], alignment: 'center', margin: [0, 20, 0, 5] } : { text: '\n\n\n', margin: [0, 20, 0, 5] },
                                 { text: 'Authorized Signatory', style: 'subBold', alignment: 'center', margin: [0, 5, 0, 0] }
                             ]
                         }
@@ -2715,13 +2672,9 @@ const pdf = window.currentActivePDF;
 
         if (actionType === 'share') {
             pdfDocGenerator.getBlob(async (blob) => {
-                const file = new File([blob], safeFilename, { type: 'application/pdf' });
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({ title: safeFilename, text: shareText, files: [file] });
-                    } catch (err) { console.log("Share cancelled."); }
+                if (window.SolloPdfActions) {
+                    await window.SolloPdfActions.share(blob, safeFilename, safeFilename, shareText, pdfDocGenerator);
                 } else {
-                    window.Utils.showToast("⚠️ Native Share blocked by phone. Downloading instead...");
                     pdfDocGenerator.download(safeFilename);
                 }
                 viewer.remove();
@@ -2739,25 +2692,10 @@ const pdf = window.currentActivePDF;
             const btnShare = document.getElementById('preview-action-share');
             const btnPrint = document.getElementById('preview-action-print');
 
-            btnDown.onclick = () => {
-                pdfDocGenerator.download(safeFilename);
-                if (window.Utils) window.Utils.showToast("✅ Download Started!");
-            };
-
-            btnShare.onclick = async () => {
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({ title: safeFilename, text: shareText, files: [file] });
-                    } catch (err) { console.log("Share cancelled."); }
-                } else {
-                    window.Utils.showToast("⚠️ Native Share blocked by phone. Downloading instead...");
-                    pdfDocGenerator.download(safeFilename);
-                }
-            };
+            btnDown.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.download(blob, safeFilename, pdfDocGenerator) : pdfDocGenerator.download(safeFilename);
+            btnShare.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.share(blob, safeFilename, safeFilename, shareText, pdfDocGenerator) : pdfDocGenerator.download(safeFilename);
             
-            btnPrint.onclick = () => {
-                pdfDocGenerator.print();
-            };
+            btnPrint.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.print(blob, file.name, file.name, shareText, pdfDocGenerator) : pdfDocGenerator.download(file.name);
 
             try {
                 if (typeof window.pdfjsLib === 'undefined') {
@@ -3707,37 +3645,10 @@ const pdf = window.currentActivePDF;
             const btnShare = document.getElementById('preview-action-share');
             const btnPrint = document.getElementById('preview-action-print');
 
-            btnDown.onclick = () => {
-                pdfDocGenerator.download(safeFilename);
-                if (window.Utils) window.Utils.showToast("✅ Download Started!");
-            };
-
-            btnShare.onclick = async () => {
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({
-                            title: safeFilename,
-                            text: shareText,
-                            files: [file]
-                        });
-                    } catch (err) { console.log("Share cancelled."); }
-                } else {
-                    window.Utils.showToast("⚠️ Native Share blocked by phone. Downloading instead...");
-                    pdfDocGenerator.download(safeFilename);
-                }
-            };
+            btnDown.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.download(blob, safeFilename, pdfDocGenerator) : pdfDocGenerator.download(safeFilename);
+            btnShare.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.share(blob, safeFilename, safeFilename, shareText, pdfDocGenerator) : pdfDocGenerator.download(safeFilename);
             
-            btnPrint.onclick = () => {
-                // 🚨 FIX: Opens the actual PDF in a native viewer so the printer doesn't capture the app background!
-                const blobUrl = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = blobUrl;
-                a.target = "_blank";
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-            };
+            btnPrint.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.print(blob, safeFilename, safeFilename, shareText, pdfDocGenerator) : pdfDocGenerator.download(safeFilename);
 
             // PDF.js Preview Rendering
             try {
@@ -3935,26 +3846,17 @@ const pdf = window.currentActivePDF;
                     console.warn("PDF.js preview render failed, showing fallback UI.", renderErr);
                 }
 
-                document.getElementById('preview-action-download').onclick = () => {
-                    const a = document.createElement("a");
-                    a.href = blobUrl; a.download = filename;
-                    document.body.appendChild(a); a.click();
-                    setTimeout(() => { document.body.removeChild(a); }, 2000);
-                };
-
-                document.getElementById('preview-action-print').onclick = () => {
-                    pdfGenerator.print();
-                };
+                document.getElementById('preview-action-download').onclick = () => window.SolloPdfActions ? window.SolloPdfActions.download(pdfBlob, filename, pdfGenerator) : pdfGenerator.download(filename);
+                document.getElementById('preview-action-print').onclick = () => window.SolloPdfActions ? window.SolloPdfActions.print(pdfBlob, filename, filename, customMsg || '', pdfGenerator) : pdfGenerator.download(filename);
                 
                 document.getElementById('preview-action-share').onclick = async () => {
                     try {
                         const cleanDocumentName = filename.replace('.pdf', '').replace(/_/g, ' ');
                         const finalMsg = customMsg ? customMsg : `Here is your document: ${cleanDocumentName}`;
                         
-                        if (navigator.canShare && navigator.canShare({ files: [readyPdfFile] })) {
-                            await navigator.share({ title: cleanDocumentName, text: finalMsg, files: [readyPdfFile] });
+                        if (window.SolloPdfActions) {
+                            await window.SolloPdfActions.share(pdfBlob, filename, cleanDocumentName, finalMsg, pdfGenerator);
                         } else {
-                            if (window.Utils) window.Utils.showToast("⚠️ Native Share blocked by phone. Downloading instead...");
                             document.getElementById('preview-action-download').click();
                         }
                     } catch (err) { console.log("Share cancelled", err); }
@@ -4148,7 +4050,15 @@ window.executeKhataReport = async (partyId, partyName, partyType) => {
 
     const docDefinition = {
         pageSize: 'A4',
-        pageMargins: [30, 30, 30, 30],
+        pageMargins: [30, 30, 30, 40],
+        footer: function(currentPage, pageCount) {
+            return {
+                columns: [
+                    { text: 'Computer Generated Khata Report', alignment: 'left', fontSize: 7, color: '#64748b', margin: [30, 10, 0, 0] },
+                    { text: 'Page ' + currentPage.toString() + ' of ' + pageCount, alignment: 'right', fontSize: 8, bold: true, color: '#475569', margin: [0, 10, 30, 0] }
+                ]
+            };
+        },
         defaultStyle: { font: 'Roboto', fontSize: 10, color: '#0f172a' },
         styles: {
             h1: { fontSize: 18, bold: true, color: '#0f172a', margin: [0, 0, 0, 4] },
@@ -4165,7 +4075,7 @@ window.executeKhataReport = async (partyId, partyName, partyType) => {
                     {
                         width: '50%',
                         stack: [
-                            biz.logo ? { image: biz.logo, fit: [150, 60], margin: [0, 0, 0, 10] } : null,
+                            (biz.logo && String(biz.logo).startsWith('data:image')) ? { image: biz.logo, fit: [150, 60], margin: [0, 0, 0, 10] } : null,
                             { text: biz.name || 'Company Name', style: 'h1' },
                             { text: (biz.address || '') + '\n' + statementBizLocationStr, style: 'sub' },
                             { text: 'Ph: ' + (biz.phone || ''), style: 'sub' }
@@ -4206,7 +4116,7 @@ window.executeKhataReport = async (partyId, partyName, partyType) => {
                     {
                         width: 200,
                         stack: [
-                            biz.signature ? { image: biz.signature, fit: [150, 50], alignment: 'center', margin: [0, 20, 0, 5] } : { text: '\n\n\n', margin: [0, 20, 0, 5] },
+                            (biz.signature && String(biz.signature).startsWith('data:image')) ? { image: biz.signature, fit: [150, 50], alignment: 'center', margin: [0, 20, 0, 5] } : { text: '\n\n\n', margin: [0, 20, 0, 5] },
                             { text: 'Authorized Signatory', style: 'subBold', alignment: 'center', margin: [0, 5, 0, 0] }
                         ]
                     }
@@ -4288,25 +4198,10 @@ window.executeKhataReport = async (partyId, partyName, partyType) => {
         const btnShare = document.getElementById('preview-action-share');
         const btnPrint = document.getElementById('preview-action-print');
 
-        btnDown.onclick = () => {
-            pdfDocGenerator.download(safeFilename);
-            if (window.Utils) window.Utils.showToast("✅ Download Started!");
-        };
-
-        btnShare.onclick = async () => {
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                try {
-                    await navigator.share({ title: safeFilename, text: shareText, files: [file] });
-                } catch (err) { console.log("Share cancelled."); }
-            } else {
-                window.Utils.showToast("⚠️ Native Share blocked by phone. Downloading instead...");
-                pdfDocGenerator.download(safeFilename);
-            }
-        };
+        btnDown.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.download(blob, safeFilename, pdfDocGenerator) : pdfDocGenerator.download(safeFilename);
+        btnShare.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.share(blob, safeFilename, safeFilename, shareText, pdfDocGenerator) : pdfDocGenerator.download(safeFilename);
         
-        btnPrint.onclick = () => {
-            pdfDocGenerator.print();
-        };
+        btnPrint.onclick = () => window.SolloPdfActions ? window.SolloPdfActions.print(blob, safeFilename, safeFilename, shareText, pdfDocGenerator) : pdfDocGenerator.download(safeFilename);
 
         try {
             if (typeof window.pdfjsLib === 'undefined') {
@@ -4402,43 +4297,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         toggleZoom(true);
                         document.body.style.overflow = 'hidden';
                         if (window.Utils && window.Utils.hideToast) window.Utils.hideToast();
-                        if (node.id === 'in-app-pdf-viewer' && !node._doubleTapZoomBound) {
-                            node._doubleTapZoomBound = true;
-                            let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
-                            node.addEventListener('touchend', (ev) => {
-                                if (ev.touches.length > 0 || ev.changedTouches.length !== 1) return;
-                                const content = node.querySelector('#pdf-preview-content');
-                                if (!content || !content.contains(ev.target)) return;
-                                const t = ev.changedTouches[0];
-                                const now = Date.now();
-                                if (now - lastTapTime < 320 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 35) {
-                                    lastTapTime = 0;
-                                    const canvases = content.querySelectorAll('canvas');
-                                    if (!canvases.length) return;
-                                    const zoomed = content.dataset.dtZoomed !== '1';
-                                    content.dataset.dtZoomed = zoomed ? '1' : '0';
-                                    const rect = content.getBoundingClientRect();
-                                    const relX = (content.scrollLeft + (t.clientX - rect.left)) / Math.max(1, content.scrollWidth);
-                                    const relY = (content.scrollTop + (t.clientY - rect.top)) / Math.max(1, content.scrollHeight);
-                                    content.style.alignItems = zoomed ? 'flex-start' : 'center';
-                                    canvases.forEach(c => {
-                                        if (!c.dataset.baseW) { c.dataset.baseW = c.offsetWidth || parseFloat(c.style.width) || 320; c.dataset.baseH = c.offsetHeight || parseFloat(c.style.height) || 450; }
-                                        const bw = parseFloat(c.dataset.baseW), bh = parseFloat(c.dataset.baseH);
-                                        c.style.maxWidth = zoomed ? 'none' : '100%';
-                                        c.style.width = (zoomed ? bw * 2 : bw) + 'px';
-                                        c.style.height = (zoomed ? bh * 2 : bh) + 'px';
-                                    });
-                                    requestAnimationFrame(() => {
-                                        content.scrollLeft = Math.max(0, relX * content.scrollWidth - (t.clientX - rect.left));
-                                        content.scrollTop = Math.max(0, relY * content.scrollHeight - (t.clientY - rect.top));
-                                    });
-                                } else {
-                                    lastTapTime = now;
-                                    lastTapX = t.clientX;
-                                    lastTapY = t.clientY;
-                                }
-                            }, { passive: true });
-                        }
                         if (node.id === 'in-app-pdf-viewer' && !node._doubleTapZoomBound) {
                             node._doubleTapZoomBound = true;
                             let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
@@ -4766,20 +4624,20 @@ window.computeBillAllocations = ({ docs = [], receipts = [], isSales = true }) =
             let applyAmt = 0;
             if (r.allocationMap && r.allocationMap[ref] !== undefined) {
                 applyAmt = Math.abs(parseFloat(r.allocationMap[ref]) || 0);
-                rem -= applyAmt;
+                rem = mAdd(rem, -applyAmt);
             } else {
-                const alreadyPaid = uRefs.reduce((s, k) => s + (paymentMap[`${lId}_${k}`] || 0), 0);
-                const docTotal = linkedDoc ? Math.max(0, Math.abs(parseFloat(linkedDoc.grandTotal) || 0) - retAmt - Math.max(0, alreadyPaid)) : (Math.abs(impact) / refs.length);
+                const alreadyPaid = uRefs.reduce((s, k) => mAdd(s, paymentMap[`${lId}_${k}`] || 0), 0);
+                const docTotal = linkedDoc ? Math.max(0, mAdd(mAdd(Math.abs(parseFloat(linkedDoc.grandTotal) || 0), -retAmt), -Math.max(0, alreadyPaid))) : (Math.abs(impact) / refs.length);
                 applyAmt = Math.min(docTotal, Math.max(0, rem));
-                if (applyAmt > 0) rem -= applyAmt;
+                if (applyAmt > 0) rem = mAdd(rem, -applyAmt);
             }
             if (applyAmt > 0) {
-                paymentMap[`${lId}_${ref}`] = (paymentMap[`${lId}_${ref}`] || 0) + (applyAmt * sign);
+                paymentMap[`${lId}_${ref}`] = mAdd(paymentMap[`${lId}_${ref}`] || 0, applyAmt * sign);
             }
         });
 
         if (rem > 0.01 && refs[0] && !(r.allocationMap && Object.keys(r.allocationMap).length > 0)) {
-            paymentMap[`${lId}_${refs[0]}`] = (paymentMap[`${lId}_${refs[0]}`] || 0) + (rem * sign);
+            paymentMap[`${lId}_${refs[0]}`] = mAdd(paymentMap[`${lId}_${refs[0]}`] || 0, rem * sign);
         }
     });
 
