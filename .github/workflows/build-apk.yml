@@ -24,22 +24,54 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Prepare web assets
+      - name: Prepare web assets and 100% offline libraries
         run: |
-          mkdir -p www
+          mkdir -p www/libs
           for f in index.html app.js ui.js style.css db.js utils.js cloud.js components.js state.js manifest.json; do
             [ -f "$f" ] && cp "$f" www/
           done
           cp icon-*.png www/ 2>/dev/null || true
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js -o www/libs/pdfmake.min.js
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js -o www/libs/vfs_fonts.js
+          curl -fsSL https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.5.0/browser.js -o www/libs/html-to-pdfmake.js
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js -o www/libs/pdf.min.js
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js -o www/libs/pdf.worker.min.js
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js -o www/libs/xlsx.full.min.js
+          curl -fsSL https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js -o www/libs/chart.umd.min.js
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css -o www/libs/flatpickr.min.css
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js -o www/libs/flatpickr.min.js
+          curl -fsSL -A "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36" \
+            "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" \
+            -o www/libs/material-symbols.css
+          FONT_URL=$(grep -oE 'https://fonts\.gstatic\.com/[^)]+\.woff2' www/libs/material-symbols.css | head -n 1)
+          if [ -n "$FONT_URL" ]; then
+            curl -fsSL "$FONT_URL" -o www/libs/material-symbols.woff2
+            sed -i "s|$FONT_URL|./material-symbols.woff2|g" www/libs/material-symbols.css
+          fi
+          node -e 'const fs=require("fs");let h=fs.readFileSync("www/index.html","utf8");h=h.replace(/<link[^>]*Material\+Symbols\+Outlined[^>]*>/,"<link rel=\"stylesheet\" href=\"./libs/material-symbols.css\">");h=h.replace(/<script[^>]*chart\.umd\.min\.js[^>]*><\/script>/,"<script defer src=\"./libs/chart.umd.min.js\"></script>");h=h.replace(/<link[^>]*flatpickr\.min\.css[^>]*>/,"<link rel=\"stylesheet\" href=\"./libs/flatpickr.min.css\">");h=h.replace(/<script[^>]*flatpickr\.min\.js[^>]*><\/script>/,"<script defer src=\"./libs/flatpickr.min.js\"></script>");fs.writeFileSync("www/index.html",h);'
 
       - name: Initialize Capacitor Android project
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @capacitor/filesystem@6 @capacitor/share@6 @codetrix-studio/capacitor-google-auth@3.4.0-rc.4
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @capacitor/status-bar@6 @capacitor/filesystem@6 @capacitor/share@6 @codetrix-studio/capacitor-google-auth@3.4.0-rc.4
           npx cap init "SOLLO ERP" "com.sollo.erp" --web-dir www
-          node -e 'require("fs").writeFileSync("capacitor.config.json", JSON.stringify({appId:"com.sollo.erp",appName:"SOLLO ERP",webDir:"www",plugins:{GoogleAuth:{scopes:["profile","email","https://www.googleapis.com/auth/drive.file"],serverClientId:"965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com",forceCodeForRefreshToken:true}}}, null, 2))'
+          node -e 'require("fs").writeFileSync("capacitor.config.json", JSON.stringify({appId:"com.sollo.erp",appName:"SOLLO ERP",webDir:"www",backgroundColor:"#070d1b",plugins:{GoogleAuth:{scopes:["profile","email","https://www.googleapis.com/auth/drive.file"],serverClientId:"965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com",forceCodeForRefreshToken:true}}}, null, 2))'
           npx cap add android
           node -e 'const fs=require("fs"),p="android/app/src/main/res/values/strings.xml";let s=fs.readFileSync(p,"utf8");if(!s.includes("server_client_id")){s=s.replace("</resources>","    <string name=\"server_client_id\">965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com</string>\n</resources>");fs.writeFileSync(p,s);}'
+          node -e 'const fs=require("fs"),p="android/app/src/main/res/values/styles.xml";if(fs.existsSync(p)){let s=fs.readFileSync(p,"utf8");s=s.replace(/@drawable\/splash/g,"#070d1b");if(!s.includes("windowBackground")){s=s.replace("</style>","        <item name=\"android:windowBackground\">#070d1b</item>\n    </style>");}fs.writeFileSync(p,s);}'
+          mkdir -p android/app/src/main/res/values-v31
+          cat > android/app/src/main/res/values-v31/styles.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
+                  <item name="android:background">#070d1b</item>
+                  <item name="android:windowBackground">#070d1b</item>
+                  <item name="android:windowSplashScreenBackground">#070d1b</item>
+                  <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+                  <item name="android:windowSplashScreenIconBackgroundColor">#070d1b</item>
+              </style>
+          </resources>
+          EOF
 
       - name: Generate Android App Icons
         run: |
@@ -95,7 +127,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           BUILD_NUM: ${{ github.run_number }}
         run: |
-          node -e 'const fs=require("fs"),p="android/app/build.gradle";let s=fs.readFileSync(p,"utf8");s=s.replace(/versionCode\s+\d+/,"versionCode "+process.env.BUILD_NUM);fs.writeFileSync(p,s);'
+          node -e 'const fs=require("fs"),p="android/app/build.gradle";let s=fs.readFileSync(p,"utf8");s=s.replace(/versionCode\s+\d+/,"versionCode "+process.env.BUILD_NUM).replace(/versionName\s+"[^"]+"/,"versionName \"1.0."+process.env.BUILD_NUM+"\"");fs.writeFileSync(p,s);'
           mkdir -p apk-out
           cd android
           chmod +x gradlew
