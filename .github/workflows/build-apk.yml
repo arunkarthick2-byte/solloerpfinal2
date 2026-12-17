@@ -77,44 +77,42 @@ jobs:
 
       - name: Generate adaptive and legacy Android app icons
         run: |
-          if [ -f "icon-512.png" ]; then
-            pip install --quiet pillow
-            python3 - << 'PYEOF'
-            import os
-            from PIL import Image
+          if [ ! -f "icon-512.png" ]; then exit 0; fi
+          pip install --quiet pillow
+          python3 - << 'PYEOF'
+          import os
+          from PIL import Image
 
-            src = Image.open("icon-512.png").convert("RGBA")
-            bg_px = src.getpixel((4, 4))
-            bg_hex = "#{:02x}{:02x}{:02x}".format(bg_px[0], bg_px[1], bg_px[2])
-            bg_rgba = (bg_px[0], bg_px[1], bg_px[2], 255)
+          src = Image.open("icon-512.png").convert("RGBA")
+          bg_px = src.getpixel((4, 4))
+          bg_hex = "#{:02x}{:02x}{:02x}".format(bg_px[0], bg_px[1], bg_px[2])
 
-            densities = {
-                "mipmap-mdpi": (48, 108),
-                "mipmap-hdpi": (72, 162),
-                "mipmap-xhdpi": (96, 216),
-                "mipmap-xxhdpi": (144, 324),
-                "mipmap-xxxhdpi": (192, 432),
-            }
-            res_dir = "android/app/src/main/res"
-            for folder, (legacy_sz, fg_sz) in densities.items():
-                out_dir = os.path.join(res_dir, folder)
-                os.makedirs(out_dir, exist_ok=True)
-                legacy = src.resize((legacy_sz, legacy_sz), Image.LANCZOS)
-                legacy.save(os.path.join(out_dir, "ic_launcher.png"))
-                legacy.save(os.path.join(out_dir, "ic_launcher_round.png"))
-                fg = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 0))
-                inner = int(fg_sz * 0.66)
-                resized = src.resize((inner, inner), Image.LANCZOS)
-                offset = (fg_sz - inner) // 2
-                fg.paste(resized, (offset, offset), resized)
-                fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"))
+          densities = {
+              "mipmap-mdpi": (48, 108),
+              "mipmap-hdpi": (72, 162),
+              "mipmap-xhdpi": (96, 216),
+              "mipmap-xxhdpi": (144, 324),
+              "mipmap-xxxhdpi": (192, 432),
+          }
+          res_dir = "android/app/src/main/res"
+          for folder, (legacy_sz, fg_sz) in densities.items():
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              legacy = src.resize((legacy_sz, legacy_sz), Image.LANCZOS)
+              legacy.save(os.path.join(out_dir, "ic_launcher.png"))
+              legacy.save(os.path.join(out_dir, "ic_launcher_round.png"))
+              fg = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 0))
+              inner = int(fg_sz * 0.66)
+              resized = src.resize((inner, inner), Image.LANCZOS)
+              offset = (fg_sz - inner) // 2
+              fg.paste(resized, (offset, offset), resized)
+              fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"))
 
-            val_dir = os.path.join(res_dir, "values")
-            os.makedirs(val_dir, exist_ok=True)
-            with open(os.path.join(val_dir, "ic_launcher_background.xml"), "w") as f:
-                f.write(f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">{bg_hex}</color>\n</resources>\n')
-            PYEOF
-          fi
+          val_dir = os.path.join(res_dir, "values")
+          os.makedirs(val_dir, exist_ok=True)
+          with open(os.path.join(val_dir, "ic_launcher_background.xml"), "w") as f:
+              f.write(f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">{bg_hex}</color>\n</resources>\n')
+          PYEOF
 
       - name: Configure dark launch theme and transparent Android 12+ splash icon
         run: |
