@@ -180,6 +180,14 @@
         #lock-unlock-action-btn.lock-unlock-btn { background: linear-gradient(135deg, #0061a4 0%, #0284c7 100%) !important; color: #ffffff !important; border: none !important; box-shadow: 0 10px 26px rgba(0, 97, 164, 0.34) !important; letter-spacing: 0.3px !important; margin-top: 8px !important; }
         #lock-unlock-action-btn.lock-unlock-btn:active { transform: scale(0.96) !important; box-shadow: 0 4px 12px rgba(0, 97, 164, 0.28) !important; }
         #sollo-premium-toast { view-transition-name: sollo-toast; }
+        #main-bottom-nav.bottom-nav { background: rgba(255, 255, 255, 0.84) !important; -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); border-top: 1px solid rgba(15, 23, 42, 0.07) !important; }
+        body.dark-mode #main-bottom-nav.bottom-nav { background: rgba(15, 23, 42, 0.82) !important; border-top: 1px solid rgba(255, 255, 255, 0.08) !important; }
+        .sub-modal-overlay, #pin-setup-backdrop { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+        body.dark-mode .m3-card, body.dark-mode .list-card { border-color: rgba(255, 255, 255, 0.08) !important; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important; }
+        input:focus, textarea:focus, select:focus { outline: none !important; box-shadow: 0 0 0 3px rgba(0, 97, 164, 0.16) !important; border-color: var(--md-primary, #0061a4) !important; transition: box-shadow 150ms ease, border-color 150ms ease; }
+        body.dark-mode input:focus, body.dark-mode textarea:focus, body.dark-mode select:focus { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22) !important; border-color: #38bdf8 !important; }
+        .skeleton { position: relative; overflow: hidden; background: linear-gradient(90deg, rgba(148, 163, 184, 0.14) 25%, rgba(148, 163, 184, 0.28) 50%, rgba(148, 163, 184, 0.14) 75%) !important; background-size: 200% 100% !important; animation: solloShimmer 1.35s ease-in-out infinite !important; }
+        @keyframes solloShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
     </style>
 
 </head>

@@ -384,6 +384,7 @@ const Utils = {
     showToast: (message, type = 'auto') => {
         if (!message) return;
         let msg = String(message).trim();
+        if (/^(?:[⏳⚡]\s*)?(?:loading (?:preview|pdf|vector|vector pdf|excel) engine|downloading (?:pdf|share) engine|pdf engine loading|generating (?:document preview|accounting layout|vector statement pdf|premium stock ledger|high-speed vector pdf|master statement pdf|expense ledger pdf|rate history pdf|rate card pdf|silent customers pdf|gst portal filing pdf|bank statement))/i.test(msg)) return;
         const existing = document.getElementById('sollo-premium-toast');
         if (existing) existing.remove();
         let icon = 'info';

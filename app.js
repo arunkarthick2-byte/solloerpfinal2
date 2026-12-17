@@ -5568,6 +5568,19 @@ const app = {
                         el.checked = !!val;
                     } else {
                         el.value = val;
+                        if (el.tagName === 'SELECT' && el.selectedIndex === -1) {
+                            if (el.name === 'accountId' && el.options.length > 0) {
+                                const isCashVal = window.isCashAccountId ? window.isCashAccountId(val) : (!val || String(val) === 'cash');
+                                const matchedAcc = Array.from(el.options).find(opt => String(opt.value) === String(val) || (isCashVal && ((window.isCashAccountId && window.isCashAccountId(opt.value)) || /cash/i.test(opt.textContent || ''))));
+                                el.value = matchedAcc ? matchedAcc.value : el.options[0].value;
+                            } else if (val !== '' && val !== null && val !== undefined) {
+                                const tempOpt = document.createElement('option');
+                                tempOpt.value = String(val);
+                                tempOpt.textContent = String(val);
+                                el.appendChild(tempOpt);
+                                el.value = String(val);
+                            }
+                        }
                         if (el._flatpickr) {
                             if (val) {
                                 el._flatpickr.setDate(val, true);
@@ -7502,7 +7515,15 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
             document.getElementById(`pay-${type}-mode`).value = record.mode || 'Cash';
             
             const accEl = document.getElementById(`pay-${type}-account`);
-            if (accEl) accEl.value = record.accountId || (window.getCashAccountId ? window.getCashAccountId(app.state.firmId) : 'cash');
+            if (accEl) {
+                const rawAccId = record.accountId || (window.getCashAccountId ? window.getCashAccountId(app.state.firmId) : 'cash');
+                accEl.value = String(rawAccId);
+                if (accEl.selectedIndex === -1 && accEl.options.length > 0) {
+                    const isCashTarget = (window.isCashAccountId ? window.isCashAccountId(rawAccId) : (!rawAccId || String(rawAccId) === 'cash')) || String(record.mode || '').toLowerCase() === 'cash';
+                    const matchedOpt = Array.from(accEl.options).find(opt => String(opt.value) === String(rawAccId) || (isCashTarget && ((window.isCashAccountId && window.isCashAccountId(opt.value)) || /cash/i.test(opt.textContent || ''))));
+                    accEl.value = matchedOpt ? matchedOpt.value : accEl.options[0].value;
+                }
+            }
             
             document.getElementById(`pay-${type}-ref`).value = record.ref || '';
             document.getElementById(`pay-${type}-notes`).value = record.desc || '';
@@ -7677,8 +7698,18 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
             const rec = outRec || inRec;
             if (rec) {
                 const contraFallbackCash = window.getCashAccountId ? window.getCashAccountId(app.state.firmId) : 'cash';
-                if (fromEl && outRec) fromEl.value = outRec.accountId || contraFallbackCash;
-                if (toEl && inRec) toEl.value = inRec.accountId || contraFallbackCash;
+                const setContraAcc = (sel, aid) => {
+                    if (!sel) return;
+                    const target = aid || contraFallbackCash;
+                    sel.value = String(target);
+                    if (sel.selectedIndex === -1 && sel.options.length > 0) {
+                        const isCashT = window.isCashAccountId ? window.isCashAccountId(target) : (!target || String(target) === 'cash');
+                        const m = Array.from(sel.options).find(opt => String(opt.value) === String(target) || (isCashT && ((window.isCashAccountId && window.isCashAccountId(opt.value)) || /cash/i.test(opt.textContent || ''))));
+                        sel.value = m ? m.value : sel.options[0].value;
+                    }
+                };
+                if (fromEl && outRec) setContraAcc(fromEl, outRec.accountId);
+                if (toEl && inRec) setContraAcc(toEl, inRec.accountId);
                 if (amtEl) amtEl.value = rec.amount || '';
                 if (notesEl) notesEl.value = rec.desc || '';
                 if (dateEl && rec.date) {
@@ -16695,3 +16726,42 @@ window.SolloPdfActions = {
         setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
     }
 };
+(function() {
+    const cleanRupee = (node, seen) => {
+        if (typeof node === 'string') {
+            if (node.indexOf('₹') === -1 || node.startsWith('data:')) return node;
+            return node.replace(/\(₹\)/g, '(Rs.)').replace(/₹\s*/g, 'Rs. ');
+        }
+        if (!node || typeof node !== 'object' || seen.has(node)) return node;
+        seen.add(node);
+        if (Array.isArray(node)) {
+            for (let i = 0; i < node.length; i++) node[i] = cleanRupee(node[i], seen);
+            return node;
+        }
+        for (const k of Object.keys(node)) {
+            if (k === 'image' || k === 'images') continue;
+            node[k] = cleanRupee(node[k], seen);
+        }
+        return node;
+    };
+    const patchPdfMake = () => {
+        if (!window.pdfMake || window.pdfMake._solloRupeePatched) return;
+        const origCreatePdf = window.pdfMake.createPdf.bind(window.pdfMake);
+        window.pdfMake.createPdf = function(docDef, tableLayouts, fonts, vfs) {
+            try { cleanRupee(docDef, new WeakSet()); } catch (e) {}
+            return origCreatePdf(docDef, tableLayouts, fonts, vfs);
+        };
+        window.pdfMake._solloRupeePatched = true;
+    };
+    patchPdfMake();
+    if (typeof window.ensurePdfLibs === 'function' && !window.ensurePdfLibs._solloPatched) {
+        const origEnsure = window.ensurePdfLibs;
+        window.ensurePdfLibs = function() {
+            return Promise.resolve(origEnsure.apply(this, arguments)).then(res => {
+                patchPdfMake();
+                return res;
+            });
+        };
+        window.ensurePdfLibs._solloPatched = true;
+    }
+})();
