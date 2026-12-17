@@ -87,18 +87,37 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Build Debug APK
+      - name: Build Signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          BUILD_NUM: ${{ github.run_number }}
         run: |
+          node -e 'const fs=require("fs"),p="android/app/build.gradle";let s=fs.readFileSync(p,"utf8");s=s.replace(/versionCode\s+\d+/,"versionCode "+process.env.BUILD_NUM);fs.writeFileSync(p,s);'
+          mkdir -p apk-out
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/sollo-release.keystore"
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/sollo-release.keystore" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+            cp app/build/outputs/apk/release/app-release.apk ../apk-out/SOLLO-ERP.apk
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../apk-out/SOLLO-ERP.apk
+          fi
 
-      - name: Print Debug SHA-1 for Google Drive OAuth
+      - name: Print APK SHA-1 for Google Drive OAuth
         run: |
-          keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | grep -E "SHA1:|SHA256:" || true
+          keytool -printcert -jarfile apk-out/SOLLO-ERP.apk | grep -E "SHA1:|SHA256:" || true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SOLLO-ERP-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: apk-out/SOLLO-ERP.apk
