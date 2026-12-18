@@ -6201,7 +6201,7 @@ const UI = {
                             </div>
                         </div>
                         <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; align-self: stretch; flex-shrink: 0;">
-                            <div class="tap-target" onclick="const card = this.closest('.item-entry-card'); const parent = card.parentNode; const index = Array.from(parent.children).indexOf(card); window['${prefix}ObservableItems'].splice(index, 1); if (parent.children.length === 0) { const emp = document.getElementById('${prefix}-empty-items'); if (emp) emp.style.display = 'block'; } UI.calc${prefix.charAt(0).toUpperCase() + prefix.slice(1)}Totals()" style="color: var(--md-error); background: transparent; padding: 4px; border-radius: 6px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">
+                            <div class="tap-target" onclick="window.removeInvoiceItemCard(this, '${prefix}')" style="color: var(--md-error); background: transparent; padding: 4px; border-radius: 6px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">
                                 <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
                             </div>
                             <strong class="row-total" style="font-size: 16px; color: var(--md-on-surface); margin-top: auto; padding-top: 6px; font-variant-numeric: tabular-nums;">0.00</strong>
@@ -9746,9 +9746,77 @@ document.addEventListener('click', (e) => {
 if (!window.UI) window.UI = {};
 
 
+window.removeInvoiceItemCard = function(btn, prefix) {
+    const card = btn && btn.closest ? btn.closest('.item-entry-card') : null;
+    if (!card || card.dataset.removing === '1') return;
+    card.dataset.removing = '1';
+    card.style.boxSizing = 'border-box';
+    card.style.height = card.offsetHeight + 'px';
+    card.style.overflow = 'hidden';
+    card.style.pointerEvents = 'none';
+    card.style.willChange = 'transform, opacity, height, margin';
+    void card.offsetHeight;
+    card.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease-out, height 0.24s cubic-bezier(0.22, 1, 0.36, 1), margin-bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1), padding-top 0.24s cubic-bezier(0.22, 1, 0.36, 1), padding-bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-width 0.24s ease';
+    card.style.transform = 'translate3d(20px, 0, 0) scale(0.96)';
+    card.style.opacity = '0';
+    card.style.height = '0px';
+    card.style.marginBottom = '0px';
+    card.style.paddingTop = '0px';
+    card.style.paddingBottom = '0px';
+    card.style.borderWidth = '0px';
+    setTimeout(() => {
+        const parent = card.parentNode;
+        if (parent) {
+            const obs = window[prefix + 'ObservableItems'];
+            const idx = Array.from(parent.children).indexOf(card);
+            if (obs && idx > -1) obs.splice(idx, 1);
+            else card.remove();
+            if (parent.children.length === 0) {
+                const emp = document.getElementById(prefix + '-empty-items');
+                if (emp) emp.style.display = 'block';
+            }
+        }
+        const fn = 'calc' + prefix.charAt(0).toUpperCase() + prefix.slice(1) + 'Totals';
+        if (window.UI && typeof UI[fn] === 'function') UI[fn]();
+    }, 250);
+};
 window._solloFlipOpen = function(overlay, card, fromEl, swapFromOverlay) {
-    const sr = (fromEl && fromEl.isConnected && fromEl.offsetParent !== null) ? fromEl.getBoundingClientRect() : null;
     const isSwap = !!(swapFromOverlay && swapFromOverlay.isConnected);
+    const canVt = !!(card && fromEl && fromEl.isConnected && fromEl.offsetParent !== null && document.startViewTransition);
+    if (canVt) {
+        try {
+            document.querySelectorAll('[style*="view-transition-name"]').forEach(el => {
+                if (el.style.viewTransitionName === 'app-morph') el.style.viewTransitionName = '';
+            });
+            const morphSeq = (window.UI ? (UI._morphSeq = (UI._morphSeq || 0) + 1) : 1);
+            document.documentElement.classList.remove('morph-close', 'morph-close-row', 'morph-close-sheet');
+            document.documentElement.classList.add('morph-open');
+            fromEl.style.viewTransitionName = 'app-morph';
+            card.style.viewTransitionName = '';
+            const vt = document.startViewTransition(() => {
+                fromEl.style.viewTransitionName = '';
+                if (isSwap && swapFromOverlay.isConnected) swapFromOverlay.remove();
+                if (!overlay.isConnected) document.body.appendChild(overlay);
+                card.style.viewTransitionName = 'app-morph';
+                card.style.setProperty('transition', 'none', 'important');
+                card.style.setProperty('animation', 'none', 'important');
+            });
+            const cleanupOpen = () => {
+                if (!window.UI || UI._morphSeq === morphSeq) document.documentElement.classList.remove('morph-open');
+                fromEl.style.viewTransitionName = '';
+                card.style.viewTransitionName = '';
+                card.style.removeProperty('transition');
+                card.style.removeProperty('animation');
+            };
+            vt.finished.then(cleanupOpen).catch(cleanupOpen);
+            return;
+        } catch (e) {
+            fromEl.style.viewTransitionName = '';
+            card.style.viewTransitionName = '';
+            document.documentElement.classList.remove('morph-open');
+        }
+    }
+    const sr = (fromEl && fromEl.isConnected && fromEl.offsetParent !== null) ? fromEl.getBoundingClientRect() : null;
     if (isSwap) swapFromOverlay.remove();
     if (card) {
         card.style.setProperty('transition', 'none', 'important');
@@ -9814,6 +9882,35 @@ window.closeSolloModalWithMorph = function(overlay, onAfterClose) {
         overlay.remove();
         if (onAfterClose) onAfterClose();
         return;
+    }
+    const canVt = !!(src && src.isConnected && src.offsetParent !== null && document.startViewTransition);
+    if (canVt) {
+        try {
+            document.querySelectorAll('[style*="view-transition-name"]').forEach(el => {
+                if (el.style.viewTransitionName === 'app-morph') el.style.viewTransitionName = '';
+            });
+            const morphSeq = (window.UI ? (UI._morphSeq = (UI._morphSeq || 0) + 1) : 1);
+            document.documentElement.classList.remove('morph-open', 'morph-close-row', 'morph-close-sheet');
+            document.documentElement.classList.add('morph-close');
+            card.style.viewTransitionName = 'app-morph';
+            src.style.viewTransitionName = '';
+            const vt = document.startViewTransition(() => {
+                card.style.viewTransitionName = '';
+                if (overlay.isConnected) overlay.remove();
+                if (src.isConnected) src.style.viewTransitionName = 'app-morph';
+            });
+            const cleanupClose = () => {
+                if (!window.UI || UI._morphSeq === morphSeq) document.documentElement.classList.remove('morph-close');
+                if (src && src.isConnected) src.style.viewTransitionName = '';
+                if (onAfterClose) onAfterClose();
+            };
+            vt.finished.then(cleanupClose).catch(cleanupClose);
+            return;
+        } catch (e) {
+            card.style.viewTransitionName = '';
+            if (src && src.isConnected) src.style.viewTransitionName = '';
+            document.documentElement.classList.remove('morph-close');
+        }
     }
     const cr = card.getBoundingClientRect();
     const sr = (src && src.isConnected && src.offsetParent !== null) ? src.getBoundingClientRect() : null;

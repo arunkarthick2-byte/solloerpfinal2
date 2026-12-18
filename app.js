@@ -4794,7 +4794,7 @@ const app = {
                             </div>
                         </div>
                         <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; align-self: stretch;">
-                            <div class="tap-target" onclick="this.closest('.item-entry-card').remove(); UI.calc${type.charAt(0).toUpperCase() + type.slice(1)}Totals()" style="color: var(--md-error); padding: 4px; border-radius: 50%; background: transparent; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
+                            <div class="tap-target" onclick="window.removeInvoiceItemCard(this, '${type}')" style="color: var(--md-error); padding: 4px; border-radius: 50%; background: transparent; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
                                 <span class="material-symbols-outlined" style="font-size: 16px;">close</span>
                             </div>
                             <strong class="row-total" style="font-size: 16px; color: var(--md-error); margin-top: auto; padding-top: 8px;">0.00</strong>

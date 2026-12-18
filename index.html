@@ -2199,7 +2199,7 @@ Data & Security</strong>
                     <div class="tap-target" style="padding: 14px; display: flex; align-items: center; justify-content: center; background: rgba(0, 97, 164, 0.04); border: 1px solid rgba(0, 97, 164, 0.3); border-radius: 8px; margin-bottom: 8px; transition: all 0.2s ease;" onclick="if(window.UI) UI.openSmartSearch('item', 'sales')">
                         <span class="material-symbols-outlined" style="color: var(--md-primary); margin-right: 8px; font-size: 20px;">add_circle</span>
                         <span style="font-size: 15px; color: var(--md-primary); font-weight: 700;">Add Product</span>
-                        <span class="material-symbols-outlined" style="color: var(--md-outline); margin-left: auto;" onclick="event.stopPropagation(); if(window.app) window.app.openForm('product')">post_add</span>
+                        <span class="tap-target" style="margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; background: rgba(0, 97, 164, 0.10); color: var(--md-primary); font-size: 12px; font-weight: 700; line-height: 1;" onclick="event.stopPropagation(); if(window.UI && UI.state) { UI.state.lastClickedCard = this; UI.state.lastTappedTrigger = this; UI.state.lastTappedAt = Date.now(); } if(window.app) window.app.openForm('product')"><span class="material-symbols-outlined" style="font-size: 15px;">inventory_2</span>New</span>
                     </div>
                     <div id="sales-items-body" style="display: flex; flex-direction: column;"></div>
                     <div id="sales-empty-items" style="padding: 24px; text-align: center; color: var(--md-text-muted); font-size: 13px;">No items added yet. Search above to begin.</div>
@@ -2435,7 +2435,7 @@ Data & Security</strong>
                     <div class="tap-target" style="padding: 14px; display: flex; align-items: center; justify-content: center; background: rgba(245, 127, 23, 0.04); border: 1px solid rgba(245, 127, 23, 0.3); border-radius: 8px; margin-bottom: 8px; transition: all 0.2s ease;" onclick="if(window.UI) UI.openSmartSearch('item', 'purchase')">
                         <span class="material-symbols-outlined" style="color: #f57f17; margin-right: 8px; font-size: 20px;">add_circle</span>
                         <span style="font-size: 15px; color: #f57f17; font-weight: 700;">Add Product</span>
-                        <span class="material-symbols-outlined" style="color: var(--md-outline); margin-left: auto;" onclick="event.stopPropagation(); if(window.app) window.app.openForm('product')">post_add</span>
+                        <span class="tap-target" style="margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; background: rgba(245, 127, 23, 0.12); color: #f57f17; font-size: 12px; font-weight: 700; line-height: 1;" onclick="event.stopPropagation(); if(window.UI && UI.state) { UI.state.lastClickedCard = this; UI.state.lastTappedTrigger = this; UI.state.lastTappedAt = Date.now(); } if(window.app) window.app.openForm('product')"><span class="material-symbols-outlined" style="font-size: 15px;">inventory_2</span>New</span>
                     </div>
                     <div id="purchase-items-body" style="display: flex; flex-direction: column;"></div>
                     <div id="purchase-empty-items" style="padding: 24px; text-align: center; color: var(--md-text-muted); font-size: 13px;">No items added yet. Search above to begin.</div>
@@ -2583,7 +2583,7 @@ Data & Security</strong>
                                     <option value="" disabled selected>Select...</option>
                                 </select>
                             </div>
-                            <span class="material-symbols-outlined tap-target" style="color: var(--md-primary); background: rgba(0, 97, 164, 0.12); padding: 4px; border-radius: 50%; font-size: 18px;" onclick="app.manageSimpleMaster('expenseCategories', 'Expense Categories')">add</span>
+                            <span class="material-symbols-outlined tap-target" style="color: var(--md-primary); background: rgba(0, 97, 164, 0.12); padding: 4px; border-radius: 50%; font-size: 18px;" onclick="event.stopPropagation(); if(window.UI && UI.state) { UI.state.lastClickedCard = this; UI.state.lastTappedTrigger = this; UI.state.lastTappedAt = Date.now(); } app.manageSimpleMaster('expenseCategories', 'Expense Categories')">add</span>
                         </div>
                     </div>
 
@@ -2705,7 +2705,7 @@ Data & Security</strong>
                             <div class="premium-select-wrapper" style="flex: 1;">
                                 <select name="uom" id="product-uom-select" required class="premium-input premium-select"></select>
                             </div>
-                            <span class="material-symbols-outlined tap-target" style="color: var(--md-primary); background: rgba(0, 97, 164, 0.12); padding: 6px; border-radius: 50%; font-size: 18px;" onclick="app.manageSimpleMaster('units', 'Units of Measure')">edit</span>
+                            <span class="material-symbols-outlined tap-target" style="color: var(--md-primary); background: rgba(0, 97, 164, 0.12); padding: 6px; border-radius: 50%; font-size: 18px;" onclick="event.stopPropagation(); if(window.UI && UI.state) { UI.state.lastClickedCard = this; UI.state.lastTappedTrigger = this; UI.state.lastTappedAt = Date.now(); } app.manageSimpleMaster('units', 'Units of Measure')">edit</span>
                         </div>
                     </div>
                     
@@ -6662,16 +6662,16 @@ Data & Security</strong>
                                     return;
                                 }
                                 const cr = cal.getBoundingClientRect();
-                                let startTf = 'translate3d(-50%, -50%, 0) scale(0.92, 0.92)';
+                                let originVal = 'center center';
+                                let startTf = 'translate3d(-50%, -50%, 0) scale(0.86, 0.86)';
                                 if (sr && sr.width > 0 && cr.width > 0 && cr.height > 0) {
-                                    const dx = Math.round((sr.left + sr.width / 2) - (cr.left + cr.width / 2));
-                                    const dy = Math.round((sr.top + sr.height / 2) - (cr.top + cr.height / 2));
-                                    const sx = Math.max(0.28, Math.min(1, sr.width / cr.width));
-                                    const sy = Math.max(0.18, Math.min(1, sr.height / cr.height));
-                                    startTf = 'translate3d(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px), 0) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+                                    const ox = Math.round(Math.max(-80, Math.min(cr.width + 80, (sr.left + sr.width / 2) - cr.left)));
+                                    const oy = Math.round(Math.max(-180, Math.min(cr.height + 180, (sr.top + sr.height / 2) - cr.top)));
+                                    originVal = ox + 'px ' + oy + 'px';
+                                    startTf = 'translate3d(-50%, -50%, 0) scale(0.42, 0.42)';
                                 }
                                 fp._isOpening = true;
-                                cal.style.setProperty('transform-origin', 'center center', 'important');
+                                cal.style.setProperty('transform-origin', originVal, 'important');
                                 cal.style.setProperty('transition', 'none', 'important');
                                 cal.style.setProperty('transform', startTf, 'important');
                                 cal.style.setProperty('opacity', '0', 'important');
@@ -6686,7 +6686,7 @@ Data & Security</strong>
                                         if (!fp._isOpening) return;
                                         bd.style.transition = 'opacity 0.26s ease-out';
                                         bd.style.opacity = '1';
-                                        cal.style.setProperty('transition', 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s cubic-bezier(0.2, 0, 0, 1)', 'important');
+                                        cal.style.setProperty('transition', 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease-out', 'important');
                                         cal.style.setProperty('transform', 'translate3d(-50%, -50%, 0) scale(1, 1)', 'important');
                                         cal.style.setProperty('opacity', '1', 'important');
                                         fp._morphTimer = setTimeout(function() {
@@ -6722,17 +6722,17 @@ Data & Security</strong>
                                 }
                                 const sr = (src && src.isConnected && src.offsetParent !== null) ? src.getBoundingClientRect() : null;
                                 const cr = cal.getBoundingClientRect();
-                                let endTf = 'translate3d(-50%, -50%, 0) scale(0.92, 0.92)';
+                                let originVal = 'center center';
+                                let endTf = 'translate3d(-50%, -50%, 0) scale(0.86, 0.86)';
                                 if (sr && sr.width > 0 && cr.width > 0 && cr.height > 0) {
-                                    const dx = Math.round((sr.left + sr.width / 2) - (cr.left + cr.width / 2));
-                                    const dy = Math.round((sr.top + sr.height / 2) - (cr.top + cr.height / 2));
-                                    const sx = Math.max(0.28, Math.min(1, sr.width / cr.width));
-                                    const sy = Math.max(0.18, Math.min(1, sr.height / cr.height));
-                                    endTf = 'translate3d(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px), 0) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+                                    const ox = Math.round(Math.max(-80, Math.min(cr.width + 80, (sr.left + sr.width / 2) - cr.left)));
+                                    const oy = Math.round(Math.max(-180, Math.min(cr.height + 180, (sr.top + sr.height / 2) - cr.top)));
+                                    originVal = ox + 'px ' + oy + 'px';
+                                    endTf = 'translate3d(-50%, -50%, 0) scale(0.42, 0.42)';
                                 }
                                 fp._isClosing = true;
                                 cal.style.setProperty('pointer-events', 'none', 'important');
-                                cal.style.setProperty('transform-origin', 'center center', 'important');
+                                cal.style.setProperty('transform-origin', originVal, 'important');
                                 cal.style.setProperty('will-change', 'transform, opacity', 'important');
                                 cal.style.setProperty('transition', 'none', 'important');
                                 cal.style.setProperty('transform', 'translate3d(-50%, -50%, 0) scale(1, 1)', 'important');
@@ -6745,7 +6745,7 @@ Data & Security</strong>
                                             bd.style.transition = 'opacity 0.24s ease-out';
                                             bd.style.opacity = '0';
                                         }
-                                        cal.style.setProperty('transition', 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease-out 0.04s', 'important');
+                                        cal.style.setProperty('transition', 'transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.20s ease-in 0.05s', 'important');
                                         cal.style.setProperty('transform', endTf, 'important');
                                         cal.style.setProperty('opacity', '0', 'important');
                                         fp._morphTimer = setTimeout(function() {
