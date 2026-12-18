@@ -636,6 +636,10 @@ Please process this accordingly. Thank you!`;
             // 'toISOString()' converts to UTC. A backup at 2 AM IST will mathematically label the file with yesterday's date!
             const fileName = `SOLLO_Backup_${Utils.getLocalDate()}_${timestamp}.json`;
             const blob = new Blob(blobParts, { type: "application/json" });
+            if (window.SolloPdfActions && typeof window.SolloPdfActions.download === "function") {
+                await window.SolloPdfActions.download(blob, fileName);
+                return;
+            }
 
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
@@ -1002,7 +1006,7 @@ Please process this accordingly. Thank you!`;
         }
         const absGrandTotal = Math.abs(grandTotal);
         let displayTotalPaid = Math.max(parseFloat(doc.trueTotalPaid) || 0, linkedSum);
-        const thisInvoiceDue = doc.documentType === 'return' ? 0 : Math.max(0, absGrandTotal - displayTotalPaid);
+        const thisInvoiceDue = (doc.documentType === 'return' || doc.status === 'Cancelled') ? 0 : Math.max(0, absGrandTotal - displayTotalPaid);
 
         // Smart Dynamic Dates for the PDF Grid
         let titleDate2 = 'Completed Date';
@@ -2941,6 +2945,10 @@ const pdf = window.currentActivePDF;
             const file = new File([blob], fileName, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
             const esc = (v) => (window.Utils && window.Utils.sanitizeHTML) ? window.Utils.sanitizeHTML(String(v == null ? '' : v)) : String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             const triggerDownload = () => {
+                if (window.SolloPdfActions && typeof window.SolloPdfActions.download === 'function') {
+                    window.SolloPdfActions.download(blob, fileName);
+                    return;
+                }
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
@@ -3004,6 +3012,10 @@ const pdf = window.currentActivePDF;
             viewer.querySelector('#excel-action-close').onclick = () => viewer.remove();
             viewer.querySelector('#excel-action-download').onclick = () => triggerDownload();
             viewer.querySelector('#excel-action-share').onclick = async () => {
+                if (window.SolloPdfActions && typeof window.SolloPdfActions.share === 'function') {
+                    await window.SolloPdfActions.share(blob, fileName, `SOLLO ${returnType.toUpperCase()} Excel`, `${returnType.toUpperCase()} Portal Filing Excel for ${periodLabel}.`);
+                    return;
+                }
                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     try {
                         await navigator.share({ title: `SOLLO ${returnType.toUpperCase()} Excel`, text: `${returnType.toUpperCase()} Portal Filing Excel for ${periodLabel}.`, files: [file] });

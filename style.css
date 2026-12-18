@@ -7218,7 +7218,9 @@ body.dark-mode .pin-pad-btn:active {
     left: 50% !important;
     right: auto !important;
     bottom: auto !important;
-    transform: translate(-50%, -50%) !important;
+    transform: translate3d(-50%, -50%, 0) scale(1, 1) !important;
+    backface-visibility: hidden !important;
+    -webkit-backface-visibility: hidden !important;
     z-index: 999990 !important;
     margin: 0 !important;
     animation: none !important;
@@ -7628,6 +7630,9 @@ body.dark-mode .sollo-mp-overlay {
     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35) !important;
     overflow: hidden !important;
     font-family: var(--app-font) !important;
+    transform: translate3d(0, 0, 0) !important;
+    backface-visibility: hidden !important;
+    -webkit-backface-visibility: hidden !important;
 }
 body.dark-mode .sollo-mp-card {
     background: #18181B !important;

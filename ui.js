@@ -7295,7 +7295,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         window._savedDashScroll = null;
                         const btt = document.getElementById('sollo-back-to-top');
                         if (btt) btt.classList.remove('visible');
-                        if (window.UI && typeof window.UI.vibrate === 'function') window.UI.vibrate('light');
+                        if (window.UI && typeof window.UI.triggerHaptic === 'function') window.UI.triggerHaptic('light');
                     }
                     return;
                 }
@@ -9750,41 +9750,54 @@ window._solloFlipOpen = function(overlay, card, fromEl, swapFromOverlay) {
     const sr = (fromEl && fromEl.isConnected && fromEl.offsetParent !== null) ? fromEl.getBoundingClientRect() : null;
     const isSwap = !!(swapFromOverlay && swapFromOverlay.isConnected);
     if (isSwap) swapFromOverlay.remove();
+    if (card) {
+        card.style.setProperty('transition', 'none', 'important');
+        card.style.setProperty('opacity', '0', 'important');
+        card.style.setProperty('backface-visibility', 'hidden', 'important');
+        card.style.setProperty('-webkit-backface-visibility', 'hidden', 'important');
+    }
+    if (!isSwap) {
+        overlay.style.setProperty('transition', 'none', 'important');
+        overlay.style.setProperty('opacity', '0', 'important');
+    }
     if (!overlay.isConnected) document.body.appendChild(overlay);
     if (!card) return;
     const cr = card.getBoundingClientRect();
+    let startTf = 'translate3d(0, 0, 0) scale(0.92, 0.92)';
     if (sr && sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
-        const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
-        const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
+        const dx = Math.round((sr.left + sr.width / 2) - (cr.left + cr.width / 2));
+        const dy = Math.round((sr.top + sr.height / 2) - (cr.top + cr.height / 2));
         const sx = Math.max(0.2, Math.min(1.5, sr.width / cr.width));
         const sy = Math.max(0.2, Math.min(1.5, sr.height / cr.height));
-        card.style.setProperty('transition', 'none', 'important');
-        card.style.setProperty('transform', 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ')', 'important');
-        card.style.setProperty('opacity', '0.5', 'important');
-        if (!isSwap) {
-            overlay.style.setProperty('transition', 'none', 'important');
-            overlay.style.setProperty('opacity', '0', 'important');
-        }
-        void card.offsetWidth;
+        startTf = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+    }
+    card.style.setProperty('transform-origin', 'center center', 'important');
+    card.style.setProperty('transform', startTf, 'important');
+    card.style.setProperty('will-change', 'transform, opacity', 'important');
+    void card.offsetWidth;
+    requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-            card.style.setProperty('transition', 'transform 0.24s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.18s ease-out', 'important');
+            if (overlay._flipClosing) return;
+            card.style.setProperty('transition', 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s cubic-bezier(0.2, 0, 0, 1)', 'important');
             card.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1, 1)', 'important');
             card.style.setProperty('opacity', '1', 'important');
             if (!isSwap) {
-                overlay.style.setProperty('transition', 'opacity 0.2s ease-out', 'important');
+                overlay.style.setProperty('transition', 'opacity 0.26s ease-out', 'important');
                 overlay.style.setProperty('opacity', '1', 'important');
             }
+            setTimeout(() => {
+                if (!overlay._flipClosing) {
+                    card.style.removeProperty('transition');
+                    card.style.removeProperty('transform');
+                    card.style.removeProperty('transform-origin');
+                    card.style.removeProperty('opacity');
+                    card.style.removeProperty('will-change');
+                    overlay.style.removeProperty('transition');
+                    overlay.style.removeProperty('opacity');
+                }
+            }, 360);
         });
-        setTimeout(() => {
-            if (!overlay._flipClosing) {
-                card.style.removeProperty('transition');
-                card.style.removeProperty('transform');
-                card.style.removeProperty('opacity');
-                overlay.style.removeProperty('transition');
-                overlay.style.removeProperty('opacity');
-            }
-        }, 270);
-    }
+    });
 };
 window.closeSolloModalWithMorph = function(overlay, onAfterClose) {
     if (!overlay || !overlay.isConnected) {
@@ -9797,28 +9810,43 @@ window.closeSolloModalWithMorph = function(overlay, onAfterClose) {
     const card = overlay.querySelector('.sub-modal-card, .sollo-mp-card') || overlay.firstElementChild;
     overlay._morphSource = null;
     overlay.style.pointerEvents = 'none';
-    if (card && src && src.isConnected && src.offsetParent !== null) {
-        const cr = card.getBoundingClientRect();
-        const sr = src.getBoundingClientRect();
-        if (sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
-            const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
-            const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
-            const sx = Math.max(0.2, Math.min(1.5, sr.width / cr.width));
-            const sy = Math.max(0.2, Math.min(1.5, sr.height / cr.height));
-            card.style.setProperty('transition', 'transform 0.28s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.22s ease-out 0.04s', 'important');
-            card.style.setProperty('transform', 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ')', 'important');
+    if (!card) {
+        overlay.remove();
+        if (onAfterClose) onAfterClose();
+        return;
+    }
+    const cr = card.getBoundingClientRect();
+    const sr = (src && src.isConnected && src.offsetParent !== null) ? src.getBoundingClientRect() : null;
+    let endTf = 'translate3d(0, 0, 0) scale(0.92, 0.92)';
+    if (sr && sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+        const dx = Math.round((sr.left + sr.width / 2) - (cr.left + cr.width / 2));
+        const dy = Math.round((sr.top + sr.height / 2) - (cr.top + cr.height / 2));
+        const sx = Math.max(0.2, Math.min(1.5, sr.width / cr.width));
+        const sy = Math.max(0.2, Math.min(1.5, sr.height / cr.height));
+        endTf = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+    }
+    card.style.setProperty('transform-origin', 'center center', 'important');
+    card.style.setProperty('backface-visibility', 'hidden', 'important');
+    card.style.setProperty('-webkit-backface-visibility', 'hidden', 'important');
+    card.style.setProperty('will-change', 'transform, opacity', 'important');
+    card.style.setProperty('transition', 'none', 'important');
+    card.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1, 1)', 'important');
+    card.style.setProperty('opacity', '1', 'important');
+    void card.offsetWidth;
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            card.style.setProperty('transition', 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease-out 0.04s', 'important');
+            card.style.setProperty('transform', endTf, 'important');
             card.style.setProperty('opacity', '0', 'important');
             overlay.style.setProperty('transition', 'opacity 0.24s ease-out', 'important');
             overlay.style.setProperty('opacity', '0', 'important');
             setTimeout(() => {
+                overlay.style.setProperty('visibility', 'hidden', 'important');
                 if (overlay.isConnected) overlay.remove();
                 if (onAfterClose) onAfterClose();
             }, 300);
-            return;
-        }
-    }
-    overlay.remove();
-    if (onAfterClose) onAfterClose();
+        });
+    });
 };
 window.closeSolloViewerWithMorph = function(viewer, doClose) {
     if (!viewer || !viewer.isConnected || viewer._morphClosing) return;

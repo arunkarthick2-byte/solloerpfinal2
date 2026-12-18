@@ -6991,12 +6991,16 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
                     if (window.isUsingAdvancePool && typeof window.settleSelectedWithAdvancePool === 'function') {
                         const settledFromAdv = await window.settleSelectedWithAdvancePool(type);
                         const extraCashAmt = parseFloat(document.getElementById(`pay-${type}-amount`).value) || 0;
-                        if (settledFromAdv > 0.01 && extraCashAmt <= 0.01) {
-                            saveSucceeded = true;
-                            UI.showSuccess();
-                            UI.closeActivity(`activity-payment-${type}-form`);
-                            await app.refreshAll();
-                            return;
+                        if (settledFromAdv > 0.01) {
+                            const refElClear = document.getElementById(`pay-${type}-invoice-ref`);
+                            if (refElClear) Array.from(refElClear.options).forEach(o => { o.selected = false; o.removeAttribute('data-allocated'); });
+                            if (extraCashAmt <= 0.01) {
+                                saveSucceeded = true;
+                                UI.showSuccess();
+                                UI.closeActivity(`activity-payment-${type}-form`);
+                                await app.refreshAll();
+                                return;
+                            }
                         }
                         if (extraCashAmt <= 0.01) return;
                     }
@@ -7375,6 +7379,7 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
         // 🚨 NEW: Reset the new Bill Filter dropdown back to "All"
         const billFilter = document.getElementById(`${prefix}-bill-filter`);
         if (billFilter) billFilter.value = 'All';
+        if (typeof window.updateSettleTotalUI === 'function') window.updateSettleTotalUI(type);
 
         // 4. Set Default Date to Today (CRASH-PROOFED)
         const dateInput = document.getElementById(`${prefix}-date`);
@@ -16753,7 +16758,7 @@ window.SolloPdfActions = {
                 if (err && /cancel/i.test(String(err.message || ''))) return;
             }
         }
-        const file = new File([blob], safeName, { type: 'application/pdf' });
+        const file = new File([blob], safeName, { type: blob.type || 'application/pdf' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
             try {
                 await navigator.share({ title: title || safeName, text: text || '', files: [file] });
