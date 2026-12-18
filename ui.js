@@ -494,9 +494,16 @@ const UI = {
                 const b = parseInt(clean.slice(4, 6), 16);
                 isLightBg = ((r * 299) + (g * 587) + (b * 114)) / 1000 > 140;
             }
+            const safeHex = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : (isLightBg ? '#FFFFFF' : '#121212');
             sb.setOverlaysWebView({ overlay: false }).catch(() => {});
-            sb.setBackgroundColor({ color: /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : (isLightBg ? '#FFFFFF' : '#121212') }).catch(() => {});
+            sb.setBackgroundColor({ color: safeHex }).catch(() => {});
             sb.setStyle({ style: isLightBg ? 'LIGHT' : 'DARK' }).catch(() => {});
+            if (window.SolloNativeBars && window.SolloNativeBars.setNavBar) {
+                const isSplash = safeHex.toLowerCase() === '#070d1b';
+                const navDark = isSplash || document.body.classList.contains('dark-mode');
+                const navHex = isSplash ? '#070d1b' : (navDark ? '#121212' : '#FFFFFF');
+                try { window.SolloNativeBars.setNavBar(navHex, !navDark); } catch (e) {}
+            }
         }
     },
 
