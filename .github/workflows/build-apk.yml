@@ -6,30 +6,34 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-android:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
 
-      - name: Set up Java 17
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 17
+          distribution: 'temurin'
+          java-version: '17'
 
-      - name: Prepare www folder and bundle offline libraries
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare Web Assets (www) & Bundle Offline Libraries
         run: |
           mkdir -p www/libs
-          for f in index.html style.css app.js ui.js utils.js db.js state.js cloud.js components.js worker.js sw.js manifest.json icon-192.png icon-512.png; do
+          for f in index.html style.css app.js ui.js db.js utils.js cloud.js state.js components.js sw.js manifest.json icon-192.png icon-512.png; do
             if [ -f "$f" ]; then cp "$f" www/; fi
           done
+
           curl -fsSL "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js" -o www/libs/pdfmake.min.js
           curl -fsSL "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js" -o www/libs/vfs_fonts.js
           curl -fsSL "https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.5.0/browser.js" -o www/libs/html-to-pdfmake.js
@@ -40,32 +44,66 @@ jobs:
           curl -fsSL "https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" -o www/libs/chart.umd.min.js
           curl -fsSL "https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js" -o www/libs/flatpickr.min.js
           curl -fsSL "https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css" -o www/libs/flatpickr.min.css
-          curl -fsSL -A "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36" \
+
+          curl -fsSL -A "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36" \
             "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" \
             -o www/libs/material-symbols.css
-          FONT_URL=$(grep -oE 'https://fonts\.gstatic\.com/[^)]+\.woff2' www/libs/material-symbols.css | head -n 1)
-          if [ -n "$FONT_URL" ]; then
-            curl -fsSL "$FONT_URL" -o www/libs/material-symbols.woff2
-            sed -i "s|$FONT_URL|./material-symbols.woff2|g" www/libs/material-symbols.css
-          fi
+          python3 - << 'PYEOF'
+          import re, urllib.request
+          css_path = 'www/libs/material-symbols.css'
+          css = open(css_path, 'r', encoding='utf-8').read()
+          urls = re.findall(r'url\((https://[^)]+)\)', css)
+          for idx, u in enumerate(urls):
+              fname = f'material-symbols-{idx}.woff2'
+              urllib.request.urlretrieve(u, f'www/libs/{fname}')
+              css = css.replace(u, f'./{fname}')
+          open(css_path, 'w', encoding='utf-8').write(css)
+          PYEOF
 
-      - name: Initialize Capacitor 6 and Android platform
+          python3 - << 'PYEOF'
+          replacements = [
+              ('https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js', './libs/chart.umd.min.js'),
+              ('https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js', './libs/flatpickr.min.js'),
+              ('https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css', './libs/flatpickr.min.css'),
+              ('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap', './libs/material-symbols.css'),
+              ('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js', './libs/pdfmake.min.js'),
+              ('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js', './libs/vfs_fonts.js'),
+              ('https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.5.0/browser.js', './libs/html-to-pdfmake.js'),
+              ('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js', './libs/pdf.min.js'),
+              ('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js', './libs/pdf.worker.min.js'),
+              ('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', './libs/xlsx.full.min.js'),
+          ]
+          for fn in ['www/index.html', 'www/app.js', 'www/ui.js', 'www/utils.js']:
+              try:
+                  txt = open(fn, 'r', encoding='utf-8').read()
+                  for old, new in replacements:
+                      txt = txt.replace(old, new)
+                  open(fn, 'w', encoding='utf-8').write(txt)
+              except FileNotFoundError:
+                  pass
+          PYEOF
+
+      - name: Initialize Capacitor 6 & Android Platform
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 \
-            @capacitor/app@6 @capacitor/status-bar@6 @capacitor/filesystem@6 @capacitor/share@6 \
-            @codetrix-studio/capacitor-google-auth@3.4.0-rc.4 --legacy-peer-deps
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/status-bar@6 @codetrix-studio/capacitor-google-auth
           cat << 'EOF' > capacitor.config.json
           {
             "appId": "com.sollo.erp",
             "appName": "SOLLO ERP",
             "webDir": "www",
-            "android": {
-              "backgroundColor": "#070d1b"
+            "bundledWebRuntime": false,
+            "server": {
+              "androidScheme": "https"
             },
             "plugins": {
               "GoogleAuth": {
-                "scopes": ["profile", "email", "https://www.googleapis.com/auth/drive.appdata"],
+                "scopes": [
+                  "profile",
+                  "email",
+                  "https://www.googleapis.com/auth/drive.appdata",
+                  "https://www.googleapis.com/auth/drive.file"
+                ],
                 "serverClientId": "965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com",
                 "forceCodeForRefreshToken": true
               }
@@ -75,7 +113,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate adaptive and legacy Android app icons
+      - name: Generate Adaptive & Legacy Android App Icons
         run: |
           if [ ! -f "icon-512.png" ]; then exit 0; fi
           pip install --quiet pillow
@@ -83,82 +121,31 @@ jobs:
           import os
           from PIL import Image
 
-          src = Image.open("icon-512.png").convert("RGBA")
-          bg_px = src.getpixel((4, 4))
-          bg_hex = "#{:02x}{:02x}{:02x}".format(bg_px[0], bg_px[1], bg_px[2])
-
+          src = Image.open('icon-512.png').convert('RGBA')
+          res_dir = 'android/app/src/main/res'
           densities = {
-              "mipmap-mdpi": (48, 108),
-              "mipmap-hdpi": (72, 162),
-              "mipmap-xhdpi": (96, 216),
-              "mipmap-xxhdpi": (144, 324),
-              "mipmap-xxxhdpi": (192, 432),
+              'mipmap-mdpi': 48,
+              'mipmap-hdpi': 72,
+              'mipmap-xhdpi': 96,
+              'mipmap-xxhdpi': 144,
+              'mipmap-xxxhdpi': 192,
           }
-          res_dir = "android/app/src/main/res"
-          for folder, (legacy_sz, fg_sz) in densities.items():
+          for folder, size in densities.items():
               out_dir = os.path.join(res_dir, folder)
               os.makedirs(out_dir, exist_ok=True)
-              legacy = src.resize((legacy_sz, legacy_sz), Image.LANCZOS)
-              legacy.save(os.path.join(out_dir, "ic_launcher.png"))
-              legacy.save(os.path.join(out_dir, "ic_launcher_round.png"))
-              fg = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 0))
-              inner = int(fg_sz * 0.66)
+              icon = src.resize((size, size), Image.LANCZOS)
+              icon.save(os.path.join(out_dir, 'ic_launcher.png'))
+              icon.save(os.path.join(out_dir, 'ic_launcher_round.png'))
+              fg_size = int(size * 108 / 48)
+              canvas = Image.new('RGBA', (fg_size, fg_size), (0, 0, 0, 0))
+              inner = int(fg_size * 0.68)
               resized = src.resize((inner, inner), Image.LANCZOS)
-              offset = (fg_sz - inner) // 2
-              fg.paste(resized, (offset, offset), resized)
-              fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"))
-
-          val_dir = os.path.join(res_dir, "values")
-          os.makedirs(val_dir, exist_ok=True)
-          with open(os.path.join(val_dir, "ic_launcher_background.xml"), "w") as f:
-              f.write(f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">{bg_hex}</color>\n</resources>\n')
+              offset = (fg_size - inner) // 2
+              canvas.paste(resized, (offset, offset), resized)
+              canvas.save(os.path.join(out_dir, 'ic_launcher_foreground.png'))
           PYEOF
 
-      - name: Configure dark launch theme and transparent Android 12+ splash icon
-        run: |
-          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/values android/app/src/main/res/values-v31
-          cat << 'EOF' > android/app/src/main/res/drawable/empty_splash.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="@android:color/transparent" />
-              <size android:width="1dp" android:height="1dp" />
-          </shape>
-          EOF
-          cat << 'EOF' > android/app/src/main/res/drawable/launch_screen.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#070d1b" />
-          </shape>
-          EOF
-          cat << 'EOF' > android/app/src/main/res/values/styles.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
-                  <item name="colorPrimary">#070d1b</item>
-                  <item name="colorPrimaryDark">#070d1b</item>
-                  <item name="colorAccent">#2563eb</item>
-                  <item name="android:windowBackground">#070d1b</item>
-                  <item name="android:statusBarColor">#070d1b</item>
-                  <item name="android:navigationBarColor">#070d1b</item>
-              </style>
-              <style name="AppTheme.NoActionBarLaunch" parent="AppTheme">
-                  <item name="android:background">@drawable/launch_screen</item>
-                  <item name="android:windowBackground">@drawable/launch_screen</item>
-              </style>
-          </resources>
-          EOF
-          cat << 'EOF' > android/app/src/main/res/values-v31/styles.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <style name="AppTheme.NoActionBarLaunch" parent="AppTheme">
-                  <item name="android:windowSplashScreenBackground">#070d1b</item>
-                  <item name="android:windowSplashScreenAnimatedIcon">@drawable/empty_splash</item>
-                  <item name="android:windowBackground">#070d1b</item>
-              </style>
-          </resources>
-          EOF
-
-      - name: Add Native Dark Cover to MainActivity (zero last-screen flash, screenshots allowed)
+      - name: Configure Native FLAG_SECURE & Privacy Cover in MainActivity.java
         run: |
           cat << 'EOF' > android/app/src/main/java/com/sollo/erp/MainActivity.java
           package com.sollo.erp;
@@ -169,12 +156,13 @@ jobs:
           import android.os.Looper;
           import android.view.View;
           import android.view.ViewGroup;
-          import android.widget.FrameLayout;
+          import android.view.WindowManager;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
               private View privacyCover;
-              private final Handler coverHandler = new Handler(Looper.getMainLooper());
+              private boolean wasPaused = false;
+              private final Handler mainHandler = new Handler(Looper.getMainLooper());
               private final Runnable hideCoverRunnable = new Runnable() {
                   @Override
                   public void run() {
@@ -187,61 +175,56 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
                   privacyCover = new View(this);
                   privacyCover.setBackgroundColor(Color.parseColor("#070d1b"));
-                  privacyCover.setElevation(9999f);
+                  privacyCover.setVisibility(View.GONE);
                   privacyCover.setClickable(true);
                   privacyCover.setFocusable(true);
-                  privacyCover.setVisibility(View.GONE);
-                  FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                  ViewGroup root = (ViewGroup) getWindow().getDecorView();
+                  root.addView(privacyCover, new ViewGroup.LayoutParams(
                       ViewGroup.LayoutParams.MATCH_PARENT,
                       ViewGroup.LayoutParams.MATCH_PARENT
-                  );
-                  ViewGroup root = findViewById(android.R.id.content);
-                  if (root != null) {
-                      root.addView(privacyCover, params);
-                  }
+                  ));
               }
 
               @Override
               public void onPause() {
-                  coverHandler.removeCallbacks(hideCoverRunnable);
+                  super.onPause();
+                  wasPaused = true;
+                  mainHandler.removeCallbacks(hideCoverRunnable);
                   if (privacyCover != null) {
+                      privacyCover.bringToFront();
                       privacyCover.setVisibility(View.VISIBLE);
                   }
-                  super.onPause();
               }
 
               @Override
               public void onResume() {
                   super.onResume();
-                  coverHandler.removeCallbacks(hideCoverRunnable);
-                  coverHandler.postDelayed(hideCoverRunnable, 220);
+                  if (wasPaused && privacyCover != null) {
+                      wasPaused = false;
+                      mainHandler.removeCallbacks(hideCoverRunnable);
+                      mainHandler.postDelayed(hideCoverRunnable, 220);
+                  }
               }
           }
           EOF
 
-      - name: Configure auto-incrementing version and permanent release signing
+      - name: Configure Android Release Keystore & Signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          RUN_NUM: ${{ github.run_number }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/sollo-release.keystore
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/sollo-release.keystore
           python3 - << 'PYEOF'
-          import os, re
-
-          gradle_path = "android/app/build.gradle"
-          with open(gradle_path, "r") as f:
-              txt = f.read()
-
-          run_num = os.environ.get("RUN_NUM", "1")
-          txt = re.sub(r'versionCode\s+\d+', f'versionCode {run_num}', txt)
-          txt = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.0.{run_num}"', txt)
-
-          replacement = '''signingConfigs {
+          import re
+          gradle_path = 'android/app/build.gradle'
+          txt = open(gradle_path, 'r', encoding='utf-8').read()
+          signing_block = """
+              signingConfigs {
                   release {
                       storeFile file("sollo-release.keystore")
                       storePassword System.getenv("KEYSTORE_PASSWORD")
@@ -249,15 +232,17 @@ jobs:
                       keyPassword System.getenv("KEY_PASSWORD")
                   }
               }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release'''
-
-          txt, n = re.subn(r'buildTypes\s*\{\s*release\s*\{', replacement, txt, count=1)
-          if n != 1:
-              raise RuntimeError("Could not find buildTypes { release { in build.gradle")
-          with open(gradle_path, "w") as f:
-              f.write(txt)
+          """
+          if 'signingConfigs' not in txt:
+              txt = txt.replace('buildTypes {', signing_block + '\n    buildTypes {', 1)
+          txt, count = re.subn(
+              r'buildTypes\s*\{\s*release\s*\{',
+              'buildTypes {\n        release {\n            signingConfig signingConfigs.release',
+              txt,
+              count=1
+          )
+          assert count == 1, f'Expected 1 buildTypes release match, got {count}'
+          open(gradle_path, 'w', encoding='utf-8').write(txt)
           PYEOF
 
       - name: Build Signed Release APK
@@ -273,5 +258,5 @@ jobs:
       - name: Upload Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SOLLO-ERP-Signed-APK-v1.0.${{ github.run_number }}
+          name: SOLLO-ERP-Signed-APK
           path: android/app/build/outputs/apk/release/app-release.apk
