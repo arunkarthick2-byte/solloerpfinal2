@@ -99,6 +99,7 @@ jobs:
             "appName": "SOLLO ERP",
             "webDir": "www",
             "bundledWebRuntime": false,
+            "backgroundColor": "#070d1b",
             "server": {
               "androidScheme": "https"
             },
@@ -130,7 +131,76 @@ jobs:
           open(p, 'w', encoding='utf-8').write(txt)
           PYEOF
 
-      - name: Generate Adaptive & Legacy Android App Icons
+      - name: Configure Seamless Dark Launch Theme (No Static OS Icon, Zero White Flash)
+        run: |
+          mkdir -p android/app/src/main/res/drawable
+          mkdir -p android/app/src/main/res/values
+          mkdir -p android/app/src/main/res/values-v31
+
+          cat << 'EOF' > android/app/src/main/res/drawable/splash_transparent.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <size android:width="1dp" android:height="1dp" />
+              <solid android:color="@android:color/transparent" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/drawable/splash.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#070d1b" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#070d1b</color>
+          </resources>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/values/styles.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+                  <item name="colorPrimary">#070d1b</item>
+                  <item name="colorPrimaryDark">#070d1b</item>
+                  <item name="colorAccent">#38bdf8</item>
+                  <item name="android:windowBackground">#070d1b</item>
+              </style>
+              <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="windowActionBar">false</item>
+                  <item name="windowNoTitle">true</item>
+                  <item name="android:background">@null</item>
+                  <item name="android:windowBackground">#070d1b</item>
+                  <item name="android:statusBarColor">#070d1b</item>
+                  <item name="android:navigationBarColor">#070d1b</item>
+              </style>
+              <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
+                  <item name="android:windowBackground">@drawable/splash</item>
+                  <item name="android:statusBarColor">#070d1b</item>
+                  <item name="android:navigationBarColor">#070d1b</item>
+              </style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/values-v31/styles.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
+                  <item name="android:windowBackground">@drawable/splash</item>
+                  <item name="android:windowSplashScreenBackground">#070d1b</item>
+                  <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>
+                  <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+                  <item name="android:statusBarColor">#070d1b</item>
+                  <item name="android:navigationBarColor">#070d1b</item>
+              </style>
+          </resources>
+          EOF
+
+          rm -f android/app/src/main/res/drawable-*/splash.png android/app/src/main/res/drawable/splash.png
+
+      - name: Generate Adaptive & Legacy Android App Icons (Zero White Spacing)
         run: |
           if [ ! -f "icon-512.png" ]; then exit 0; fi
           pip install --quiet pillow
@@ -139,6 +209,7 @@ jobs:
           from PIL import Image
 
           src = Image.open('icon-512.png').convert('RGBA')
+          bg_color = (7, 13, 27, 255)
           res_dir = 'android/app/src/main/res'
           densities = {
               'mipmap-mdpi': 48,
@@ -150,19 +221,21 @@ jobs:
           for folder, size in densities.items():
               out_dir = os.path.join(res_dir, folder)
               os.makedirs(out_dir, exist_ok=True)
-              icon = src.resize((size, size), Image.LANCZOS)
-              icon.save(os.path.join(out_dir, 'ic_launcher.png'))
-              icon.save(os.path.join(out_dir, 'ic_launcher_round.png'))
+              legacy = Image.new('RGBA', (size, size), bg_color)
+              legacy_fg = src.resize((size, size), Image.LANCZOS)
+              legacy.paste(legacy_fg, (0, 0), legacy_fg)
+              legacy.save(os.path.join(out_dir, 'ic_launcher.png'))
+              legacy.save(os.path.join(out_dir, 'ic_launcher_round.png'))
               fg_size = int(size * 108 / 48)
-              canvas = Image.new('RGBA', (fg_size, fg_size), (0, 0, 0, 0))
-              inner = int(fg_size * 0.68)
+              canvas = Image.new('RGBA', (fg_size, fg_size), bg_color)
+              inner = int(fg_size * 0.72)
               resized = src.resize((inner, inner), Image.LANCZOS)
               offset = (fg_size - inner) // 2
               canvas.paste(resized, (offset, offset), resized)
               canvas.save(os.path.join(out_dir, 'ic_launcher_foreground.png'))
           PYEOF
 
-      - name: Configure Native FLAG_SECURE, GoogleAuth & Privacy Cover in MainActivity.java
+      - name: Configure Native FLAG_SECURE, GoogleAuth & Smooth Privacy Cover in MainActivity.java
         run: |
           cat << 'EOF' > android/app/src/main/java/com/sollo/erp/MainActivity.java
           package com.sollo.erp;
@@ -184,8 +257,22 @@ jobs:
               private final Runnable hideCoverRunnable = new Runnable() {
                   @Override
                   public void run() {
-                      if (privacyCover != null) {
-                          privacyCover.setVisibility(View.GONE);
+                      if (privacyCover != null && !wasPaused) {
+                          privacyCover.animate().cancel();
+                          privacyCover.setClickable(false);
+                          privacyCover.animate()
+                              .alpha(0f)
+                              .setDuration(140)
+                              .withEndAction(new Runnable() {
+                                  @Override
+                                  public void run() {
+                                      if (privacyCover != null && !wasPaused) {
+                                          privacyCover.setVisibility(View.GONE);
+                                          privacyCover.setAlpha(1f);
+                                      }
+                                  }
+                              })
+                              .start();
                       }
                   }
               };
@@ -194,9 +281,14 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(GoogleAuth.class);
                   super.onCreate(savedInstanceState);
+                  int darkBg = Color.parseColor("#070d1b");
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                  getWindow().getDecorView().setBackgroundColor(darkBg);
+                  if (getBridge() != null && getBridge().getWebView() != null) {
+                      getBridge().getWebView().setBackgroundColor(darkBg);
+                  }
                   privacyCover = new View(this);
-                  privacyCover.setBackgroundColor(Color.parseColor("#070d1b"));
+                  privacyCover.setBackgroundColor(darkBg);
                   privacyCover.setVisibility(View.GONE);
                   privacyCover.setClickable(true);
                   privacyCover.setFocusable(true);
@@ -213,6 +305,9 @@ jobs:
                   wasPaused = true;
                   mainHandler.removeCallbacks(hideCoverRunnable);
                   if (privacyCover != null) {
+                      privacyCover.animate().cancel();
+                      privacyCover.setAlpha(1f);
+                      privacyCover.setClickable(true);
                       privacyCover.bringToFront();
                       privacyCover.setVisibility(View.VISIBLE);
                   }
@@ -224,7 +319,7 @@ jobs:
                   if (wasPaused && privacyCover != null) {
                       wasPaused = false;
                       mainHandler.removeCallbacks(hideCoverRunnable);
-                      mainHandler.postDelayed(hideCoverRunnable, 220);
+                      mainHandler.postDelayed(hideCoverRunnable, 150);
                   }
               }
           }
