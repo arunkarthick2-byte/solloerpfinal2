@@ -8396,9 +8396,31 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
         }).join('');
         overlay.innerHTML = `<div class="sub-modal-card" onclick="event.stopPropagation()" style="width: 86%; max-width: 340px; max-height: 75vh; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden;"><div style="padding: 18px 20px; font-size: 17px; font-weight: 800; color: var(--md-on-surface); border-bottom: 1px solid var(--md-outline-variant); display: flex; justify-content: space-between; align-items: center;"><span>Analytics Period</span><button type="button" class="tap-target drilldown-close-btn" aria-label="Close" onclick="const el=document.getElementById('ai-analytics-modal-select'); if(el && window.closeSolloModalWithMorph) window.closeSolloModalWithMorph(el); else if(el) el.remove();"><span class="material-symbols-outlined" style="font-size: 20px; font-weight: 700;">close</span></button></div><div style="flex: 1; overflow-y: auto; padding: 4px 0;">${optsHtml}</div></div>`;
         const morphSrc = document.getElementById('deep-analytics-period-badge');
+        const swapCard = (swapFromOverlay && swapFromOverlay.isConnected) ? (swapFromOverlay.querySelector('.sollo-mp-card, .sub-modal-card') || swapFromOverlay.firstElementChild) : null;
+        const fromEl = swapCard || morphSrc;
+        const card = overlay.querySelector('.sub-modal-card, .sollo-mp-card') || overlay.firstElementChild;
         if (morphSrc && morphSrc.isConnected) overlay._morphSource = morphSrc;
-        if (swapFromOverlay && swapFromOverlay.isConnected) swapFromOverlay.remove();
-        document.body.appendChild(overlay);
+        if (document.startViewTransition && card && fromEl && fromEl.isConnected && fromEl.offsetParent !== null) {
+            fromEl.style.viewTransitionName = 'app-morph';
+            card.style.viewTransitionName = '';
+            const vt = document.startViewTransition(() => {
+                fromEl.style.viewTransitionName = '';
+                if (swapFromOverlay && swapFromOverlay.isConnected) swapFromOverlay.remove();
+                document.body.appendChild(overlay);
+                card.style.viewTransitionName = 'app-morph';
+            });
+            vt.finished.then(() => {
+                card.style.viewTransitionName = '';
+            }).catch(() => {
+                fromEl.style.viewTransitionName = '';
+                card.style.viewTransitionName = '';
+                if (swapFromOverlay && swapFromOverlay.isConnected) swapFromOverlay.remove();
+                if (!overlay.isConnected) document.body.appendChild(overlay);
+            });
+        } else {
+            if (swapFromOverlay && swapFromOverlay.isConnected) swapFromOverlay.remove();
+            document.body.appendChild(overlay);
+        }
     },
     applyDeepAnalyticsFilter: (mode, customVal) => {
         const modal = document.getElementById('ai-analytics-modal-select');

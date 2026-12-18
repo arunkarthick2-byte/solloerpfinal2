@@ -434,17 +434,34 @@ const UI = {
     },
 
     toggleDarkMode: function() {
-        const isDark = document.body.classList.toggle('dark-mode');
-        localStorage.setItem('sollo_theme_preference', isDark ? 'dark' : 'light');
-        
-        UI.setStatusBarColor(isDark ? '#121212' : '#FFFFFF');
-        
+        const applyToggle = () => {
+            const isDark = document.body.classList.toggle('dark-mode');
+            localStorage.setItem('sollo_theme_preference', isDark ? 'dark' : 'light');
+            UI.setStatusBarColor(isDark ? '#121212' : '#FFFFFF');
+            UI._dashDirty = true;
+            if (UI._lastChartData) UI._pendingChartData = UI._lastChartData;
+            if (document.getElementById('tab-dashboard') && document.getElementById('tab-dashboard').classList.contains('active-screen')) {
+                if (typeof window.UI.renderDashboard === 'function') window.UI.renderDashboard();
+            }
+        };
         if (window.UI && window.UI.triggerHaptic) window.UI.triggerHaptic('medium');
-        UI._dashDirty = true;
-        if (UI._lastChartData) UI._pendingChartData = UI._lastChartData;
-        if (document.getElementById('tab-dashboard') && document.getElementById('tab-dashboard').classList.contains('active-screen')) {
-            if (typeof window.UI.renderDashboard === 'function') window.UI.renderDashboard();
+        if (!document.startViewTransition) {
+            applyToggle();
+            return;
         }
+        const xy = window._solloLastTapXY || { x: window.innerWidth - 48, y: 56 };
+        const maxR = Math.hypot(Math.max(xy.x, window.innerWidth - xy.x), Math.max(xy.y, window.innerHeight - xy.y));
+        document.documentElement.classList.add('sollo-theme-ripple');
+        const vt = document.startViewTransition(applyToggle);
+        vt.ready.then(() => {
+            document.documentElement.animate(
+                { clipPath: [`circle(0px at ${xy.x}px ${xy.y}px)`, `circle(${Math.ceil(maxR)}px at ${xy.x}px ${xy.y}px)`] },
+                { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+            );
+        }).catch(() => {});
+        vt.finished.finally(() => {
+            document.documentElement.classList.remove('sollo-theme-ripple');
+        });
     },
 
     triggerError: (elementId) => {
@@ -946,7 +963,7 @@ const UI = {
         };
 
         const rawTap = (UI.state.lastTappedTrigger && (Date.now() - (UI.state.lastTappedAt || 0) < 2500)) ? UI.state.lastTappedTrigger : null;
-        const recentTap = (rawTap && !rawTap.closest('.activity-header, .sheet-header')) ? rawTap : null;
+        const recentTap = (rawTap && (!rawTap.closest('.activity-header, .sheet-header') || rawTap.closest('#btn-edit-ledger, #action-edit-item-ledger, #overview-top-actions'))) ? rawTap : null;
         const morphCard = (UI.state.lastClickedCard && UI.state.lastClickedCard.isConnected && UI.state.lastClickedCard.offsetParent !== null) ? UI.state.lastClickedCard : ((recentTap && recentTap.isConnected && recentTap.offsetParent !== null) ? recentTap : null);
         UI.state.lastClickedCard = null;
         UI.state.lastTappedTrigger = null;
@@ -3057,7 +3074,9 @@ const UI = {
             const netCard = document.getElementById('cashbook-total-net');
             if (netCard) {
                 const netVal = totalIn - totalOut;
-                netCard.textContent = `${netVal < 0 ? '-' : '+'}\u20B9${Math.abs(netVal).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                const curNet = parseFloat(netCard.dataset.animVal || netCard.innerText.replace(/[^\d.-]/g, '')) || 0;
+                if (window.animateCurrency) window.animateCurrency('cashbook-total-net', curNet, netVal, 500, true);
+                else netCard.textContent = `${netVal < 0 ? '-' : '+'}\u20B9${Math.abs(netVal).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                 netCard.style.color = netVal >= 0 ? 'var(--md-success)' : 'var(--md-error)';
             }
 
@@ -3812,24 +3831,19 @@ const UI = {
         if (document.getElementById('sheet-fulfillment-bucket') && window._activeFulfillmentBucket && window.app && typeof window.app.openFulfillmentBucketModal === 'function') {
             window.app.openFulfillmentBucketModal(window._activeFulfillmentBucket.statusKey, window._activeFulfillmentBucket.title, true);
         }
-        if(document.getElementById('dash-orders-open')) document.getElementById('dash-orders-open').innerHTML = `
-            <span style="display: inline-flex; align-items: center; gap: 8px;">
-                <span style="font-size: 11px; color: var(--md-error); background: rgba(186, 26, 26, 0.08); padding: 2px 8px; border-radius: 999px; font-weight: 800;">${openCount} Orders</span>
-                <strong style="font-size: 15px; color: var(--md-error); font-weight: 800; font-variant-numeric: tabular-nums;">\u20B9${openOrders.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</strong>
-            </span>
-        `;
-        if(document.getElementById('dash-orders-shipped')) document.getElementById('dash-orders-shipped').innerHTML = `
-            <span style="display: inline-flex; align-items: center; gap: 8px;">
-                <span style="font-size: 11px; color: #f57f17; background: rgba(245, 127, 23, 0.1); padding: 2px 8px; border-radius: 999px; font-weight: 800;">${shippedCount} Orders</span>
-                <strong style="font-size: 15px; color: #f57f17; font-weight: 800; font-variant-numeric: tabular-nums;">\u20B9${shippedOrders.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</strong>
-            </span>
-        `;
-        if(document.getElementById('dash-orders-completed')) document.getElementById('dash-orders-completed').innerHTML = `
-            <span style="display: inline-flex; align-items: center; gap: 8px;">
-                <span style="font-size: 11px; color: var(--md-success); background: rgba(20, 108, 46, 0.08); padding: 2px 8px; border-radius: 999px; font-weight: 800;">${completedCount} Orders</span>
-                <strong style="font-size: 15px; color: var(--md-success); font-weight: 800; font-variant-numeric: tabular-nums;">\u20B9${completedOrders.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</strong>
-            </span>
-        `;
+        const animPipe = (wrapId, valId, count, target, color, bg) => {
+            const w = document.getElementById(wrapId);
+            if (!w) return;
+            const prevEl = document.getElementById(valId);
+            const prevVal = prevEl ? (parseFloat(prevEl.dataset.animVal || prevEl.innerText.replace(/[^\d.-]/g, '')) || 0) : 0;
+            w.innerHTML = `<span style="display: inline-flex; align-items: center; gap: 8px;"><span style="font-size: 11px; color: ${color}; background: ${bg}; padding: 2px 8px; border-radius: 999px; font-weight: 800;">${count} Orders</span><strong id="${valId}" style="font-size: 15px; color: ${color}; font-weight: 800; font-variant-numeric: tabular-nums;">₹${prevVal.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</strong></span>`;
+            const nextEl = document.getElementById(valId);
+            if (nextEl) nextEl.dataset.animVal = String(prevVal);
+            if (window.animateCurrency) window.animateCurrency(valId, prevVal, target, 360);
+        };
+        animPipe('dash-orders-open', 'dash-orders-open-val', openCount, openOrders, 'var(--md-error)', 'rgba(186, 26, 26, 0.08)');
+        animPipe('dash-orders-shipped', 'dash-orders-shipped-val', shippedCount, shippedOrders, '#f57f17', 'rgba(245, 127, 23, 0.1)');
+        animPipe('dash-orders-completed', 'dash-orders-completed-val', completedCount, completedOrders, 'var(--md-success)', 'rgba(20, 108, 46, 0.08)');
         
         
         // ==========================================
@@ -5386,7 +5400,7 @@ const UI = {
         }
         const skipMorph = sheetId === 'sheet-install-app';
         const rawSheetTap = (!morphSource && !skipMorph && UI.state.lastTappedTrigger && (Date.now() - (UI.state.lastTappedAt || 0) < 2500)) ? UI.state.lastTappedTrigger : null;
-        const autoSrc = (rawSheetTap && !rawSheetTap.closest('.activity-header, .sheet-header')) ? rawSheetTap : null;
+        const autoSrc = (rawSheetTap && (!rawSheetTap.closest('.activity-header, .sheet-header') || rawSheetTap.closest('#deep-analytics-period-badge'))) ? rawSheetTap : null;
         const activeMorphSource = morphSource || autoSrc;
         UI.state.lastTappedTrigger = null;
         const activeToast = document.getElementById('sollo-premium-toast');
@@ -7267,9 +7281,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 const navItem = e.target.closest('.nav-item');
                 if (!navItem) return;
 
-                // 🚨 STABILITY FIX: If the tab is already active, do absolutely nothing!
-                // Prevents the screen from glitching or reloading if the user double-taps the current tab.
-                if (navItem.classList.contains('active')) return;
+                if (navItem.classList.contains('active')) {
+                    const mainContainer = document.querySelector('.main-content');
+                    if (mainContainer && mainContainer.scrollTop > 10) {
+                        mainContainer.scrollTo({ top: 0, behavior: 'smooth' });
+                        window._savedDashScroll = null;
+                        const btt = document.getElementById('sollo-back-to-top');
+                        if (btt) btt.classList.remove('visible');
+                        if (window.UI && typeof window.UI.vibrate === 'function') window.UI.vibrate('light');
+                    }
+                    return;
+                }
 
                 // Extract our clean data attributes
                 const tabId = navItem.getAttribute('data-tab');
@@ -7962,44 +7984,40 @@ document.addEventListener('pointerdown', (e) => {
 // ==========================================
 // ENTERPRISE UX: LIVE CURRENCY ROLLING ENGINE
 // ==========================================
-window.animateCurrency = function(elementId, start, end, duration) {
+window.animateCurrency = function(elementId, start, end, duration, showPlus) {
     const obj = document.getElementById(elementId);
     if (!obj) return;
     if (obj._animFrame) {
         window.cancelAnimationFrame(obj._animFrame);
         obj._animFrame = null;
     }
-    
-    // If the number is zero or negative, just show it instantly (don't animate)
-    if (end <= 0 || Math.abs(start - end) < 0.01) {
-        obj.innerText = '₹' + end.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fromVal = (obj.dataset && obj.dataset.animVal !== undefined && !isNaN(parseFloat(obj.dataset.animVal))) ? parseFloat(obj.dataset.animVal) : (parseFloat(start) || 0);
+    const toVal = parseFloat(end) || 0;
+    const fmtVal = (v) => {
+        const clean = Math.abs(v) < 0.005 ? 0 : v;
+        const sign = clean < 0 ? '-' : (showPlus && clean > 0 ? '+' : '');
+        return sign + '₹' + Math.abs(clean).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+    if (document.hidden || Math.abs(fromVal - toVal) < 0.01) {
+        obj.dataset.animVal = String(toVal);
+        obj.innerText = fmtVal(toVal);
         return;
     }
-
+    const dur = Math.max(180, duration || 340);
     let startTimestamp = null;
     const step = (timestamp) => {
         if (!startTimestamp) startTimestamp = timestamp;
-        const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-        
-        // Premium Ease-Out Math: Starts counting blazing fast, then smoothly slows down as it reaches the target
+        const progress = Math.min((timestamp - startTimestamp) / dur, 1);
         const easeOutQuart = 1 - Math.pow(1 - progress, 4);
-        const currentVal = (easeOutQuart * (end - start) + start);
-        
-        // Format natively with commas on the fly!
-        obj.innerText = '₹' + currentVal.toLocaleString('en-IN', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        });
-        
+        const currentVal = fromVal + (toVal - fromVal) * easeOutQuart;
+        obj.dataset.animVal = String(currentVal);
+        obj.innerText = fmtVal(currentVal);
         if (progress < 1) {
             obj._animFrame = window.requestAnimationFrame(step);
         } else {
             obj._animFrame = null;
-            // Lock the exact final number perfectly at the end
-            obj.innerText = '₹' + end.toLocaleString('en-IN', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
+            obj.dataset.animVal = String(toVal);
+            obj.innerText = fmtVal(toVal);
         }
     };
     obj._animFrame = window.requestAnimationFrame(step);
@@ -8683,7 +8701,9 @@ document.addEventListener('visibilitychange', () => {
             lockScreen.style.opacity = '1';
             lockScreen.style.display = 'flex';
             void lockScreen.offsetWidth;
-        } else if (lockScreen) {
+            return;
+        }
+        if (lockScreen) {
             lockScreen.style.transition = 'none';
             lockScreen.style.opacity = '0';
             lockScreen.style.display = 'none';
@@ -9413,7 +9433,7 @@ window.openInvoiceOverview = function(type, id) {
         // 8. Top Actions (Removed UI.closeActivity so tapping "Close" in the edit form returns you here!)
         document.getElementById('overview-top-actions').innerHTML = `
             <span class="material-symbols-outlined tap-target" style="color: var(--md-on-surface);" onclick="if(window.app) { window.app.state.currentEditId = '${doc.id}'; window.app.generatePDF('${type}'); }">visibility</span>
-            <span class="material-symbols-outlined tap-target" style="color: var(--md-on-surface);" onclick="if(window.app) window.app.openForm('${type}', '${doc.id}', '${doc.documentType || ''}')">edit</span>
+            <span class="material-symbols-outlined tap-target" style="color: var(--md-on-surface);" onclick="if(window.UI){window.UI.state.lastClickedCard=this;} if(window.app) window.app.openForm('${type}', '${doc.id}', '${doc.documentType || ''}')">edit</span>
         `;
 
         // 9. Bottom Actions (Streamlined: WhatsApp, Record Payment, More Options)
@@ -10485,5 +10505,60 @@ document.addEventListener('click', function(e) {
                 if (modal.isConnected) modal.remove();
             });
         }, true);
+    }
+})();
+(function initSolloFlagshipEffects() {
+    if (window._solloFlagshipFxInit) return;
+    window._solloFlagshipFxInit = true;
+    document.addEventListener('pointerdown', (e) => {
+        window._solloLastTapXY = { x: Math.round(e.clientX), y: Math.round(e.clientY) };
+    }, { passive: true, capture: true });
+    const style = document.createElement('style');
+    style.id = 'sollo-flagship-fx-style';
+    style.textContent = 'html.sollo-theme-ripple::view-transition-old(root),html.sollo-theme-ripple::view-transition-new(root){animation:none !important;mix-blend-mode:normal !important;}html.sollo-theme-ripple::view-transition-new(root){z-index:9999;}#app-shell{transition:transform 0.36s cubic-bezier(0.32,0.72,0,1),border-radius 0.36s cubic-bezier(0.32,0.72,0,1),filter 0.36s ease !important;transform-origin:center top;}#app-shell.sollo-depth-back{transform:scale(0.965) translate3d(0,6px,0) !important;border-radius:18px !important;overflow:hidden !important;filter:brightness(0.92) !important;}body.dark-mode #app-shell.sollo-depth-back{filter:brightness(0.84) !important;}#main-bottom-nav.sollo-pill-ready{position:relative;}html body #main-bottom-nav.sollo-pill-ready .nav-item.active > .material-symbols-outlined:not(#_):not(#__):not(#___),html body.dark-mode #main-bottom-nav.sollo-pill-ready .nav-item.active > .material-symbols-outlined:not(#_):not(#__):not(#___){background:transparent !important;}#sollo-nav-pill{position:absolute;top:0;left:0;border-radius:999px;background:rgba(0,97,164,0.13);pointer-events:none;z-index:0;opacity:0;transition:transform 0.36s cubic-bezier(0.34,1.35,0.64,1),width 0.28s ease,height 0.28s ease,opacity 0.2s ease;}body.dark-mode #sollo-nav-pill{background:rgba(96,165,250,0.2);}#main-bottom-nav.sollo-pill-ready .nav-item{position:relative;z-index:1;}';
+    document.head.appendChild(style);
+    let depthRaf = false;
+    const syncDepthBack = () => {
+        if (depthRaf) return;
+        depthRaf = true;
+        requestAnimationFrame(() => {
+            depthRaf = false;
+            const shell = document.getElementById('app-shell');
+            if (!shell) return;
+            const hasSheet = !!document.querySelector('.bottom-sheet.open');
+            const hasActivity = !!document.querySelector('.activity-screen.open');
+            shell.classList.toggle('sollo-depth-back', hasSheet && !hasActivity);
+        });
+    };
+    const depthObs = new MutationObserver(syncDepthBack);
+    depthObs.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+    const nav = document.getElementById('main-bottom-nav');
+    if (nav) {
+        const pill = document.createElement('div');
+        pill.id = 'sollo-nav-pill';
+        nav.prepend(pill);
+        nav.classList.add('sollo-pill-ready');
+        const movePill = (instant) => {
+            const activeIcon = nav.querySelector('.nav-item.active > .material-symbols-outlined');
+            if (!activeIcon) return;
+            const navRect = nav.getBoundingClientRect();
+            const iconRect = activeIcon.getBoundingClientRect();
+            if (!navRect.width || !iconRect.width) return;
+            const x = iconRect.left - navRect.left;
+            const y = iconRect.top - navRect.top;
+            if (instant) pill.style.transition = 'none';
+            pill.style.width = iconRect.width + 'px';
+            pill.style.height = iconRect.height + 'px';
+            pill.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+            pill.style.opacity = '1';
+            if (instant) {
+                void pill.offsetWidth;
+                pill.style.transition = '';
+            }
+        };
+        requestAnimationFrame(() => movePill(true));
+        window.addEventListener('resize', () => movePill(true), { passive: true });
+        const navObs = new MutationObserver(() => requestAnimationFrame(() => movePill(false)));
+        navObs.observe(nav, { attributes: true, attributeFilter: ['class'], subtree: true });
     }
 })();

@@ -1399,7 +1399,10 @@ Data & Security</strong>
 
         const clearAnyStuckBlur = () => {
             const shell = document.getElementById('app-shell');
-            if (shell) shell.classList.remove('privacy-blur-active');
+            if (shell) {
+                shell.classList.remove('privacy-blur-active');
+                shell.style.visibility = 'visible';
+            }
             const sheetOverlay = document.getElementById('sheet-overlay');
             const openSheets = document.querySelectorAll('.bottom-sheet.open');
             if (sheetOverlay && openSheets.length === 0) {
