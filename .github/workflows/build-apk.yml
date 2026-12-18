@@ -107,10 +107,10 @@ jobs:
                 "scopes": [
                   "profile",
                   "email",
-                  "https://www.googleapis.com/auth/drive.appdata",
                   "https://www.googleapis.com/auth/drive.file"
                 ],
                 "serverClientId": "965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com",
+                "androidClientId": "965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com",
                 "forceCodeForRefreshToken": true
               }
             }
@@ -118,6 +118,17 @@ jobs:
           EOF
           npx cap add android
           npx cap sync android
+
+      - name: Configure GoogleAuth server_client_id in strings.xml
+        run: |
+          python3 - << 'PYEOF'
+          p = 'android/app/src/main/res/values/strings.xml'
+          txt = open(p, 'r', encoding='utf-8').read()
+          entry = '    <string name="server_client_id">965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com</string>\n'
+          if 'server_client_id' not in txt:
+              txt = txt.replace('</resources>', entry + '</resources>', 1)
+          open(p, 'w', encoding='utf-8').write(txt)
+          PYEOF
 
       - name: Generate Adaptive & Legacy Android App Icons
         run: |
@@ -151,7 +162,7 @@ jobs:
               canvas.save(os.path.join(out_dir, 'ic_launcher_foreground.png'))
           PYEOF
 
-      - name: Configure Native FLAG_SECURE & Privacy Cover in MainActivity.java
+      - name: Configure Native FLAG_SECURE, GoogleAuth & Privacy Cover in MainActivity.java
         run: |
           cat << 'EOF' > android/app/src/main/java/com/sollo/erp/MainActivity.java
           package com.sollo.erp;
@@ -163,6 +174,7 @@ jobs:
           import android.view.View;
           import android.view.ViewGroup;
           import android.view.WindowManager;
+          import com.codetrixstudio.capacitor.GoogleAuth.GoogleAuth;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
@@ -180,6 +192,7 @@ jobs:
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(GoogleAuth.class);
                   super.onCreate(savedInstanceState);
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
                   privacyCover = new View(this);
