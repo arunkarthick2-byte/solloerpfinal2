@@ -6058,47 +6058,54 @@ if (type === 'sales' && data.documentType !== 'return' && data.status === 'Compl
         const splitSrc = (window.UI && UI.state && UI.state.lastTappedTrigger && UI.state.lastTappedTrigger.isConnected && UI.state.lastTappedTrigger.offsetParent !== null) ? UI.state.lastTappedTrigger : null;
         if (splitModal) {
             splitModal._morphSource = splitSrc;
-            if (splitSrc) {
-                const sr = splitSrc.getBoundingClientRect();
-                splitModal.classList.add('open');
-                const cr = splitModal.getBoundingClientRect();
-                if (sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
-                    const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
-                    const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
-                    const sx = Math.max(0.25, Math.min(1.5, sr.width / cr.width));
-                    const sy = Math.max(0.25, Math.min(1.5, sr.height / cr.height));
-                    splitModal.style.setProperty('transition', 'none', 'important');
-                    splitModal.style.setProperty('transform', 'translate3d(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px), 0) scale(' + sx + ', ' + sy + ')', 'important');
-                    splitModal.style.setProperty('opacity', '0.5', 'important');
+            const sr = splitSrc ? splitSrc.getBoundingClientRect() : null;
+            splitModal.style.setProperty('transition', 'none', 'important');
+            splitModal.style.setProperty('opacity', '0', 'important');
+            splitModal.style.setProperty('backface-visibility', 'hidden', 'important');
+            splitModal.style.setProperty('-webkit-backface-visibility', 'hidden', 'important');
+            if (splitOv) {
+                splitOv.style.setProperty('transition', 'none', 'important');
+                splitOv.style.setProperty('opacity', '0', 'important');
+            }
+            splitModal.classList.add('open');
+            const cr = splitModal.getBoundingClientRect();
+            let originVal = 'center center';
+            let startTf = 'translate3d(-50%, -50%, 0) scale(0.86, 0.86)';
+            if (sr && sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+                const ox = Math.round(Math.max(-80, Math.min(cr.width + 80, (sr.left + sr.width / 2) - cr.left)));
+                const oy = Math.round(Math.max(-180, Math.min(cr.height + 180, (sr.top + sr.height / 2) - cr.top)));
+                originVal = ox + 'px ' + oy + 'px';
+                startTf = 'translate3d(-50%, -50%, 0) scale(0.46, 0.46)';
+            }
+            splitModal.style.setProperty('transform-origin', originVal, 'important');
+            splitModal.style.setProperty('transform', startTf, 'important');
+            splitModal.style.setProperty('will-change', 'transform, opacity', 'important');
+            void splitModal.offsetWidth;
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    if (splitModal._morphClosing) return;
+                    splitModal.style.setProperty('transition', 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease-out', 'important');
+                    splitModal.style.setProperty('transform', 'translate3d(-50%, -50%, 0) scale(1, 1)', 'important');
+                    splitModal.style.setProperty('opacity', '1', 'important');
                     if (splitOv) {
-                        splitOv.style.setProperty('transition', 'none', 'important');
-                        splitOv.style.setProperty('opacity', '0', 'important');
+                        splitOv.style.setProperty('transition', 'opacity 0.24s ease-out', 'important');
+                        splitOv.style.setProperty('opacity', '1', 'important');
                     }
-                    void splitModal.offsetWidth;
-                    requestAnimationFrame(() => {
-                        splitModal.style.setProperty('transition', 'transform 0.24s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.18s ease-out', 'important');
-                        splitModal.style.setProperty('transform', 'translate3d(-50%, -50%, 0) scale(1, 1)', 'important');
-                        splitModal.style.setProperty('opacity', '1', 'important');
-                        if (splitOv) {
-                            splitOv.style.setProperty('transition', 'opacity 0.2s ease-out', 'important');
-                            splitOv.style.setProperty('opacity', '1', 'important');
-                        }
-                    });
                     setTimeout(() => {
                         if (!splitModal._morphClosing) {
                             splitModal.style.removeProperty('transition');
                             splitModal.style.removeProperty('transform');
+                            splitModal.style.removeProperty('transform-origin');
                             splitModal.style.removeProperty('opacity');
+                            splitModal.style.removeProperty('will-change');
                             if (splitOv) {
                                 splitOv.style.removeProperty('transition');
                                 splitOv.style.removeProperty('opacity');
                             }
                         }
-                    }, 270);
-                }
-            } else {
-                setTimeout(() => splitModal.classList.add('open'), 10);
-            }
+                    }, 340);
+                });
+            });
         }
         const cleanup = (onDone) => {
             const m = document.getElementById('split-tender-modal');
@@ -6113,32 +6120,42 @@ if (type === 'sales' && data.documentType !== 'return' && data.status === 'Compl
             m._morphSource = null;
             m.style.pointerEvents = 'none';
             if (ov) ov.style.pointerEvents = 'none';
-            if (src && src.isConnected && src.offsetParent !== null) {
-                const cr = m.getBoundingClientRect();
-                const sr = src.getBoundingClientRect();
-                if (sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
-                    const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
-                    const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
-                    const sx = Math.max(0.25, Math.min(1.5, sr.width / cr.width));
-                    const sy = Math.max(0.25, Math.min(1.5, sr.height / cr.height));
-                    m.style.setProperty('transition', 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease-in', 'important');
-                    m.style.setProperty('transform', 'translate3d(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px), 0) scale(' + sx + ', ' + sy + ')', 'important');
+            const cr = m.getBoundingClientRect();
+            const sr = (src && src.isConnected && src.offsetParent !== null) ? src.getBoundingClientRect() : null;
+            let originVal = 'center center';
+            let endTf = 'translate3d(-50%, -50%, 0) scale(0.86, 0.86)';
+            if (sr && sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+                const ox = Math.round(Math.max(-80, Math.min(cr.width + 80, (sr.left + sr.width / 2) - cr.left)));
+                const oy = Math.round(Math.max(-180, Math.min(cr.height + 180, (sr.top + sr.height / 2) - cr.top)));
+                originVal = ox + 'px ' + oy + 'px';
+                endTf = 'translate3d(-50%, -50%, 0) scale(0.46, 0.46)';
+            }
+            m.style.setProperty('transform-origin', originVal, 'important');
+            m.style.setProperty('backface-visibility', 'hidden', 'important');
+            m.style.setProperty('-webkit-backface-visibility', 'hidden', 'important');
+            m.style.setProperty('will-change', 'transform, opacity', 'important');
+            m.style.setProperty('transition', 'none', 'important');
+            m.style.setProperty('transform', 'translate3d(-50%, -50%, 0) scale(1, 1)', 'important');
+            m.style.setProperty('opacity', '1', 'important');
+            void m.offsetWidth;
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    m.style.setProperty('transition', 'transform 0.26s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.18s ease-in 0.04s', 'important');
+                    m.style.setProperty('transform', endTf, 'important');
                     m.style.setProperty('opacity', '0', 'important');
                     if (ov) {
-                        ov.style.setProperty('transition', 'opacity 0.18s ease-in', 'important');
+                        ov.style.setProperty('transition', 'opacity 0.22s ease-out', 'important');
                         ov.style.setProperty('opacity', '0', 'important');
                     }
                     setTimeout(() => {
+                        m.style.setProperty('visibility', 'hidden', 'important');
+                        if (ov) ov.style.setProperty('visibility', 'hidden', 'important');
                         if (m.isConnected) m.remove();
                         if (ov && ov.isConnected) ov.remove();
                         if (onDone) onDone();
-                    }, 210);
-                    return;
-                }
-            }
-            m.remove();
-            if (ov) ov.remove();
-            if (onDone) onDone();
+                    }, 280);
+                });
+            });
         };
         document.getElementById('split-cancel-btn').onclick = () => { cleanup(() => resolve(false)); };
         document.getElementById('split-confirm-btn').onclick = () => {

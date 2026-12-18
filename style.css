@@ -14956,3 +14956,31 @@ html body #activity-account-form.open #form-account button[type="submit"]:not(#_
     min-height: 56px !important;
     height: 56px !important;
 }
+@keyframes solloItemSlideIn {
+    0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.98); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes solloTotalPulse {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+}
+html body #sales-items-body .item-entry-card:not(.drag-placeholder):not(#_),
+html body #purchase-items-body .item-entry-card:not(.drag-placeholder):not(#_) {
+    animation: solloItemSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+.sollo-mp-cell,
+.sollo-mp-nav,
+.flatpickr-day {
+    transition: transform 0.12s ease, background-color 0.16s ease, color 0.16s ease !important;
+}
+.sollo-mp-cell:active,
+.sollo-mp-nav:active,
+.flatpickr-day:active {
+    transform: scale(0.91) !important;
+}
+.sollo-total-pulse {
+    display: inline-block;
+    transform-origin: left center;
+    animation: solloTotalPulse 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}

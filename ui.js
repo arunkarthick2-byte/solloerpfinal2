@@ -1634,6 +1634,11 @@ const UI = {
             const currentStickyVal = parseFloat(stickyTotal.innerText.replace(/[^\d.-]/g, '')) || 0;
             if (window.animateCurrency) window.animateCurrency(`${prefix}-sticky-total`, currentStickyVal, roundedTotal, 300);
             else stickyTotal.innerHTML = `&#8377;${roundedTotal.toFixed(2)}`;
+            if (Math.abs(currentStickyVal - roundedTotal) > 0.005) {
+                stickyTotal.classList.remove('sollo-total-pulse');
+                void stickyTotal.offsetWidth;
+                stickyTotal.classList.add('sollo-total-pulse');
+            }
         }
         const stickyMeta = document.getElementById(`${prefix}-sticky-meta`);
         if (stickyMeta) {
@@ -9746,10 +9751,23 @@ document.addEventListener('click', (e) => {
 if (!window.UI) window.UI = {};
 
 
+window.solloHaptic = function(ms) {
+    try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(ms || 8); } catch (e) {}
+};
+if (!window._solloHapticBound) {
+    window._solloHapticBound = true;
+    document.addEventListener('click', function(e) {
+        if (!e.target || !e.target.closest) return;
+        if (e.target.closest('button[type="submit"], #sollo-mp-ok, .flatpickr-day:not(.flatpickr-disabled)')) {
+            window.solloHaptic(8);
+        }
+    }, true);
+}
 window.removeInvoiceItemCard = function(btn, prefix) {
     const card = btn && btn.closest ? btn.closest('.item-entry-card') : null;
     if (!card || card.dataset.removing === '1') return;
     card.dataset.removing = '1';
+    if (window.solloHaptic) window.solloHaptic(10);
     card.style.boxSizing = 'border-box';
     card.style.height = card.offsetHeight + 'px';
     card.style.overflow = 'hidden';
@@ -9782,7 +9800,8 @@ window.removeInvoiceItemCard = function(btn, prefix) {
 };
 window._solloFlipOpen = function(overlay, card, fromEl, swapFromOverlay) {
     const isSwap = !!(swapFromOverlay && swapFromOverlay.isConnected);
-    const canVt = !!(card && fromEl && fromEl.isConnected && fromEl.offsetParent !== null && document.startViewTransition);
+    const inFloating = !!(fromEl && fromEl.closest && fromEl.closest('.centered-modal, .bottom-sheet.open, .flatpickr-calendar'));
+    const canVt = !!(card && fromEl && fromEl.isConnected && fromEl.offsetParent !== null && !inFloating && document.startViewTransition);
     if (canVt) {
         try {
             document.querySelectorAll('[style*="view-transition-name"]').forEach(el => {
@@ -9831,15 +9850,15 @@ window._solloFlipOpen = function(overlay, card, fromEl, swapFromOverlay) {
     if (!overlay.isConnected) document.body.appendChild(overlay);
     if (!card) return;
     const cr = card.getBoundingClientRect();
-    let startTf = 'translate3d(0, 0, 0) scale(0.92, 0.92)';
+    let originVal = 'center center';
+    let startTf = 'translate3d(0, 0, 0) scale(0.86, 0.86)';
     if (sr && sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
-        const dx = Math.round((sr.left + sr.width / 2) - (cr.left + cr.width / 2));
-        const dy = Math.round((sr.top + sr.height / 2) - (cr.top + cr.height / 2));
-        const sx = Math.max(0.2, Math.min(1.5, sr.width / cr.width));
-        const sy = Math.max(0.2, Math.min(1.5, sr.height / cr.height));
-        startTf = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+        const ox = Math.round(Math.max(-80, Math.min(cr.width + 80, (sr.left + sr.width / 2) - cr.left)));
+        const oy = Math.round(Math.max(-180, Math.min(cr.height + 180, (sr.top + sr.height / 2) - cr.top)));
+        originVal = ox + 'px ' + oy + 'px';
+        startTf = 'translate3d(0, 0, 0) scale(0.52, 0.52)';
     }
-    card.style.setProperty('transform-origin', 'center center', 'important');
+    card.style.setProperty('transform-origin', originVal, 'important');
     card.style.setProperty('transform', startTf, 'important');
     card.style.setProperty('will-change', 'transform, opacity', 'important');
     void card.offsetWidth;
@@ -9883,7 +9902,8 @@ window.closeSolloModalWithMorph = function(overlay, onAfterClose) {
         if (onAfterClose) onAfterClose();
         return;
     }
-    const canVt = !!(src && src.isConnected && src.offsetParent !== null && document.startViewTransition);
+    const inFloating = !!(src && src.closest && src.closest('.centered-modal, .bottom-sheet.open, .flatpickr-calendar'));
+    const canVt = !!(src && src.isConnected && src.offsetParent !== null && !inFloating && document.startViewTransition);
     if (canVt) {
         try {
             document.querySelectorAll('[style*="view-transition-name"]').forEach(el => {
@@ -9914,15 +9934,15 @@ window.closeSolloModalWithMorph = function(overlay, onAfterClose) {
     }
     const cr = card.getBoundingClientRect();
     const sr = (src && src.isConnected && src.offsetParent !== null) ? src.getBoundingClientRect() : null;
-    let endTf = 'translate3d(0, 0, 0) scale(0.92, 0.92)';
+    let originVal = 'center center';
+    let endTf = 'translate3d(0, 0, 0) scale(0.86, 0.86)';
     if (sr && sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
-        const dx = Math.round((sr.left + sr.width / 2) - (cr.left + cr.width / 2));
-        const dy = Math.round((sr.top + sr.height / 2) - (cr.top + cr.height / 2));
-        const sx = Math.max(0.2, Math.min(1.5, sr.width / cr.width));
-        const sy = Math.max(0.2, Math.min(1.5, sr.height / cr.height));
-        endTf = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+        const ox = Math.round(Math.max(-80, Math.min(cr.width + 80, (sr.left + sr.width / 2) - cr.left)));
+        const oy = Math.round(Math.max(-180, Math.min(cr.height + 180, (sr.top + sr.height / 2) - cr.top)));
+        originVal = ox + 'px ' + oy + 'px';
+        endTf = 'translate3d(0, 0, 0) scale(0.52, 0.52)';
     }
-    card.style.setProperty('transform-origin', 'center center', 'important');
+    card.style.setProperty('transform-origin', originVal, 'important');
     card.style.setProperty('backface-visibility', 'hidden', 'important');
     card.style.setProperty('-webkit-backface-visibility', 'hidden', 'important');
     card.style.setProperty('will-change', 'transform, opacity', 'important');
@@ -10543,6 +10563,7 @@ document.addEventListener('click', function(e) {
 (function() {
     window.openSubPopupWithMorph = function(popup, src) {
         if (!popup) return;
+        if (popup._morphTimer) { clearTimeout(popup._morphTimer); popup._morphTimer = null; }
         if (window.pushSolloHistoryState) window.pushSolloHistoryState();
         popup._flipClosing = false;
         popup.style.pointerEvents = '';
@@ -10550,37 +10571,57 @@ document.addEventListener('click', function(e) {
         const validSrc = (src && src.isConnected && src.offsetParent !== null) ? src : null;
         popup._morphSource = validSrc;
         const sr = validSrc ? validSrc.getBoundingClientRect() : null;
+        popup.style.removeProperty('visibility');
+        popup.style.setProperty('transition', 'none', 'important');
+        popup.style.setProperty('opacity', '0', 'important');
+        if (card) {
+            card.style.setProperty('transition', 'none', 'important');
+            card.style.setProperty('opacity', '0', 'important');
+            card.style.setProperty('backface-visibility', 'hidden', 'important');
+            card.style.setProperty('-webkit-backface-visibility', 'hidden', 'important');
+            card.style.removeProperty('transform');
+            card.style.removeProperty('transform-origin');
+        }
         popup.style.display = 'flex';
-        if (card && sr && sr.width > 0 && sr.height > 0) {
+        if (card) {
             const cr = card.getBoundingClientRect();
-            if (cr.width > 0 && cr.height > 0) {
-                const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
-                const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
-                const sx = Math.max(0.2, Math.min(1.5, sr.width / cr.width));
-                const sy = Math.max(0.2, Math.min(1.5, sr.height / cr.height));
-                card.style.setProperty('transition', 'none', 'important');
-                card.style.setProperty('transform', 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ')', 'important');
-                card.style.setProperty('opacity', '0.5', 'important');
-                popup.style.setProperty('transition', 'none', 'important');
-                popup.style.setProperty('opacity', '0', 'important');
-                void card.offsetWidth;
+            let originVal = 'center center';
+            let startTf = 'translate3d(0, 0, 0) scale(0.86, 0.86)';
+            if (sr && sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+                const ox = Math.round(Math.max(-80, Math.min(cr.width + 80, (sr.left + sr.width / 2) - cr.left)));
+                const oy = Math.round(Math.max(-180, Math.min(cr.height + 180, (sr.top + sr.height / 2) - cr.top)));
+                originVal = ox + 'px ' + oy + 'px';
+                startTf = 'translate3d(0, 0, 0) scale(0.46, 0.46)';
+            }
+            card.style.setProperty('transform-origin', originVal, 'important');
+            card.style.setProperty('transform', startTf, 'important');
+            card.style.setProperty('will-change', 'transform, opacity', 'important');
+            void card.offsetWidth;
+            requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
-                    card.style.setProperty('transition', 'transform 0.24s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.18s ease-out', 'important');
+                    if (popup._flipClosing) return;
+                    card.style.setProperty('transition', 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease-out', 'important');
                     card.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1, 1)', 'important');
                     card.style.setProperty('opacity', '1', 'important');
-                    popup.style.setProperty('transition', 'opacity 0.2s ease-out', 'important');
+                    popup.style.setProperty('transition', 'opacity 0.24s ease-out', 'important');
                     popup.style.setProperty('opacity', '1', 'important');
+                    popup._morphTimer = setTimeout(() => {
+                        popup._morphTimer = null;
+                        if (!popup._flipClosing) {
+                            card.style.removeProperty('transition');
+                            card.style.removeProperty('transform');
+                            card.style.removeProperty('transform-origin');
+                            card.style.removeProperty('opacity');
+                            card.style.removeProperty('will-change');
+                            popup.style.removeProperty('transition');
+                            popup.style.removeProperty('opacity');
+                        }
+                    }, 340);
                 });
-                setTimeout(() => {
-                    if (!popup._flipClosing) {
-                        card.style.removeProperty('transition');
-                        card.style.removeProperty('transform');
-                        card.style.removeProperty('opacity');
-                        popup.style.removeProperty('transition');
-                        popup.style.removeProperty('opacity');
-                    }
-                }, 270);
-            }
+            });
+        } else {
+            popup.style.removeProperty('transition');
+            popup.style.removeProperty('opacity');
         }
     };
     window.closeSubPopupWithMorph = function(popup, onInsideTransition) {
@@ -10590,37 +10631,58 @@ document.addEventListener('click', function(e) {
             return;
         }
         if (popup._flipClosing) return;
+        if (popup._morphTimer) { clearTimeout(popup._morphTimer); popup._morphTimer = null; }
         popup._flipClosing = true;
         const src = popup._morphSource;
         const card = popup.querySelector('.sub-modal-card');
         popup._morphSource = null;
         popup.style.pointerEvents = 'none';
-        if (card && src && src.isConnected && src.offsetParent !== null) {
+        if (card) {
             const cr = card.getBoundingClientRect();
-            const sr = src.getBoundingClientRect();
-            if (sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
-                const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
-                const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
-                const sx = Math.max(0.2, Math.min(1.5, sr.width / cr.width));
-                const sy = Math.max(0.2, Math.min(1.5, sr.height / cr.height));
-                card.style.setProperty('transition', 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease-in', 'important');
-                card.style.setProperty('transform', 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ')', 'important');
-                card.style.setProperty('opacity', '0', 'important');
-                popup.style.setProperty('transition', 'opacity 0.18s ease-in', 'important');
-                popup.style.setProperty('opacity', '0', 'important');
-                setTimeout(() => {
-                    if (typeof onInsideTransition === 'function') onInsideTransition();
-                    popup.style.display = 'none';
-                    popup.style.pointerEvents = '';
-                    card.style.removeProperty('transition');
-                    card.style.removeProperty('transform');
-                    card.style.removeProperty('opacity');
-                    popup.style.removeProperty('transition');
-                    popup.style.removeProperty('opacity');
-                    popup._flipClosing = false;
-                }, 210);
-                return;
+            const sr = (src && src.isConnected && src.offsetParent !== null) ? src.getBoundingClientRect() : null;
+            let originVal = 'center center';
+            let endTf = 'translate3d(0, 0, 0) scale(0.86, 0.86)';
+            if (sr && sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+                const ox = Math.round(Math.max(-80, Math.min(cr.width + 80, (sr.left + sr.width / 2) - cr.left)));
+                const oy = Math.round(Math.max(-180, Math.min(cr.height + 180, (sr.top + sr.height / 2) - cr.top)));
+                originVal = ox + 'px ' + oy + 'px';
+                endTf = 'translate3d(0, 0, 0) scale(0.46, 0.46)';
             }
+            card.style.setProperty('transform-origin', originVal, 'important');
+            card.style.setProperty('backface-visibility', 'hidden', 'important');
+            card.style.setProperty('-webkit-backface-visibility', 'hidden', 'important');
+            card.style.setProperty('will-change', 'transform, opacity', 'important');
+            card.style.setProperty('transition', 'none', 'important');
+            card.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1, 1)', 'important');
+            card.style.setProperty('opacity', '1', 'important');
+            void card.offsetWidth;
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    card.style.setProperty('transition', 'transform 0.26s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.18s ease-in 0.04s', 'important');
+                    card.style.setProperty('transform', endTf, 'important');
+                    card.style.setProperty('opacity', '0', 'important');
+                    popup.style.setProperty('transition', 'opacity 0.22s ease-out', 'important');
+                    popup.style.setProperty('opacity', '0', 'important');
+                    popup._morphTimer = setTimeout(() => {
+                        popup._morphTimer = null;
+                        popup.style.setProperty('visibility', 'hidden', 'important');
+                        card.style.setProperty('transition', 'none', 'important');
+                        popup.style.display = 'none';
+                        if (typeof onInsideTransition === 'function') onInsideTransition();
+                        popup.style.pointerEvents = '';
+                        card.style.removeProperty('transition');
+                        card.style.removeProperty('transform');
+                        card.style.removeProperty('transform-origin');
+                        card.style.removeProperty('opacity');
+                        card.style.removeProperty('will-change');
+                        popup.style.removeProperty('transition');
+                        popup.style.removeProperty('opacity');
+                        popup.style.removeProperty('visibility');
+                        popup._flipClosing = false;
+                    }, 280);
+                });
+            });
+            return;
         }
         if (typeof onInsideTransition === 'function') onInsideTransition();
         popup.style.display = 'none';
