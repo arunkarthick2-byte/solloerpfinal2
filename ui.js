@@ -11,7 +11,7 @@ if (!document._solloVTPatched) {
         document.querySelectorAll('[style*="view-transition-name"]').forEach(el => {
             el.style.viewTransitionName = '';
         });
-        document.documentElement.classList.remove('morph-open', 'morph-close', 'morph-close-row', 'morph-close-sheet', 'fp-closing', 'slide-left', 'slide-right');
+        document.documentElement.classList.remove('morph-open', 'morph-close', 'morph-close-row', 'morph-close-sheet', 'slide-left', 'slide-right');
     };
     window._solloSkipActiveVT = () => {
         if (_vtTimer) { clearTimeout(_vtTimer); _vtTimer = null; }
@@ -803,7 +803,7 @@ const UI = {
         if (splash && !splash.dataset.hiding) {
             splash.dataset.hiding = '1';
             const elapsed = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 1750;
-            const waitMs = Math.max(0, Math.round(2100 - elapsed));
+            const waitMs = Math.max(1200, Math.round(2100 - elapsed));
             setTimeout(() => {
                 if (UI.safeResizeChart) {
                     try { UI.safeResizeChart(false); } catch (e) {}
@@ -7594,6 +7594,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (window.app && window.app.recalculateAllStock) window.app.recalculateAllStock();
                         break;
                     case 'update':
+                        if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+                            if (window.Utils) window.Utils.showToast('Installed as Android APK. Install the latest APK build to update.');
+                            break;
+                        }
                         if (window.Utils) window.Utils.showToast('Checking for updates... 🔄');
                         localStorage.removeItem('sollo_last_tab');
                         if ('serviceWorker' in navigator) {
@@ -8496,9 +8500,16 @@ if (window.navigation) {
         const trapped = closeTopmostView();
         
         if (trapped) {
+            window.exitAppPrompted = false;
             window.history.pushState({ internalRoute: true }, '');
         } else {
-            if (!window.exitAppPrompted) {
+            const dashTab = document.getElementById('tab-dashboard');
+            const isOnNonHomeTab = dashTab && !dashTab.classList.contains('active-screen');
+            if (isOnNonHomeTab) {
+                window.exitAppPrompted = false;
+                if (window.UI) window.UI.switchTab('tab-dashboard', 'Home', document.getElementById('nav-dash'));
+                window.history.pushState({ internalRoute: true }, '');
+            } else if (!window.exitAppPrompted) {
                 window.exitAppPrompted = true;
                 if (window.Utils) window.Utils.showToast("Press back again to exit");
                 window.history.pushState({ internalRoute: true }, '');
@@ -9735,34 +9746,79 @@ document.addEventListener('click', (e) => {
 if (!window.UI) window.UI = {};
 
 
+window._solloFlipOpen = function(overlay, card, fromEl, swapFromOverlay) {
+    const sr = (fromEl && fromEl.isConnected && fromEl.offsetParent !== null) ? fromEl.getBoundingClientRect() : null;
+    const isSwap = !!(swapFromOverlay && swapFromOverlay.isConnected);
+    if (isSwap) swapFromOverlay.remove();
+    if (!overlay.isConnected) document.body.appendChild(overlay);
+    if (!card) return;
+    const cr = card.getBoundingClientRect();
+    if (sr && sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+        const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
+        const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
+        const sx = Math.max(0.2, Math.min(1.5, sr.width / cr.width));
+        const sy = Math.max(0.2, Math.min(1.5, sr.height / cr.height));
+        card.style.setProperty('transition', 'none', 'important');
+        card.style.setProperty('transform', 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ')', 'important');
+        card.style.setProperty('opacity', '0.5', 'important');
+        if (!isSwap) {
+            overlay.style.setProperty('transition', 'none', 'important');
+            overlay.style.setProperty('opacity', '0', 'important');
+        }
+        void card.offsetWidth;
+        requestAnimationFrame(() => {
+            card.style.setProperty('transition', 'transform 0.24s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.18s ease-out', 'important');
+            card.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1, 1)', 'important');
+            card.style.setProperty('opacity', '1', 'important');
+            if (!isSwap) {
+                overlay.style.setProperty('transition', 'opacity 0.2s ease-out', 'important');
+                overlay.style.setProperty('opacity', '1', 'important');
+            }
+        });
+        setTimeout(() => {
+            if (!overlay._flipClosing) {
+                card.style.removeProperty('transition');
+                card.style.removeProperty('transform');
+                card.style.removeProperty('opacity');
+                overlay.style.removeProperty('transition');
+                overlay.style.removeProperty('opacity');
+            }
+        }, 270);
+    }
+};
 window.closeSolloModalWithMorph = function(overlay, onAfterClose) {
     if (!overlay || !overlay.isConnected) {
         if (onAfterClose) onAfterClose();
         return;
     }
+    if (overlay._flipClosing) return;
+    overlay._flipClosing = true;
     const src = overlay._morphSource;
     const card = overlay.querySelector('.sub-modal-card, .sollo-mp-card') || overlay.firstElementChild;
     overlay._morphSource = null;
-    if (document.startViewTransition && card && src && src.isConnected && src.offsetParent !== null) {
-        card.style.viewTransitionName = 'app-morph';
-        src.style.viewTransitionName = '';
-        const vt = document.startViewTransition(() => {
-            card.style.viewTransitionName = '';
-            overlay.remove();
-            if (src.isConnected && src.offsetParent !== null) src.style.viewTransitionName = 'app-morph';
-        });
-        vt.finished.then(() => {
-            if (src.isConnected) src.style.viewTransitionName = '';
-            if (onAfterClose) onAfterClose();
-        }).catch(() => {
-            if (src.isConnected) src.style.viewTransitionName = '';
-            if (overlay.isConnected) overlay.remove();
-            if (onAfterClose) onAfterClose();
-        });
-    } else {
-        overlay.remove();
-        if (onAfterClose) onAfterClose();
+    overlay.style.pointerEvents = 'none';
+    if (card && src && src.isConnected && src.offsetParent !== null) {
+        const cr = card.getBoundingClientRect();
+        const sr = src.getBoundingClientRect();
+        if (sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+            const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
+            const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
+            const sx = Math.max(0.2, Math.min(1.5, sr.width / cr.width));
+            const sy = Math.max(0.2, Math.min(1.5, sr.height / cr.height));
+            card.style.setProperty('transition', 'transform 0.28s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.22s ease-out 0.04s', 'important');
+            card.style.setProperty('transform', 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ')', 'important');
+            card.style.setProperty('opacity', '0', 'important');
+            overlay.style.setProperty('transition', 'opacity 0.24s ease-out', 'important');
+            overlay.style.setProperty('opacity', '0', 'important');
+            setTimeout(() => {
+                if (overlay.isConnected) overlay.remove();
+                if (onAfterClose) onAfterClose();
+            }, 300);
+            return;
+        }
     }
+    overlay.remove();
+    if (onAfterClose) onAfterClose();
 };
 window.closeSolloViewerWithMorph = function(viewer, doClose) {
     if (!viewer || !viewer.isConnected || viewer._morphClosing) return;
@@ -9916,28 +9972,14 @@ window.openSolloSelectModal = function(sel, swapFromOverlay) {
         };
     });
     const isFpSelect = (sel.classList && sel.classList.contains('flatpickr-monthDropdown-months')) || sel.id === 'sollo-fp-year-select';
-    const morphSrc = !isFpSelect ? (sel.closest('.premium-select-wrapper') || sel) : null;
+    const fpTrigger = sel.id === 'sollo-fp-year-select' ? document.querySelector('.flatpickr-calendar.open input.cur-year') : sel;
+    const morphSrc = isFpSelect ? fpTrigger : (sel.closest('.premium-select-wrapper') || sel);
     const swapCard = (swapFromOverlay && swapFromOverlay.isConnected) ? (swapFromOverlay.querySelector('.sollo-mp-card, .sub-modal-card') || swapFromOverlay.firstElementChild) : null;
     const fromEl = swapCard || morphSrc;
     const card = overlay.querySelector('.sub-modal-card, .sollo-mp-card') || overlay.firstElementChild;
     if (morphSrc && morphSrc.isConnected) overlay._morphSource = morphSrc;
-    if (document.startViewTransition && card && fromEl && fromEl.isConnected && fromEl.offsetParent !== null) {
-        fromEl.style.viewTransitionName = 'app-morph';
-        card.style.viewTransitionName = '';
-        const vt = document.startViewTransition(() => {
-            fromEl.style.viewTransitionName = '';
-            if (swapFromOverlay && swapFromOverlay.isConnected) swapFromOverlay.remove();
-            document.body.appendChild(overlay);
-            card.style.viewTransitionName = 'app-morph';
-        });
-        vt.finished.then(() => {
-            card.style.viewTransitionName = '';
-        }).catch(() => {
-            fromEl.style.viewTransitionName = '';
-            card.style.viewTransitionName = '';
-            if (swapFromOverlay && swapFromOverlay.isConnected) swapFromOverlay.remove();
-            if (!overlay.isConnected) document.body.appendChild(overlay);
-        });
+    if (window._solloFlipOpen) {
+        window._solloFlipOpen(overlay, card, fromEl, swapFromOverlay);
     } else {
         if (swapFromOverlay && swapFromOverlay.isConnected) swapFromOverlay.remove();
         document.body.appendChild(overlay);
@@ -10377,27 +10419,43 @@ document.addEventListener('click', function(e) {
     window.openSubPopupWithMorph = function(popup, src) {
         if (!popup) return;
         if (window.pushSolloHistoryState) window.pushSolloHistoryState();
+        popup._flipClosing = false;
+        popup.style.pointerEvents = '';
         const card = popup.querySelector('.sub-modal-card');
         const validSrc = (src && src.isConnected && src.offsetParent !== null) ? src : null;
         popup._morphSource = validSrc;
-        if (document.startViewTransition && card && validSrc) {
-            validSrc.style.viewTransitionName = 'app-morph';
-            card.style.viewTransitionName = '';
-            const vt = document.startViewTransition(() => {
-                validSrc.style.viewTransitionName = '';
-                popup.style.display = 'flex';
-                card.style.viewTransitionName = 'app-morph';
-            });
-            vt.finished.then(() => {
-                if (validSrc.isConnected) validSrc.style.viewTransitionName = '';
-                card.style.viewTransitionName = '';
-            }).catch(() => {
-                if (validSrc.isConnected) validSrc.style.viewTransitionName = '';
-                card.style.viewTransitionName = '';
-                popup.style.display = 'flex';
-            });
-        } else {
-            popup.style.display = 'flex';
+        const sr = validSrc ? validSrc.getBoundingClientRect() : null;
+        popup.style.display = 'flex';
+        if (card && sr && sr.width > 0 && sr.height > 0) {
+            const cr = card.getBoundingClientRect();
+            if (cr.width > 0 && cr.height > 0) {
+                const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
+                const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
+                const sx = Math.max(0.2, Math.min(1.5, sr.width / cr.width));
+                const sy = Math.max(0.2, Math.min(1.5, sr.height / cr.height));
+                card.style.setProperty('transition', 'none', 'important');
+                card.style.setProperty('transform', 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ')', 'important');
+                card.style.setProperty('opacity', '0.5', 'important');
+                popup.style.setProperty('transition', 'none', 'important');
+                popup.style.setProperty('opacity', '0', 'important');
+                void card.offsetWidth;
+                requestAnimationFrame(() => {
+                    card.style.setProperty('transition', 'transform 0.24s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.18s ease-out', 'important');
+                    card.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1, 1)', 'important');
+                    card.style.setProperty('opacity', '1', 'important');
+                    popup.style.setProperty('transition', 'opacity 0.2s ease-out', 'important');
+                    popup.style.setProperty('opacity', '1', 'important');
+                });
+                setTimeout(() => {
+                    if (!popup._flipClosing) {
+                        card.style.removeProperty('transition');
+                        card.style.removeProperty('transform');
+                        card.style.removeProperty('opacity');
+                        popup.style.removeProperty('transition');
+                        popup.style.removeProperty('opacity');
+                    }
+                }, 270);
+            }
         }
     };
     window.closeSubPopupWithMorph = function(popup, onInsideTransition) {
@@ -10406,30 +10464,43 @@ document.addEventListener('click', function(e) {
             if (popup) popup.style.display = 'none';
             return;
         }
+        if (popup._flipClosing) return;
+        popup._flipClosing = true;
         const src = popup._morphSource;
         const card = popup.querySelector('.sub-modal-card');
         popup._morphSource = null;
-        if (document.startViewTransition && card && src && src.isConnected && src.offsetParent !== null) {
-            card.style.viewTransitionName = 'app-morph';
-            src.style.viewTransitionName = '';
-            const vt = document.startViewTransition(() => {
-                card.style.viewTransitionName = '';
-                if (typeof onInsideTransition === 'function') onInsideTransition();
-                popup.style.display = 'none';
-                if (src.isConnected && src.offsetParent !== null) src.style.viewTransitionName = 'app-morph';
-            });
-            vt.finished.then(() => {
-                if (src.isConnected) src.style.viewTransitionName = '';
-                card.style.viewTransitionName = '';
-            }).catch(() => {
-                if (src.isConnected) src.style.viewTransitionName = '';
-                card.style.viewTransitionName = '';
-                popup.style.display = 'none';
-            });
-        } else {
-            if (typeof onInsideTransition === 'function') onInsideTransition();
-            popup.style.display = 'none';
+        popup.style.pointerEvents = 'none';
+        if (card && src && src.isConnected && src.offsetParent !== null) {
+            const cr = card.getBoundingClientRect();
+            const sr = src.getBoundingClientRect();
+            if (sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+                const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
+                const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
+                const sx = Math.max(0.2, Math.min(1.5, sr.width / cr.width));
+                const sy = Math.max(0.2, Math.min(1.5, sr.height / cr.height));
+                card.style.setProperty('transition', 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease-in', 'important');
+                card.style.setProperty('transform', 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ')', 'important');
+                card.style.setProperty('opacity', '0', 'important');
+                popup.style.setProperty('transition', 'opacity 0.18s ease-in', 'important');
+                popup.style.setProperty('opacity', '0', 'important');
+                setTimeout(() => {
+                    if (typeof onInsideTransition === 'function') onInsideTransition();
+                    popup.style.display = 'none';
+                    popup.style.pointerEvents = '';
+                    card.style.removeProperty('transition');
+                    card.style.removeProperty('transform');
+                    card.style.removeProperty('opacity');
+                    popup.style.removeProperty('transition');
+                    popup.style.removeProperty('opacity');
+                    popup._flipClosing = false;
+                }, 210);
+                return;
+            }
         }
+        if (typeof onInsideTransition === 'function') onInsideTransition();
+        popup.style.display = 'none';
+        popup.style.pointerEvents = '';
+        popup._flipClosing = false;
     };
     document.addEventListener('click', (e) => {
         const openBtn = e.target && e.target.closest ? e.target.closest('button.dropdown-btn[onclick*="popup-"]') : null;
@@ -10568,4 +10639,155 @@ document.addEventListener('click', function(e) {
         const navObs = new MutationObserver(() => requestAnimationFrame(() => movePill(false)));
         navObs.observe(nav, { attributes: true, attributeFilter: ['class'], subtree: true });
     }
+})();
+(function() {
+    if (window._solloPdfPinchZoomBound) return;
+    window._solloPdfPinchZoomBound = true;
+    const getBox = (t) => (t && t.closest) ? t.closest('#pdf-preview-content') : null;
+    const getDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const applyZoom = (box, nextScale, focalX, focalY) => {
+        const canvases = box.querySelectorAll('canvas');
+        if (!canvases.length) return;
+        const st = box._pdfZoom || (box._pdfZoom = { scale: 1, baseW: 0 });
+        if (!st.baseW) {
+            const w = canvases[0].getBoundingClientRect().width;
+            st.baseW = w > 50 ? w : Math.max(260, box.clientWidth - 32);
+        }
+        const oldScale = st.scale || 1;
+        const clamped = Math.max(1, Math.min(3.2, nextScale));
+        if (Math.abs(clamped - oldScale) < 0.005) return;
+        const rect = box.getBoundingClientRect();
+        const relX = (focalX - rect.left) + box.scrollLeft;
+        const relY = (focalY - rect.top) + box.scrollTop;
+        const ratio = clamped / oldScale;
+        st.scale = clamped;
+        box.style.alignItems = clamped > 1.02 ? 'flex-start' : 'center';
+        canvases.forEach((c) => {
+            if (clamped <= 1.01) {
+                c.style.maxWidth = '100%';
+                c.style.width = '';
+                c.style.flexShrink = '';
+            } else {
+                c.style.maxWidth = 'none';
+                c.style.width = Math.round(st.baseW * clamped) + 'px';
+                c.style.flexShrink = '0';
+            }
+        });
+        if (clamped <= 1.01) {
+            box.scrollLeft = 0;
+        } else {
+            box.scrollLeft = Math.max(0, relX * ratio - (focalX - rect.left));
+            box.scrollTop = Math.max(0, relY * ratio - (focalY - rect.top));
+        }
+    };
+    let activeBox = null;
+    let startDist = 0;
+    let startScale = 1;
+    let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+    document.addEventListener('touchstart', (e) => {
+        const box = getBox(e.target);
+        if (!box) return;
+        if (e.touches.length === 2) {
+            activeBox = box;
+            startDist = getDist(e.touches) || 1;
+            startScale = (box._pdfZoom && box._pdfZoom.scale) ? box._pdfZoom.scale : 1;
+            lastTapTime = 0;
+        } else if (e.touches.length === 1) {
+            const now = Date.now();
+            const tx = e.touches[0].clientX;
+            const ty = e.touches[0].clientY;
+            if (now - lastTapTime < 280 && Math.hypot(tx - lastTapX, ty - lastTapY) < 28) {
+                lastTapTime = 0;
+                const cur = (box._pdfZoom && box._pdfZoom.scale) ? box._pdfZoom.scale : 1;
+                applyZoom(box, cur > 1.1 ? 1 : 2.1, tx, ty);
+            } else {
+                lastTapTime = now;
+                lastTapX = tx;
+                lastTapY = ty;
+            }
+        }
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+        if (!activeBox || e.touches.length !== 2) return;
+        e.preventDefault();
+        const dist = getDist(e.touches);
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        applyZoom(activeBox, startScale * (dist / startDist), midX, midY);
+    }, { passive: false });
+    document.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) activeBox = null;
+    }, { passive: true });
+})();
+(function() {
+    if (window._solloExcelPinchZoomBound) return;
+    window._solloExcelPinchZoomBound = true;
+    const getBox = (t) => (t && t.closest) ? t.closest('#excel-preview-content') : null;
+    const getDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const applyExcelZoom = (box, nextScale) => {
+        const target = box.firstElementChild;
+        if (!target) return;
+        const clamped = Math.max(0.7, Math.min(2.8, nextScale));
+        box._excelZoomScale = clamped;
+        target.style.zoom = String(clamped);
+    };
+    let activeBox = null;
+    let startDist = 0;
+    let startScale = 1;
+    let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+    document.addEventListener('touchstart', (e) => {
+        const box = getBox(e.target);
+        if (!box) return;
+        if (e.touches.length === 2) {
+            activeBox = box;
+            startDist = getDist(e.touches) || 1;
+            startScale = box._excelZoomScale || 1;
+            lastTapTime = 0;
+        } else if (e.touches.length === 1) {
+            const now = Date.now();
+            const tx = e.touches[0].clientX;
+            const ty = e.touches[0].clientY;
+            if (now - lastTapTime < 280 && Math.hypot(tx - lastTapX, ty - lastTapY) < 28) {
+                lastTapTime = 0;
+                const cur = box._excelZoomScale || 1;
+                applyExcelZoom(box, cur > 1.1 ? 1 : 1.75);
+            } else {
+                lastTapTime = now;
+                lastTapX = tx;
+                lastTapY = ty;
+            }
+        }
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+        if (!activeBox || e.touches.length !== 2) return;
+        e.preventDefault();
+        applyExcelZoom(activeBox, startScale * (getDist(e.touches) / startDist));
+    }, { passive: false });
+    document.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) activeBox = null;
+    }, { passive: true });
+})();
+(function() {
+    if (window._solloNativeDownloadPatched) return;
+    window._solloNativeDownloadPatched = true;
+    const patchDownload = () => {
+        if (!window.Utils || typeof window.Utils.downloadFile !== 'function' || window.Utils.downloadFile._solloNativeWrapped) return;
+        const origDownload = window.Utils.downloadFile.bind(window.Utils);
+        const wrapped = (content, filename, contentType) => {
+            if (window.SolloPdfActions && typeof window.SolloPdfActions.isNativeCap === 'function' && window.SolloPdfActions.isNativeCap()) {
+                const blob = (content instanceof Blob) ? content : new Blob([content], { type: contentType || 'application/octet-stream' });
+                return window.SolloPdfActions.download(blob, filename || 'sollo-export.txt');
+            }
+            return origDownload(content, filename, contentType);
+        };
+        wrapped._solloNativeWrapped = true;
+        window.Utils.downloadFile = wrapped;
+    };
+    patchDownload();
+    window.addEventListener('DOMContentLoaded', patchDownload);
+    setTimeout(patchDownload, 500);
 })();

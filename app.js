@@ -1971,7 +1971,7 @@ const app = {
             : `Namaste *${partyName || 'Sir/Madam'}*,\n\nHope business is going well! Checking in from *${firmName}* to see if you need any stock or replenishment${itemRef}. Let us know whenever you'd like us to arrange a dispatch.\n\nRegards,\n*${firmName}*`;
         const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
         const win = window.open(url, '_blank');
-        if (!win) window.location.href = url;
+        if (!win && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) window.location.href = url;
     },
     buildPaymentBlock: (prof, isBillOfSupply = false) => {
         if (!prof) return '';
@@ -2005,7 +2005,7 @@ const app = {
         const msg = `Dear *${partyName || 'Customer'}*,\n\nGentle payment reminder from *${firmName}*.\n\n*Pending Amount:* ₹${amtStr}${refText}${dueNote}\n\nKindly arrange the payment at your earliest convenience and share the payment reference once done.${payBlock}\n\nRegards,\n*${firmName}*`;
         const url = waPhone.length >= 7 ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
         const win = window.open(url, '_blank');
-        if (!win) window.location.href = url;
+        if (!win && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) window.location.href = url;
     },
     exportSilentCustomersPDF: async () => {
         try {
@@ -6054,8 +6054,51 @@ if (type === 'sales' && data.documentType !== 'return' && data.status === 'Compl
         };
 
         const splitModal = document.getElementById('split-tender-modal');
+        const splitOv = document.getElementById('split-overlay');
+        const splitSrc = (window.UI && UI.state && UI.state.lastTappedTrigger && UI.state.lastTappedTrigger.isConnected && UI.state.lastTappedTrigger.offsetParent !== null) ? UI.state.lastTappedTrigger : null;
         if (splitModal) {
-            setTimeout(() => splitModal.classList.add('open'), 10);
+            splitModal._morphSource = splitSrc;
+            if (splitSrc) {
+                const sr = splitSrc.getBoundingClientRect();
+                splitModal.classList.add('open');
+                const cr = splitModal.getBoundingClientRect();
+                if (sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+                    const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
+                    const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
+                    const sx = Math.max(0.25, Math.min(1.5, sr.width / cr.width));
+                    const sy = Math.max(0.25, Math.min(1.5, sr.height / cr.height));
+                    splitModal.style.setProperty('transition', 'none', 'important');
+                    splitModal.style.setProperty('transform', 'translate3d(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px), 0) scale(' + sx + ', ' + sy + ')', 'important');
+                    splitModal.style.setProperty('opacity', '0.5', 'important');
+                    if (splitOv) {
+                        splitOv.style.setProperty('transition', 'none', 'important');
+                        splitOv.style.setProperty('opacity', '0', 'important');
+                    }
+                    void splitModal.offsetWidth;
+                    requestAnimationFrame(() => {
+                        splitModal.style.setProperty('transition', 'transform 0.24s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.18s ease-out', 'important');
+                        splitModal.style.setProperty('transform', 'translate3d(-50%, -50%, 0) scale(1, 1)', 'important');
+                        splitModal.style.setProperty('opacity', '1', 'important');
+                        if (splitOv) {
+                            splitOv.style.setProperty('transition', 'opacity 0.2s ease-out', 'important');
+                            splitOv.style.setProperty('opacity', '1', 'important');
+                        }
+                    });
+                    setTimeout(() => {
+                        if (!splitModal._morphClosing) {
+                            splitModal.style.removeProperty('transition');
+                            splitModal.style.removeProperty('transform');
+                            splitModal.style.removeProperty('opacity');
+                            if (splitOv) {
+                                splitOv.style.removeProperty('transition');
+                                splitOv.style.removeProperty('opacity');
+                            }
+                        }
+                    }, 270);
+                }
+            } else {
+                setTimeout(() => splitModal.classList.add('open'), 10);
+            }
         }
         const cleanup = (onDone) => {
             const m = document.getElementById('split-tender-modal');
@@ -6066,7 +6109,33 @@ if (type === 'sales' && data.documentType !== 'return' && data.status === 'Compl
                 return;
             }
             m._morphClosing = true;
+            const src = m._morphSource;
             m._morphSource = null;
+            m.style.pointerEvents = 'none';
+            if (ov) ov.style.pointerEvents = 'none';
+            if (src && src.isConnected && src.offsetParent !== null) {
+                const cr = m.getBoundingClientRect();
+                const sr = src.getBoundingClientRect();
+                if (sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+                    const dx = (sr.left + sr.width / 2) - (cr.left + cr.width / 2);
+                    const dy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2);
+                    const sx = Math.max(0.25, Math.min(1.5, sr.width / cr.width));
+                    const sy = Math.max(0.25, Math.min(1.5, sr.height / cr.height));
+                    m.style.setProperty('transition', 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease-in', 'important');
+                    m.style.setProperty('transform', 'translate3d(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px), 0) scale(' + sx + ', ' + sy + ')', 'important');
+                    m.style.setProperty('opacity', '0', 'important');
+                    if (ov) {
+                        ov.style.setProperty('transition', 'opacity 0.18s ease-in', 'important');
+                        ov.style.setProperty('opacity', '0', 'important');
+                    }
+                    setTimeout(() => {
+                        if (m.isConnected) m.remove();
+                        if (ov && ov.isConnected) ov.remove();
+                        if (onDone) onDone();
+                    }, 210);
+                    return;
+                }
+            }
             m.remove();
             if (ov) ov.remove();
             if (onDone) onDone();
@@ -8400,23 +8469,8 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
         const fromEl = swapCard || morphSrc;
         const card = overlay.querySelector('.sub-modal-card, .sollo-mp-card') || overlay.firstElementChild;
         if (morphSrc && morphSrc.isConnected) overlay._morphSource = morphSrc;
-        if (document.startViewTransition && card && fromEl && fromEl.isConnected && fromEl.offsetParent !== null) {
-            fromEl.style.viewTransitionName = 'app-morph';
-            card.style.viewTransitionName = '';
-            const vt = document.startViewTransition(() => {
-                fromEl.style.viewTransitionName = '';
-                if (swapFromOverlay && swapFromOverlay.isConnected) swapFromOverlay.remove();
-                document.body.appendChild(overlay);
-                card.style.viewTransitionName = 'app-morph';
-            });
-            vt.finished.then(() => {
-                card.style.viewTransitionName = '';
-            }).catch(() => {
-                fromEl.style.viewTransitionName = '';
-                card.style.viewTransitionName = '';
-                if (swapFromOverlay && swapFromOverlay.isConnected) swapFromOverlay.remove();
-                if (!overlay.isConnected) document.body.appendChild(overlay);
-            });
+        if (window._solloFlipOpen) {
+            window._solloFlipOpen(overlay, card, fromEl, swapFromOverlay);
         } else {
             if (swapFromOverlay && swapFromOverlay.isConnected) swapFromOverlay.remove();
             document.body.appendChild(overlay);
@@ -9565,9 +9619,9 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
                 if (typeof window.pdfjsLib === 'undefined') {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
-                        script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
+                        script.src = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
                         script.onload = () => {
-                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.worker.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
                             resolve();
                         };
                         script.onerror = reject;
@@ -10029,15 +10083,20 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
                     csamt: 0
                 }));
             const payload = { gstin, fp, version: 'GST3.1.6', hash: 'hash', b2b, b2cl, b2cs, cdnr, cdnur, hsn: { data: hsnData } };
+            const fileName = `GSTR1_${gstin || 'SOLLO'}_${fp}.json`;
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `GSTR1_${gstin || 'SOLLO'}_${fp}.json`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 15000);
+            if (window.SolloPdfActions && typeof window.SolloPdfActions.download === 'function') {
+                window.SolloPdfActions.download(blob, fileName);
+            } else {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 15000);
+            }
             if (window.Utils && window.Utils.showToast) window.Utils.showToast(`GSTR-1 JSON exported (${b2b.length} B2B, ${b2cl.length} B2CL, ${b2cs.length} B2CS, ${cdnr.length} CDNR, ${cdnur.length} CDNUR, ${hsnData.length} HSN)`);
         } catch (err) {
             console.error('GSTR-1 JSON Export Error:', err);
@@ -10259,15 +10318,20 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
                 };
             });
             const payload = { version: '1.0.0421', billLists };
+            const fileName = `EWayBill_${fromGstin || 'SOLLO'}_${(report.fromDate || 'period').replace(/-/g, '')}.json`;
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `EWayBill_${fromGstin || 'SOLLO'}_${(report.fromDate || 'period').replace(/-/g, '')}.json`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 15000);
+            if (window.SolloPdfActions && typeof window.SolloPdfActions.download === 'function') {
+                window.SolloPdfActions.download(blob, fileName);
+            } else {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 15000);
+            }
             if (window.Utils && window.Utils.showToast) window.Utils.showToast(`E-Way Bill JSON exported (${billLists.length} ${billLists.length === 1 ? 'invoice' : 'invoices'})`);
         } catch (err) {
             console.error('E-Way Bill JSON Export Error:', err);
@@ -15262,9 +15326,9 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
                     if (typeof window.pdfjsLib === 'undefined') {
                         await new Promise((resolve, reject) => {
                             const script = document.createElement('script');
-                            script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
+                            script.src = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
                             script.onload = () => {
-                                window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+                                window.pdfjsLib.GlobalWorkerOptions.workerSrc = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.worker.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
                                 resolve();
                             };
                             script.onerror = reject;
@@ -16277,9 +16341,9 @@ window.openBalanceSheetPreview = async function() {
                 if (typeof window.pdfjsLib === 'undefined') {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
-                        script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
+                        script.src = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
                         script.onload = () => {
-                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.worker.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
                             resolve();
                         };
                         script.onerror = reject;

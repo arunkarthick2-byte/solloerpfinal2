@@ -7227,124 +7227,6 @@ body.dark-mode .pin-pad-btn:active {
 body.dark-mode #sollo-fp-backdrop {
     background: rgba(0, 0, 0, 0.68) !important;
 }
-::view-transition-group(fp-morph) {
-    z-index: 10;
-    animation-duration: 0.30s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    overflow: visible;
-    border-radius: 0;
-    box-shadow: none;
-}
-::view-transition-image-pair(fp-morph) {
-    isolation: isolate;
-    overflow: clip;
-    animation: solloFpPairOpen 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-html:has(body.dark-mode)::view-transition-image-pair(fp-morph) {
-    animation: solloFpPairOpenDark 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-::view-transition-old(fp-morph),
-::view-transition-new(fp-morph) {
-    height: auto;
-    width: 100%;
-    top: 0;
-    left: 0;
-    mix-blend-mode: normal;
-}
-::view-transition-old(fp-morph) {
-    animation: solloMorphOut 0.10s ease-out both;
-}
-::view-transition-new(fp-morph) {
-    animation: solloMorphIn 0.20s cubic-bezier(0.2, 0, 0, 1) 0.04s both;
-}
-html.fp-closing::view-transition-group(fp-morph) {
-    animation-duration: 0.24s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    overflow: visible;
-    border-radius: 0;
-    box-shadow: none;
-}
-html.fp-closing::view-transition-image-pair(fp-morph) {
-    animation: solloFpPairClose 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-html.fp-closing:has(body.dark-mode)::view-transition-image-pair(fp-morph) {
-    animation: solloFpPairCloseDark 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-html.fp-closing::view-transition-old(fp-morph) {
-    animation: solloMorphOut 0.14s cubic-bezier(0.4, 0, 1, 1) both;
-}
-html.fp-closing::view-transition-new(fp-morph) {
-    animation: solloMorphIn 0.14s ease-out 0.06s both;
-}
-html.fp-closing::view-transition-old(root),
-html.fp-closing::view-transition-new(root) {
-    animation-duration: 0.24s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes solloFpPairOpen {
-    from {
-        border-radius: 6px;
-        background: transparent;
-        box-shadow: none;
-    }
-    35% {
-        background: #ffffff;
-    }
-    to {
-        border-radius: 24px;
-        background: #ffffff;
-        box-shadow: 0 20px 48px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(148, 163, 184, 0.14);
-    }
-}
-@keyframes solloFpPairOpenDark {
-    from {
-        border-radius: 6px;
-        background: transparent;
-        box-shadow: none;
-    }
-    35% {
-        background: #18181b;
-    }
-    to {
-        border-radius: 24px;
-        background: #18181b;
-        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.12);
-    }
-}
-@keyframes solloFpPairClose {
-    from {
-        border-radius: 24px;
-        background: #ffffff;
-        box-shadow: 0 20px 48px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(148, 163, 184, 0.14);
-    }
-    60% {
-        border-radius: 10px;
-        background: #ffffff;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-    }
-    to {
-        border-radius: 6px;
-        background: transparent;
-        box-shadow: none;
-    }
-}
-@keyframes solloFpPairCloseDark {
-    from {
-        border-radius: 24px;
-        background: #18181b;
-        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.12);
-    }
-    60% {
-        border-radius: 10px;
-        background: #18181b;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
-    }
-    to {
-        border-radius: 6px;
-        background: transparent;
-        box-shadow: none;
-    }
-}
 @keyframes solloMorphOut {
     from { opacity: 1; }
     to { opacity: 0; }
@@ -14932,13 +14814,8 @@ html body #sheet-overlay.sheet-overlay:not(#_):not(#__):not(#___):not(#____) {
 html body #sheet-overlay.sheet-overlay.open:not(#_):not(#__):not(#___):not(#____) {
     transition: opacity 0.08s ease, visibility 0s linear 0s !important;
 }
-html body .sub-modal-card:not(#_),
-html body .sollo-mp-card:not(#_),
-html body .flatpickr-calendar.open:not(#_),
-html body #split-tender-modal:not(#_),
 html body #custom-confirm-modal.open .modal-content:not(#_),
 html body #sollo-pdf-date-modal > div:not(#_),
-html body #sollo-item-date-modal > div:not(#_),
 html body #in-app-pdf-viewer:not(#_),
 html body #in-app-excel-viewer:not(#_) {
     animation: solloComposePop 0.095s ease-out backwards !important;

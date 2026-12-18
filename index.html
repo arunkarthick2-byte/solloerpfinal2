@@ -58,6 +58,15 @@
             };
             const checkOfflineReady = async () => {
                 const missing = [];
+                const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+                if (isNative) {
+                    for (let i = 0; i < REQUIRED_CDNS.length; i++) {
+                        const fname = REQUIRED_CDNS[i].split('/').pop();
+                        const ok = await fetch('./libs/' + fname, { method: 'HEAD' }).then(r => r.ok).catch(() => false);
+                        if (!ok) missing.push(fname);
+                    }
+                    return { ready: REQUIRED_CDNS.length - missing.length, total: REQUIRED_CDNS.length, missing };
+                }
                 if (typeof caches === 'undefined') return { ready: 0, total: REQUIRED_CDNS.length, missing: REQUIRED_CDNS.slice() };
                 for (let i = 0; i < REQUIRED_CDNS.length; i++) {
                     const hit = await caches.match(REQUIRED_CDNS[i], { ignoreSearch: true }).catch(() => null);
@@ -6589,19 +6598,41 @@ Data & Security</strong>
                                 if (!bd) {
                                     bd = document.createElement('div');
                                     bd.id = 'sollo-fp-backdrop';
-                                    bd.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,0.52);z-index:999989;';
+                                    bd.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,0.52);z-index:999989;opacity:0;transition:opacity 0.22s ease-out;';
                                     document.body.appendChild(bd);
                                 }
                                 return bd;
                             };
                             fp.config.onClose.push(function() {
+                                if (fp._isClosing) return;
                                 const bd = document.getElementById('sollo-fp-backdrop');
-                                if (bd) bd.style.display = 'none';
+                                if (bd) {
+                                    bd.style.opacity = '0';
+                                    bd.style.display = 'none';
+                                }
                             });
                             const rawOpen = fp.open.bind(fp);
                             const rawClose = fp.close.bind(fp);
+                            const bindTapMorph = function(targetEl) {
+                                if (!targetEl || targetEl._solloFpTapBound) return;
+                                targetEl._solloFpTapBound = true;
+                                targetEl.addEventListener('focus', function(ev) {
+                                    if (fp.isOpen || fp._isOpening) return;
+                                    ev.stopImmediatePropagation();
+                                }, true);
+                                targetEl.addEventListener('click', function(ev) {
+                                    if (fp.isOpen || fp._isOpening) return;
+                                    ev.preventDefault();
+                                    ev.stopImmediatePropagation();
+                                    if (targetEl.blur) targetEl.blur();
+                                    fp.open(ev, targetEl);
+                                }, true);
+                            };
+                            bindTapMorph(fp.altInput);
+                            bindTapMorph(fp.input);
                             fp.open = function(e, positionElement) {
                                 if (fp.isOpen || fp._isOpening) return;
+                                if (fp._morphTimer) { clearTimeout(fp._morphTimer); fp._morphTimer = null; }
                                 const baseSrc = (fp.altInput && fp.altInput.offsetParent !== null) ? fp.altInput : fp.input;
                                 const tapSrc = (window.UI && UI.state && UI.state.lastTappedTrigger && UI.state.lastTappedTrigger.isConnected && UI.state.lastTappedTrigger.offsetParent !== null) ? UI.state.lastTappedTrigger : null;
                                 const src = (baseSrc && baseSrc.isConnected && baseSrc.offsetParent !== null) ? baseSrc : tapSrc;
@@ -6609,34 +6640,53 @@ Data & Security</strong>
                                 const cal = fp.calendarContainer;
                                 const bd = getFpBackdrop();
                                 bd.onclick = function() { fp.close(); };
-                                if (document.startViewTransition && cal && src && src.isConnected && src.offsetParent !== null) {
-                                    fp._isOpening = true;
-                                    document.documentElement.classList.remove('fp-closing');
-                                    src.style.viewTransitionName = 'fp-morph';
-                                    cal.style.viewTransitionName = '';
-                                    const vt = document.startViewTransition(function() {
-                                        src.style.viewTransitionName = '';
-                                        bd.style.display = 'block';
-                                        rawOpen(e, positionElement);
-                                        cal.style.viewTransitionName = 'fp-morph';
-                                    });
-                                    vt.finished.then(function() {
-                                        fp._isOpening = false;
-                                        cal.style.viewTransitionName = '';
-                                    }).catch(function() {
-                                        fp._isOpening = false;
-                                        src.style.viewTransitionName = '';
-                                        cal.style.viewTransitionName = '';
-                                        bd.style.display = 'block';
-                                        if (!fp.isOpen) rawOpen(e, positionElement);
-                                    });
-                                } else {
+                                const sr = (src && src.isConnected && src.offsetParent !== null) ? src.getBoundingClientRect() : null;
+                                rawOpen(e, positionElement);
+                                if (!cal) {
                                     bd.style.display = 'block';
-                                    rawOpen(e, positionElement);
+                                    void bd.offsetWidth;
+                                    bd.style.opacity = '1';
+                                    return;
                                 }
+                                cal.style.removeProperty('transition');
+                                cal.style.removeProperty('transform');
+                                cal.style.removeProperty('opacity');
+                                cal.style.removeProperty('transform-origin');
+                                cal.style.removeProperty('pointer-events');
+                                const cr = cal.getBoundingClientRect();
+                                let startTf = 'translate3d(-50%, -50%, 0) scale(0.92, 0.92)';
+                                if (sr && sr.width > 0 && cr.width > 0 && cr.height > 0) {
+                                    const dx = Math.round((sr.left + sr.width / 2) - (cr.left + cr.width / 2));
+                                    const dy = Math.round((sr.top + sr.height / 2) - (cr.top + cr.height / 2));
+                                    const sx = Math.max(0.28, Math.min(1, sr.width / cr.width));
+                                    const sy = Math.max(0.18, Math.min(1, sr.height / cr.height));
+                                    startTf = 'translate3d(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px), 0) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+                                }
+                                fp._isOpening = true;
+                                cal.style.setProperty('transform-origin', 'center center', 'important');
+                                cal.style.setProperty('transition', 'none', 'important');
+                                cal.style.setProperty('transform', startTf, 'important');
+                                cal.style.setProperty('opacity', '0.15', 'important');
+                                cal.style.setProperty('will-change', 'transform, opacity', 'important');
+                                bd.style.display = 'block';
+                                void cal.offsetWidth;
+                                bd.style.opacity = '1';
+                                cal.style.setProperty('transition', 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease-out', 'important');
+                                cal.style.setProperty('transform', 'translate3d(-50%, -50%, 0) scale(1, 1)', 'important');
+                                cal.style.setProperty('opacity', '1', 'important');
+                                fp._morphTimer = setTimeout(function() {
+                                    fp._morphTimer = null;
+                                    fp._isOpening = false;
+                                    cal.style.removeProperty('transition');
+                                    cal.style.removeProperty('transform');
+                                    cal.style.removeProperty('opacity');
+                                    cal.style.removeProperty('transform-origin');
+                                    cal.style.removeProperty('will-change');
+                                }, 300);
                             };
                             fp.close = function() {
                                 if (!fp.isOpen || fp._isClosing) return;
+                                if (fp._morphTimer) { clearTimeout(fp._morphTimer); fp._morphTimer = null; fp._isOpening = false; }
                                 const baseSrc = (fp.altInput && fp.altInput.offsetParent !== null) ? fp.altInput : fp.input;
                                 const src = (baseSrc && baseSrc.isConnected && baseSrc.offsetParent !== null) ? baseSrc : fp._morphFallbackSrc;
                                 fp._morphFallbackSrc = null;
@@ -6647,37 +6697,47 @@ Data & Security</strong>
                                     fp._afterCloseCb = null;
                                     if (typeof cb === 'function') cb();
                                 };
-                                if (document.startViewTransition && cal && src && src.isConnected && src.offsetParent !== null) {
-                                    fp._isClosing = true;
-                                    document.documentElement.classList.add('fp-closing');
-                                    cal.style.viewTransitionName = 'fp-morph';
-                                    src.style.viewTransitionName = '';
-                                    const vt = document.startViewTransition(function() {
-                                        cal.style.viewTransitionName = '';
-                                        if (bd) bd.style.display = 'none';
-                                        rawClose();
-                                        if (src.isConnected && src.offsetParent !== null) src.style.viewTransitionName = 'fp-morph';
-                                    });
-                                    vt.finished.then(function() {
-                                        fp._isClosing = false;
-                                        document.documentElement.classList.remove('fp-closing');
-                                        if (src.isConnected) src.style.viewTransitionName = '';
-                                        cal.style.viewTransitionName = '';
-                                        runAfter();
-                                    }).catch(function() {
-                                        fp._isClosing = false;
-                                        document.documentElement.classList.remove('fp-closing');
-                                        if (src.isConnected) src.style.viewTransitionName = '';
-                                        cal.style.viewTransitionName = '';
-                                        if (bd) bd.style.display = 'none';
-                                        if (fp.isOpen) rawClose();
-                                        runAfter();
-                                    });
-                                } else {
-                                    if (bd) bd.style.display = 'none';
+                                if (!cal) {
+                                    if (bd) { bd.style.opacity = '0'; bd.style.display = 'none'; }
                                     rawClose();
                                     runAfter();
+                                    return;
                                 }
+                                const sr = (src && src.isConnected && src.offsetParent !== null) ? src.getBoundingClientRect() : null;
+                                const cr = cal.getBoundingClientRect();
+                                let endTf = 'translate3d(-50%, -50%, 0) scale(0.92, 0.92)';
+                                if (sr && sr.width > 0 && cr.width > 0 && cr.height > 0) {
+                                    const dx = Math.round((sr.left + sr.width / 2) - (cr.left + cr.width / 2));
+                                    const dy = Math.round((sr.top + sr.height / 2) - (cr.top + cr.height / 2));
+                                    const sx = Math.max(0.28, Math.min(1, sr.width / cr.width));
+                                    const sy = Math.max(0.18, Math.min(1, sr.height / cr.height));
+                                    endTf = 'translate3d(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px), 0) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+                                }
+                                fp._isClosing = true;
+                                cal.style.setProperty('pointer-events', 'none', 'important');
+                                cal.style.setProperty('transform-origin', 'center center', 'important');
+                                cal.style.setProperty('will-change', 'transform, opacity', 'important');
+                                cal.style.setProperty('transition', 'transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease-in', 'important');
+                                void cal.offsetWidth;
+                                if (bd) bd.style.opacity = '0';
+                                cal.style.setProperty('transform', endTf, 'important');
+                                cal.style.setProperty('opacity', '0', 'important');
+                                fp._morphTimer = setTimeout(function() {
+                                    fp._morphTimer = null;
+                                    fp._isClosing = false;
+                                    cal.style.removeProperty('transition');
+                                    cal.style.removeProperty('transform');
+                                    cal.style.removeProperty('opacity');
+                                    cal.style.removeProperty('transform-origin');
+                                    cal.style.removeProperty('will-change');
+                                    cal.style.removeProperty('pointer-events');
+                                    if (bd) {
+                                        bd.style.opacity = '0';
+                                        bd.style.display = 'none';
+                                    }
+                                    rawClose();
+                                    runAfter();
+                                }, 230);
                             };
                         }
                     };
@@ -6877,9 +6937,10 @@ Data & Security</strong>
                         const customOpt = df ? df.querySelector('option[value="custom"]') : null;
                         if (customOpt) customOpt.textContent = monthsShort[selMonth] + ' ' + selYear;
                     }
-                    el.dispatchEvent(new Event('input', { bubbles: true }));
-                    el.dispatchEvent(new Event('change', { bubbles: true }));
-                    closeMp();
+                    closeMp(function() {
+                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
                 };
                 const swapOverlay = swapFromOverlay || window._solloPendingSwapOverlay || null;
                 window._solloPendingSwapOverlay = null;
@@ -6889,23 +6950,8 @@ Data & Security</strong>
                 const closeSrc = (rawSrc && rawSrc.isConnected && rawSrc.offsetParent !== null) ? rawSrc : null;
                 const fromEl = (swapCard && swapCard.isConnected && swapCard.offsetParent !== null) ? swapCard : closeSrc;
                 overlay._morphSource = closeSrc;
-                if (document.startViewTransition && card && fromEl) {
-                    fromEl.style.viewTransitionName = 'app-morph';
-                    card.style.viewTransitionName = '';
-                    const vt = document.startViewTransition(function() {
-                        fromEl.style.viewTransitionName = '';
-                        if (swapOverlay && swapOverlay.isConnected) swapOverlay.remove();
-                        document.body.appendChild(overlay);
-                        card.style.viewTransitionName = 'app-morph';
-                    });
-                    vt.finished.then(function() {
-                        card.style.viewTransitionName = '';
-                    }).catch(function() {
-                        fromEl.style.viewTransitionName = '';
-                        card.style.viewTransitionName = '';
-                        if (swapOverlay && swapOverlay.isConnected) swapOverlay.remove();
-                        if (!overlay.isConnected) document.body.appendChild(overlay);
-                    });
+                if (window._solloFlipOpen) {
+                    window._solloFlipOpen(overlay, card, fromEl, swapOverlay);
                 } else {
                     if (swapOverlay && swapOverlay.isConnected) swapOverlay.remove();
                     document.body.appendChild(overlay);
@@ -8041,7 +8087,7 @@ Data & Security</strong>
                 const curTo = document.getElementById('adv-item-to-date').value || '';
                 const overlay = document.createElement('div');
                 overlay.id = 'sollo-item-date-modal';
-                overlay.style.cssText = 'position:fixed;inset:0;z-index:999990;background:rgba(0,0,0,0.58);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+                overlay.style.cssText = 'position:fixed;inset:0;z-index:999980;background:rgba(0,0,0,0.58);display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
                 overlay.innerHTML = `<div style="width:100%;max-width:420px;background:${bgSurf};color:${fgMain};border:1px solid ${borderCol};border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,0.35);overflow:hidden;box-sizing:border-box;">
                     <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid ${borderCol};">
                         <strong style="font-size:15px;font-weight:700;color:${fgMain};">Filter Movement Period</strong>
@@ -8074,6 +8120,30 @@ Data & Security</strong>
                     </div>
                 </div>`;
                 document.body.appendChild(overlay);
+                const itemDrSrc = document.getElementById('btn-adv-item-date');
+                const itemDrCard = overlay.firstElementChild;
+                if (document.startViewTransition && itemDrCard && itemDrSrc && itemDrSrc.isConnected && itemDrSrc.offsetParent !== null) {
+                    document.documentElement.classList.remove('morph-close', 'morph-close-row', 'morph-close-sheet');
+                    document.documentElement.classList.add('morph-open');
+                    itemDrSrc.style.viewTransitionName = 'app-morph';
+                    itemDrCard.style.viewTransitionName = '';
+                    const vtOpen = document.startViewTransition(() => {
+                        itemDrSrc.style.viewTransitionName = '';
+                        overlay.style.display = 'flex';
+                        itemDrCard.style.viewTransitionName = 'app-morph';
+                    });
+                    vtOpen.finished.then(() => {
+                        document.documentElement.classList.remove('morph-open');
+                        itemDrCard.style.viewTransitionName = '';
+                    }).catch(() => {
+                        document.documentElement.classList.remove('morph-open');
+                        itemDrSrc.style.viewTransitionName = '';
+                        itemDrCard.style.viewTransitionName = '';
+                        overlay.style.display = 'flex';
+                    });
+                } else {
+                    overlay.style.display = 'flex';
+                }
                 let fpFrom = null, fpTo = null;
                 const fromInp = document.getElementById('item-dr-from');
                 const toInp = document.getElementById('item-dr-to');
@@ -8112,9 +8182,32 @@ Data & Security</strong>
                     };
                 });
                 const cleanup = () => {
-                    if (fpFrom) fpFrom.destroy();
-                    if (fpTo) fpTo.destroy();
-                    overlay.remove();
+                    const doRemove = () => {
+                        if (fpFrom) fpFrom.destroy();
+                        if (fpTo) fpTo.destroy();
+                        overlay.remove();
+                    };
+                    if (document.startViewTransition && itemDrCard && itemDrSrc && itemDrSrc.isConnected && itemDrSrc.offsetParent !== null) {
+                        document.documentElement.classList.remove('morph-open', 'morph-close-row', 'morph-close-sheet');
+                        document.documentElement.classList.add('morph-close');
+                        itemDrCard.style.viewTransitionName = 'app-morph';
+                        itemDrSrc.style.viewTransitionName = '';
+                        const vtClose = document.startViewTransition(() => {
+                            itemDrCard.style.viewTransitionName = '';
+                            doRemove();
+                            if (itemDrSrc.isConnected && itemDrSrc.offsetParent !== null) itemDrSrc.style.viewTransitionName = 'app-morph';
+                        });
+                        vtClose.finished.then(() => {
+                            document.documentElement.classList.remove('morph-close');
+                            if (itemDrSrc.isConnected) itemDrSrc.style.viewTransitionName = '';
+                        }).catch(() => {
+                            document.documentElement.classList.remove('morph-close');
+                            if (itemDrSrc.isConnected) itemDrSrc.style.viewTransitionName = '';
+                            doRemove();
+                        });
+                    } else {
+                        doRemove();
+                    }
                 };
                 overlay.onclick = (e) => { if (e.target === overlay) cleanup(); };
                 document.getElementById('item-dr-close').onclick = cleanup;

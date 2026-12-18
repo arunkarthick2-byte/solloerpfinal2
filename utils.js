@@ -1673,9 +1673,9 @@ Please process this accordingly. Thank you!`;
                 if (typeof window.pdfjsLib === 'undefined') {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
-                        script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
+                        script.src = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
                         script.onload = () => {
-                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.worker.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
                             resolve();
                         };
                         script.onerror = reject;
@@ -2272,9 +2272,9 @@ Please process this accordingly. Thank you!`;
                 if (typeof window.pdfjsLib === 'undefined') {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
-                        script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
+                        script.src = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
                         script.onload = () => {
-                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.worker.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
                             resolve();
                         };
                         script.onerror = reject;
@@ -2702,9 +2702,9 @@ const pdf = window.currentActivePDF;
                 if (typeof window.pdfjsLib === 'undefined') {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
-                        script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
+                        script.src = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
                         script.onload = () => {
-                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.worker.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
                             resolve();
                         };
                         script.onerror = reject;
@@ -3015,6 +3015,10 @@ const pdf = window.currentActivePDF;
                 }
             };
             viewer.querySelector('#excel-action-print').onclick = () => {
+                if (window.SolloPdfActions && typeof window.SolloPdfActions.isNativeCap === 'function' && window.SolloPdfActions.isNativeCap()) {
+                    viewer.querySelector('#excel-action-share').click();
+                    return;
+                }
                 const iframe = document.createElement('iframe');
                 iframe.style.cssText = 'position:fixed; right:0; bottom:0; width:0; height:0; border:0;';
                 document.body.appendChild(iframe);
@@ -3656,9 +3660,9 @@ const pdf = window.currentActivePDF;
                 if (typeof window.pdfjsLib === 'undefined') {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
-                        script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
+                        script.src = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
                         script.onload = () => {
-                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.worker.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
                             resolve();
                         };
                         script.onerror = reject;
@@ -3748,7 +3752,8 @@ const pdf = window.currentActivePDF;
             }
         }
 
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+        const isNativePdf = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+        pdfjsLib.GlobalWorkerOptions.workerSrc = isNativePdf ? './libs/pdf.worker.min.js' : 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
         try {
             document.querySelectorAll('#in-app-pdf-viewer').forEach(el => el.remove());
@@ -4208,9 +4213,9 @@ window.executeKhataReport = async (partyId, partyName, partyType) => {
             if (typeof window.pdfjsLib === 'undefined') {
                 await new Promise((resolve, reject) => {
                     const script = document.createElement('script');
-                    script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
+                    script.src = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js";
                     script.onload = () => {
-                        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+                        window.pdfjsLib.GlobalWorkerOptions.workerSrc = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? "./libs/pdf.worker.min.js" : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
                         resolve();
                     };
                     script.onerror = reject;
@@ -4298,80 +4303,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         toggleZoom(true);
                         document.body.style.overflow = 'hidden';
                         if (window.Utils && window.Utils.hideToast) window.Utils.hideToast();
-                        if (node.id === 'in-app-pdf-viewer' && !node._doubleTapZoomBound) {
-                            node._doubleTapZoomBound = true;
-                            let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
-                            node.addEventListener('touchend', (ev) => {
-                                if (ev.touches.length > 0 || ev.changedTouches.length !== 1) return;
-                                const content = node.querySelector('#pdf-preview-content');
-                                if (!content || !content.contains(ev.target)) return;
-                                const t = ev.changedTouches[0];
-                                const now = Date.now();
-                                if (now - lastTapTime < 320 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 35) {
-                                    lastTapTime = 0;
-                                    const canvases = content.querySelectorAll('canvas');
-                                    if (!canvases.length) return;
-                                    const zoomed = content.dataset.dtZoomed !== '1';
-                                    content.dataset.dtZoomed = zoomed ? '1' : '0';
-                                    const rect = content.getBoundingClientRect();
-                                    const relX = (content.scrollLeft + (t.clientX - rect.left)) / Math.max(1, content.scrollWidth);
-                                    const relY = (content.scrollTop + (t.clientY - rect.top)) / Math.max(1, content.scrollHeight);
-                                    content.style.alignItems = zoomed ? 'flex-start' : 'center';
-                                    canvases.forEach(c => {
-                                        if (!c.dataset.baseW) { c.dataset.baseW = c.offsetWidth || parseFloat(c.style.width) || 320; c.dataset.baseH = c.offsetHeight || parseFloat(c.style.height) || 450; }
-                                        const bw = parseFloat(c.dataset.baseW), bh = parseFloat(c.dataset.baseH);
-                                        c.style.maxWidth = zoomed ? 'none' : '100%';
-                                        c.style.width = (zoomed ? bw * 2 : bw) + 'px';
-                                        c.style.height = (zoomed ? bh * 2 : bh) + 'px';
-                                    });
-                                    requestAnimationFrame(() => {
-                                        content.scrollLeft = Math.max(0, relX * content.scrollWidth - (t.clientX - rect.left));
-                                        content.scrollTop = Math.max(0, relY * content.scrollHeight - (t.clientY - rect.top));
-                                    });
-                                } else {
-                                    lastTapTime = now;
-                                    lastTapX = t.clientX;
-                                    lastTapY = t.clientY;
-                                }
-                            }, { passive: true });
-                        }
-                        if (node.id === 'in-app-pdf-viewer' && !node._doubleTapZoomBound) {
-                            node._doubleTapZoomBound = true;
-                            let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
-                            node.addEventListener('touchend', (ev) => {
-                                if (ev.touches.length > 0 || ev.changedTouches.length !== 1) return;
-                                const content = node.querySelector('#pdf-preview-content');
-                                if (!content || !content.contains(ev.target)) return;
-                                const t = ev.changedTouches[0];
-                                const now = Date.now();
-                                if (now - lastTapTime < 320 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 35) {
-                                    lastTapTime = 0;
-                                    const canvases = content.querySelectorAll('canvas');
-                                    if (!canvases.length) return;
-                                    const zoomed = content.dataset.dtZoomed !== '1';
-                                    content.dataset.dtZoomed = zoomed ? '1' : '0';
-                                    const rect = content.getBoundingClientRect();
-                                    const relX = (content.scrollLeft + (t.clientX - rect.left)) / Math.max(1, content.scrollWidth);
-                                    const relY = (content.scrollTop + (t.clientY - rect.top)) / Math.max(1, content.scrollHeight);
-                                    content.style.alignItems = zoomed ? 'flex-start' : 'center';
-                                    canvases.forEach(c => {
-                                        if (!c.dataset.baseW) { c.dataset.baseW = c.offsetWidth || parseFloat(c.style.width) || 320; c.dataset.baseH = c.offsetHeight || parseFloat(c.style.height) || 450; }
-                                        const bw = parseFloat(c.dataset.baseW), bh = parseFloat(c.dataset.baseH);
-                                        c.style.maxWidth = zoomed ? 'none' : '100%';
-                                        c.style.width = (zoomed ? bw * 2 : bw) + 'px';
-                                        c.style.height = (zoomed ? bh * 2 : bh) + 'px';
-                                    });
-                                    requestAnimationFrame(() => {
-                                        content.scrollLeft = Math.max(0, relX * content.scrollWidth - (t.clientX - rect.left));
-                                        content.scrollTop = Math.max(0, relY * content.scrollHeight - (t.clientY - rect.top));
-                                    });
-                                } else {
-                                    lastTapTime = now;
-                                    lastTapX = t.clientX;
-                                    lastTapY = t.clientY;
-                                }
-                            }, { passive: true });
-                        }
                     } else if (node.id === 'sollo-pdf-date-modal' || node.id === 'sollo-item-date-modal') {
                         if (window.Utils && window.Utils.hideToast) window.Utils.hideToast();
                     }
