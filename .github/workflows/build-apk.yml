@@ -235,7 +235,7 @@ jobs:
               canvas.save(os.path.join(out_dir, 'ic_launcher_foreground.png'))
           PYEOF
 
-      - name: Configure Native FLAG_SECURE, GoogleAuth & Smooth Privacy Cover in MainActivity.java
+      - name: Configure Native FLAG_SECURE, GoogleAuth, Smooth Privacy Cover & NavBar Sync in MainActivity.java
         run: |
           cat << 'EOF' > android/app/src/main/java/com/sollo/erp/MainActivity.java
           package com.sollo.erp;
@@ -247,6 +247,9 @@ jobs:
           import android.view.View;
           import android.view.ViewGroup;
           import android.view.WindowManager;
+          import android.webkit.JavascriptInterface;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
           import com.codetrixstudio.capacitor.GoogleAuth.GoogleAuth;
           import com.getcapacitor.BridgeActivity;
 
@@ -277,6 +280,29 @@ jobs:
                   }
               };
 
+              public class SystemBarBridge {
+                  @JavascriptInterface
+                  public void setNavBar(final String hex, final boolean isLight) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try {
+                                  int color = Color.parseColor(hex);
+                                  getWindow().setNavigationBarColor(color);
+                                  WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(
+                                      getWindow(),
+                                      getWindow().getDecorView()
+                                  );
+                                  if (controller != null) {
+                                      controller.setAppearanceLightNavigationBars(isLight);
+                                  }
+                              } catch (Exception ignored) {
+                              }
+                          }
+                      });
+                  }
+              }
+
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(GoogleAuth.class);
@@ -286,6 +312,7 @@ jobs:
                   getWindow().getDecorView().setBackgroundColor(darkBg);
                   if (getBridge() != null && getBridge().getWebView() != null) {
                       getBridge().getWebView().setBackgroundColor(darkBg);
+                      getBridge().getWebView().addJavascriptInterface(new SystemBarBridge(), "SolloNativeBars");
                   }
                   privacyCover = new View(this);
                   privacyCover.setBackgroundColor(darkBg);
