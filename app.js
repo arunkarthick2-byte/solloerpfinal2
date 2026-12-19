@@ -16857,7 +16857,24 @@ window.SolloPdfActions = {
         const origCreatePdf = window.pdfMake.createPdf.bind(window.pdfMake);
         window.pdfMake.createPdf = function(docDef, tableLayouts, fonts, vfs) {
             try { cleanRupee(docDef, new WeakSet()); } catch (e) {}
-            return origCreatePdf(docDef, tableLayouts, fonts, vfs);
+            const pdfDoc = origCreatePdf(docDef, tableLayouts, fonts, vfs);
+            if (pdfDoc && typeof pdfDoc.getBlob === 'function') {
+                const origGetBlob = pdfDoc.getBlob.bind(pdfDoc);
+                pdfDoc.getBlob = function(...args) {
+                    const wait = (window._solloViewerOpeningUntil || 0) - Date.now();
+                    if (wait > 0) {
+                        if (typeof args[0] === 'function') {
+                            setTimeout(() => origGetBlob(...args), wait);
+                            return;
+                        }
+                        return new Promise((resolve, reject) => {
+                            setTimeout(() => Promise.resolve(origGetBlob(...args)).then(resolve, reject), wait);
+                        });
+                    }
+                    return origGetBlob(...args);
+                };
+            }
+            return pdfDoc;
         };
         window.pdfMake._solloRupeePatched = true;
     };

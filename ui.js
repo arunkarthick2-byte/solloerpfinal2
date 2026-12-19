@@ -9973,28 +9973,31 @@ window.closeSolloViewerWithMorph = function(viewer, doClose) {
     const restoreOverflow = () => {
         if (window.UI && window.UI._syncBodyOverflow) window.UI._syncBodyOverflow();
     };
-    if (document.startViewTransition && src && src.isConnected && src.offsetParent !== null) {
-        viewer.style.viewTransitionName = 'app-morph';
-        src.style.viewTransitionName = '';
-        const vt = document.startViewTransition(() => {
-            viewer.style.viewTransitionName = '';
-            if (typeof doClose === 'function') doClose();
-            if (viewer.isConnected) viewer.remove();
-            if (src.isConnected && src.offsetParent !== null) src.style.viewTransitionName = 'app-morph';
+    const hasSrc = src && src.isConnected && src.offsetParent !== null;
+    const r = hasSrc ? src.getBoundingClientRect() : null;
+    const ox = r ? Math.round(r.left + r.width / 2) : Math.round(window.innerWidth / 2);
+    const oy = r ? Math.round(r.top + r.height / 2) : Math.round(window.innerHeight / 2);
+    viewer.style.setProperty('animation', 'none', 'important');
+    viewer.style.setProperty('transform-origin', `${ox}px ${oy}px`, 'important');
+    viewer.style.setProperty('overflow', 'hidden', 'important');
+    viewer.style.setProperty('pointer-events', 'none', 'important');
+    viewer.style.setProperty('will-change', 'transform, opacity, border-radius', 'important');
+    void viewer.offsetWidth;
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            if (!viewer.isConnected) { restoreOverflow(); return; }
+            viewer.style.setProperty('transition', 'transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.26s ease-in 0.14s, border-radius 0.4s cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+            viewer.style.setProperty('transform', 'translate3d(0, 0, 0) scale(0.18)', 'important');
+            viewer.style.setProperty('border-radius', '20px', 'important');
+            viewer.style.setProperty('opacity', '0', 'important');
+            setTimeout(() => {
+                viewer.style.setProperty('visibility', 'hidden', 'important');
+                if (typeof doClose === 'function') doClose();
+                if (viewer.isConnected) viewer.remove();
+                restoreOverflow();
+            }, 420);
         });
-        vt.finished.then(() => {
-            if (src.isConnected) src.style.viewTransitionName = '';
-            restoreOverflow();
-        }).catch(() => {
-            if (src.isConnected) src.style.viewTransitionName = '';
-            if (viewer.isConnected) viewer.remove();
-            restoreOverflow();
-        });
-    } else {
-        if (typeof doClose === 'function') doClose();
-        if (viewer.isConnected) viewer.remove();
-        restoreOverflow();
-    }
+    });
 };
 (function() {
     if (document.body && !document.body._solloViewerMorphPatched) {
@@ -10012,28 +10015,104 @@ window.closeSolloViewerWithMorph = function(viewer, doClose) {
                     const morphEl = isDateModal ? node.firstElementChild : node;
                     const rawSrc = (window.UI && UI.state && UI.state.lastTappedTrigger && (Date.now() - (UI.state.lastTappedAt || 0) < 2500)) ? UI.state.lastTappedTrigger : null;
                     const src = (rawSrc && rawSrc.isConnected && rawSrc.offsetParent !== null) ? rawSrc : null;
-                    if (morphEl && src && document.startViewTransition) {
+                    if (isDateModal && morphEl) {
                         node._morphSource = src;
-                        UI.state.lastTappedTrigger = null;
-                        const targetDisplay = node.style.display || 'flex';
-                        node.style.display = 'none';
-                        src.style.viewTransitionName = 'app-morph';
-                        morphEl.style.viewTransitionName = '';
-                        const vt = document.startViewTransition(() => {
-                            src.style.viewTransitionName = '';
-                            if (node.isConnected) {
-                                node.style.display = targetDisplay;
-                                morphEl.style.viewTransitionName = 'app-morph';
-                            }
+                        window._solloLastDateModalTrigger = src || null;
+                        if (window.UI && UI.state) UI.state.lastTappedTrigger = null;
+                        const sr = src ? src.getBoundingClientRect() : null;
+                        node.style.setProperty('transition', 'none', 'important');
+                        node.style.setProperty('opacity', '0', 'important');
+                        morphEl.style.setProperty('animation', 'none', 'important');
+                        morphEl.style.setProperty('transition', 'none', 'important');
+                        morphEl.style.setProperty('opacity', '0', 'important');
+                        morphEl.style.setProperty('backface-visibility', 'hidden', 'important');
+                        morphEl.style.setProperty('-webkit-backface-visibility', 'hidden', 'important');
+                        morphEl.style.setProperty('will-change', 'transform, opacity', 'important');
+                        const cr = morphEl.getBoundingClientRect();
+                        let originVal = 'center center';
+                        let startTf = 'translate3d(0, 0, 0) scale(0.86, 0.86)';
+                        if (sr && sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+                            const ox = Math.round(Math.max(-80, Math.min(cr.width + 80, (sr.left + sr.width / 2) - cr.left)));
+                            const oy = Math.round(Math.max(-180, Math.min(cr.height + 180, (sr.top + sr.height / 2) - cr.top)));
+                            originVal = ox + 'px ' + oy + 'px';
+                            startTf = 'translate3d(0, 0, 0) scale(0.42, 0.42)';
+                        }
+                        morphEl.style.setProperty('transform-origin', originVal, 'important');
+                        morphEl.style.setProperty('transform', startTf, 'important');
+                        void morphEl.offsetWidth;
+                        requestAnimationFrame(() => {
+                            requestAnimationFrame(() => {
+                                if (!node.isConnected || node._morphClosing) return;
+                                node.style.setProperty('transition', 'opacity 0.24s ease-out', 'important');
+                                node.style.setProperty('opacity', '1', 'important');
+                                morphEl.style.setProperty('transition', 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease-out', 'important');
+                                morphEl.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1, 1)', 'important');
+                                morphEl.style.setProperty('opacity', '1', 'important');
+                                setTimeout(() => {
+                                    if (!node._morphClosing && morphEl.isConnected) {
+                                        morphEl.style.removeProperty('transition');
+                                        morphEl.style.removeProperty('transform');
+                                        morphEl.style.removeProperty('transform-origin');
+                                        morphEl.style.removeProperty('opacity');
+                                        morphEl.style.removeProperty('will-change');
+                                        node.style.removeProperty('transition');
+                                        node.style.removeProperty('opacity');
+                                    }
+                                }, 340);
+                            });
                         });
-                        vt.finished.then(() => {
-                            if (src.isConnected) src.style.viewTransitionName = '';
-                            if (morphEl.isConnected) morphEl.style.viewTransitionName = '';
-                            if (node.isConnected && node.style.display === 'none') node.style.display = targetDisplay;
-                        }).catch(() => {
-                            if (src.isConnected) src.style.viewTransitionName = '';
-                            if (morphEl.isConnected) morphEl.style.viewTransitionName = '';
-                            if (node.isConnected) node.style.display = targetDisplay;
+                    } else if (isViewer) {
+                        window._solloViewerOpeningUntil = Date.now() + 360;
+                        if (typeof window.html2canvas === 'function' && !window.html2canvas._solloMorphPatched) {
+                            const origH2C = window.html2canvas;
+                            window.html2canvas = function(...args) {
+                                const wait = (window._solloViewerOpeningUntil || 0) - Date.now();
+                                if (wait > 0) {
+                                    return new Promise((resolve, reject) => {
+                                        setTimeout(() => Promise.resolve(origH2C.apply(this, args)).then(resolve, reject), wait);
+                                    });
+                                }
+                                return origH2C.apply(this, args);
+                            };
+                            window.html2canvas._solloMorphPatched = true;
+                        }
+                        const fromDateModal = !!(rawSrc && rawSrc.closest && rawSrc.closest('#sollo-pdf-date-modal, #sollo-item-date-modal'));
+                        const savedIcon = (window._solloLastDateModalTrigger && window._solloLastDateModalTrigger.isConnected && window._solloLastDateModalTrigger.offsetParent !== null) ? window._solloLastDateModalTrigger : null;
+                        const viewerSrc = (src && !fromDateModal) ? src : (savedIcon || src);
+                        window._solloLastDateModalTrigger = null;
+                        if (viewerSrc) {
+                            node._morphSource = viewerSrc;
+                            if (window.UI && UI.state) UI.state.lastTappedTrigger = null;
+                        }
+                        const r = viewerSrc ? viewerSrc.getBoundingClientRect() : null;
+                        const ox = r ? Math.round(r.left + r.width / 2) : Math.round(window.innerWidth / 2);
+                        const oy = r ? Math.round(r.top + r.height / 2) : Math.round(window.innerHeight / 2);
+                        node.style.setProperty('animation', 'none', 'important');
+                        node.style.setProperty('transition', 'none', 'important');
+                        node.style.setProperty('transform-origin', `${ox}px ${oy}px`, 'important');
+                        node.style.setProperty('transform', 'translate3d(0, 0, 0) scale(0.18)', 'important');
+                        node.style.setProperty('border-radius', '20px', 'important');
+                        node.style.setProperty('overflow', 'hidden', 'important');
+                        node.style.setProperty('opacity', '0', 'important');
+                        node.style.setProperty('will-change', 'transform, opacity, border-radius', 'important');
+                        void node.offsetWidth;
+                        requestAnimationFrame(() => {
+                            requestAnimationFrame(() => {
+                                if (!node.isConnected || node._morphClosing) return;
+                                node.style.setProperty('transition', 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease-out, border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1)', 'important');
+                                node.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1)', 'important');
+                                node.style.setProperty('border-radius', '0px', 'important');
+                                node.style.setProperty('opacity', '1', 'important');
+                                setTimeout(() => {
+                                    if (!node.isConnected || node._morphClosing) return;
+                                    node.style.removeProperty('transition');
+                                    node.style.removeProperty('transform');
+                                    node.style.removeProperty('transform-origin');
+                                    node.style.removeProperty('border-radius');
+                                    node.style.removeProperty('overflow');
+                                    node.style.removeProperty('will-change');
+                                }, 360);
+                            });
                         });
                     }
                 }
@@ -10749,25 +10828,45 @@ document.addEventListener('click', function(e) {
             if (!isBackdrop && !closeBtn) return;
             const src = modal._morphSource;
             const card = modal.firstElementChild;
-            if (!document.startViewTransition || !card || !src || !src.isConnected || src.offsetParent === null) return;
+            if (!card) return;
             e.preventDefault();
             e.stopImmediatePropagation();
             modal._morphClosing = true;
             modal._morphSource = null;
+            modal.style.pointerEvents = 'none';
             const trigger = closeBtn || modal.querySelector('#pdf-dr-cancel, #pdf-dr-close, #item-dr-cancel, #item-dr-close');
-            card.style.viewTransitionName = 'app-morph';
-            src.style.viewTransitionName = '';
-            const vt = document.startViewTransition(() => {
-                card.style.viewTransitionName = '';
-                if (trigger && typeof trigger.onclick === 'function') trigger.onclick();
-                if (modal.isConnected) modal.remove();
-                if (src.isConnected && src.offsetParent !== null) src.style.viewTransitionName = 'app-morph';
-            });
-            vt.finished.then(() => {
-                if (src.isConnected) src.style.viewTransitionName = '';
-            }).catch(() => {
-                if (src.isConnected) src.style.viewTransitionName = '';
-                if (modal.isConnected) modal.remove();
+            const cr = card.getBoundingClientRect();
+            const sr = (src && src.isConnected && src.offsetParent !== null) ? src.getBoundingClientRect() : null;
+            let originVal = 'center center';
+            let endTf = 'translate3d(0, 0, 0) scale(0.86, 0.86)';
+            if (sr && sr.width > 0 && sr.height > 0 && cr.width > 0 && cr.height > 0) {
+                const ox = Math.round(Math.max(-80, Math.min(cr.width + 80, (sr.left + sr.width / 2) - cr.left)));
+                const oy = Math.round(Math.max(-180, Math.min(cr.height + 180, (sr.top + sr.height / 2) - cr.top)));
+                originVal = ox + 'px ' + oy + 'px';
+                endTf = 'translate3d(0, 0, 0) scale(0.42, 0.42)';
+            }
+            card.style.setProperty('animation', 'none', 'important');
+            card.style.setProperty('transform-origin', originVal, 'important');
+            card.style.setProperty('backface-visibility', 'hidden', 'important');
+            card.style.setProperty('-webkit-backface-visibility', 'hidden', 'important');
+            card.style.setProperty('will-change', 'transform, opacity', 'important');
+            card.style.setProperty('transition', 'none', 'important');
+            card.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1, 1)', 'important');
+            card.style.setProperty('opacity', '1', 'important');
+            void card.offsetWidth;
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    card.style.setProperty('transition', 'transform 0.26s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.18s ease-in 0.04s', 'important');
+                    card.style.setProperty('transform', endTf, 'important');
+                    card.style.setProperty('opacity', '0', 'important');
+                    modal.style.setProperty('transition', 'opacity 0.22s ease-out', 'important');
+                    modal.style.setProperty('opacity', '0', 'important');
+                    setTimeout(() => {
+                        modal.style.setProperty('visibility', 'hidden', 'important');
+                        if (trigger && typeof trigger.onclick === 'function') trigger.onclick();
+                        if (modal.isConnected) modal.remove();
+                    }, 280);
+                });
             });
         }, true);
     }
@@ -10832,8 +10931,31 @@ document.addEventListener('click', function(e) {
     window._solloPdfPinchZoomBound = true;
     const getBox = (t) => (t && t.closest) ? t.closest('#pdf-preview-content') : null;
     const getDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    const applyZoom = (box, nextScale, focalX, focalY) => {
-        const canvases = box.querySelectorAll('canvas');
+    const ensureStage = (box) => {
+        const canvases = Array.from(box.querySelectorAll('canvas'));
+        if (!canvases.length) return null;
+        let stage = box.querySelector(':scope > .sollo-pdf-stage');
+        if (!stage) {
+            stage = document.createElement('div');
+            stage.className = 'sollo-pdf-stage';
+            stage.style.cssText = 'display:flex; flex-direction:column; align-items:center; transform-origin:0 0; will-change:transform; flex-shrink:0;';
+            box.insertBefore(stage, canvases[0]);
+        }
+        canvases.forEach((c) => {
+            if (c.parentNode !== stage) stage.appendChild(c);
+        });
+        return stage;
+    };
+    const updatePillLabel = (box) => {
+        const viewer = box ? box.closest('#in-app-pdf-viewer') : null;
+        const lbl = viewer ? viewer.querySelector('#sollo-pdf-zoom-pct') : null;
+        const sc = (box && box._pdfZoom && box._pdfZoom.scale) ? box._pdfZoom.scale : 1;
+        if (lbl) lbl.textContent = Math.round(sc * 100) + '%';
+    };
+    const commitZoom = (box, nextScale, focalX, focalY) => {
+        const stage = ensureStage(box);
+        if (!stage) return;
+        const canvases = stage.querySelectorAll('canvas');
         if (!canvases.length) return;
         const st = box._pdfZoom || (box._pdfZoom = { scale: 1, baseW: 0 });
         if (!st.baseW) {
@@ -10841,14 +10963,26 @@ document.addEventListener('click', function(e) {
             st.baseW = w > 50 ? w : Math.max(260, box.clientWidth - 32);
         }
         const oldScale = st.scale || 1;
-        const clamped = Math.max(1, Math.min(3.2, nextScale));
-        if (Math.abs(clamped - oldScale) < 0.005) return;
+        const clamped = Math.max(1, Math.min(3.5, nextScale));
         const rect = box.getBoundingClientRect();
-        const relX = (focalX - rect.left) + box.scrollLeft;
-        const relY = (focalY - rect.top) + box.scrollTop;
+        const fx = typeof focalX === 'number' ? focalX : (rect.left + rect.width / 2);
+        const fy = typeof focalY === 'number' ? focalY : (rect.top + rect.height / 2);
+        const relX = (fx - rect.left) + box.scrollLeft;
+        const relY = (fy - rect.top) + box.scrollTop;
         const ratio = clamped / oldScale;
         st.scale = clamped;
-        box.style.alignItems = clamped > 1.02 ? 'flex-start' : 'center';
+        stage.style.transition = 'none';
+        stage.style.transform = '';
+        const isCol = window.getComputedStyle(box).flexDirection === 'column';
+        if (clamped > 1.02) {
+            box.style.alignItems = 'flex-start';
+            box.style.justifyContent = 'flex-start';
+            stage.style.alignItems = 'flex-start';
+        } else {
+            box.style.alignItems = isCol ? 'center' : 'flex-start';
+            box.style.justifyContent = isCol ? 'flex-start' : 'center';
+            stage.style.alignItems = 'center';
+        }
         canvases.forEach((c) => {
             if (clamped <= 1.01) {
                 c.style.maxWidth = '100%';
@@ -10863,49 +10997,168 @@ document.addEventListener('click', function(e) {
         if (clamped <= 1.01) {
             box.scrollLeft = 0;
         } else {
-            box.scrollLeft = Math.max(0, relX * ratio - (focalX - rect.left));
-            box.scrollTop = Math.max(0, relY * ratio - (focalY - rect.top));
+            box.scrollLeft = Math.max(0, relX * ratio - (fx - rect.left));
+            box.scrollTop = Math.max(0, relY * ratio - (fy - rect.top));
         }
+        updatePillLabel(box);
     };
+    const animateZoomTo = (box, targetScale, focalX, focalY) => {
+        const stage = ensureStage(box);
+        if (!stage) return;
+        const st = box._pdfZoom || (box._pdfZoom = { scale: 1, baseW: 0 });
+        if (!st.baseW) {
+            const c0 = stage.querySelector('canvas');
+            const w = c0 ? c0.getBoundingClientRect().width : 0;
+            st.baseW = w > 50 ? w : Math.max(260, box.clientWidth - 32);
+        }
+        const cur = st.scale || 1;
+        const clamped = Math.max(1, Math.min(3.5, targetScale));
+        if (Math.abs(clamped - cur) < 0.01) return;
+        if (box._zoomAnimTimer) { clearTimeout(box._zoomAnimTimer); box._zoomAnimTimer = null; }
+        const rect = box.getBoundingClientRect();
+        const fx = typeof focalX === 'number' ? focalX : (rect.left + rect.width / 2);
+        const fy = typeof focalY === 'number' ? focalY : (rect.top + rect.height / 2);
+        const sRect = stage.getBoundingClientRect();
+        const ox = fx - sRect.left;
+        const oy = fy - sRect.top;
+        const ratio = clamped / cur;
+        const tx = ox * (1 - ratio);
+        const ty = oy * (1 - ratio);
+        stage.style.transition = 'none';
+        stage.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+        void stage.offsetWidth;
+        stage.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+        stage.style.transform = 'translate3d(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px, 0) scale(' + ratio.toFixed(4) + ')';
+        box._zoomAnimTimer = setTimeout(() => {
+            box._zoomAnimTimer = null;
+            commitZoom(box, clamped, fx, fy);
+        }, 245);
+    };
+    const ensureZoomPill = (viewer) => {
+        if (!viewer || viewer.querySelector('#sollo-pdf-zoom-pill')) return;
+        const pill = document.createElement('div');
+        pill.id = 'sollo-pdf-zoom-pill';
+        pill.style.cssText = 'position:fixed; right:16px; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); z-index:999999; display:flex; align-items:center; gap:2px; padding:4px 6px; border-radius:999px; background:rgba(15, 23, 42, 0.84); color:#ffffff; box-shadow:0 8px 24px rgba(0, 0, 0, 0.32); font-family:var(--app-font, sans-serif); user-select:none;';
+        pill.innerHTML = '<button type="button" id="sollo-pdf-zoom-out" style="width:32px; height:32px; border:none; border-radius:50%; background:transparent; color:#ffffff; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer;">&#8722;</button><button type="button" id="sollo-pdf-zoom-pct" style="min-width:48px; height:30px; border:none; border-radius:999px; background:rgba(255,255,255,0.12); color:#ffffff; font-size:12px; font-weight:700; padding:0 8px; cursor:pointer;">100%</button><button type="button" id="sollo-pdf-zoom-in" style="width:32px; height:32px; border:none; border-radius:50%; background:transparent; color:#ffffff; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer;">+</button>';
+        pill.onclick = (e) => e.stopPropagation();
+        const stepZoom = (delta) => {
+            const box = viewer.querySelector('#pdf-preview-content');
+            if (!box) return;
+            const cur = (box._pdfZoom && box._pdfZoom.scale) ? box._pdfZoom.scale : 1;
+            animateZoomTo(box, delta === 0 ? 1 : (cur + delta));
+        };
+        pill.querySelector('#sollo-pdf-zoom-out').onclick = (e) => { e.stopPropagation(); stepZoom(-0.5); };
+        pill.querySelector('#sollo-pdf-zoom-in').onclick = (e) => { e.stopPropagation(); stepZoom(0.5); };
+        pill.querySelector('#sollo-pdf-zoom-pct').onclick = (e) => { e.stopPropagation(); stepZoom(0); };
+        viewer.appendChild(pill);
+    };
+    if (typeof MutationObserver !== 'undefined') {
+        const pdfObs = new MutationObserver(() => {
+            const v = document.getElementById('in-app-pdf-viewer');
+            if (v && v.querySelector('#pdf-preview-content canvas')) ensureZoomPill(v);
+        });
+        if (document.body) pdfObs.observe(document.body, { childList: true, subtree: true });
+        else document.addEventListener('DOMContentLoaded', () => { if (document.body) pdfObs.observe(document.body, { childList: true, subtree: true }); });
+    }
     let activeBox = null;
+    let activeStage = null;
     let startDist = 0;
     let startScale = 1;
+    let liveScale = 1;
+    let startMidX = 0;
+    let startMidY = 0;
+    let startOx = 0;
+    let startOy = 0;
+    let lastMidX = 0;
+    let lastMidY = 0;
+    let tapStartX = 0;
+    let tapStartY = 0;
+    let tapMoved = false;
     let lastTapTime = 0;
     let lastTapX = 0;
     let lastTapY = 0;
     document.addEventListener('touchstart', (e) => {
+        if (e.target && e.target.closest && e.target.closest('#sollo-pdf-zoom-pill')) return;
         const box = getBox(e.target);
         if (!box) return;
+        const viewer = box.closest('#in-app-pdf-viewer');
+        if (viewer) ensureZoomPill(viewer);
         if (e.touches.length === 2) {
+            const stage = ensureStage(box);
+            if (!stage) return;
+            if (box._zoomAnimTimer) { clearTimeout(box._zoomAnimTimer); box._zoomAnimTimer = null; }
             activeBox = box;
+            activeStage = stage;
             startDist = getDist(e.touches) || 1;
-            startScale = (box._pdfZoom && box._pdfZoom.scale) ? box._pdfZoom.scale : 1;
+            const st = box._pdfZoom || (box._pdfZoom = { scale: 1, baseW: 0 });
+            if (!st.baseW) {
+                const c0 = stage.querySelector('canvas');
+                const w = c0 ? c0.getBoundingClientRect().width : 0;
+                st.baseW = w > 50 ? w : Math.max(260, box.clientWidth - 32);
+            }
+            startScale = st.scale || 1;
+            liveScale = startScale;
+            startMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+            startMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            lastMidX = startMidX;
+            lastMidY = startMidY;
+            const sRect = stage.getBoundingClientRect();
+            startOx = startMidX - sRect.left;
+            startOy = startMidY - sRect.top;
+            stage.style.transition = 'none';
             lastTapTime = 0;
         } else if (e.touches.length === 1) {
+            tapStartX = e.touches[0].clientX;
+            tapStartY = e.touches[0].clientY;
+            tapMoved = false;
+        }
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+        if (activeBox && activeStage && e.touches.length === 2) {
+            e.preventDefault();
+            const dist = getDist(e.touches);
+            lastMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+            lastMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            liveScale = Math.max(1, Math.min(3.5, startScale * (dist / startDist)));
+            const ratio = liveScale / startScale;
+            const tx = (lastMidX - startMidX) + startOx * (1 - ratio);
+            const ty = (lastMidY - startMidY) + startOy * (1 - ratio);
+            activeStage.style.transform = 'translate3d(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px, 0) scale(' + ratio.toFixed(4) + ')';
+            const viewer = activeBox.closest('#in-app-pdf-viewer');
+            const lbl = viewer ? viewer.querySelector('#sollo-pdf-zoom-pct') : null;
+            if (lbl) lbl.textContent = Math.round(liveScale * 100) + '%';
+        } else if (e.touches.length === 1 && !tapMoved) {
+            if (Math.hypot(e.touches[0].clientX - tapStartX, e.touches[0].clientY - tapStartY) > 12) tapMoved = true;
+        }
+    }, { passive: false });
+    document.addEventListener('touchend', (e) => {
+        if (activeBox && e.touches.length < 2) {
+            const b = activeBox;
+            const target = liveScale;
+            const mx = lastMidX;
+            const my = lastMidY;
+            activeBox = null;
+            activeStage = null;
+            commitZoom(b, target, mx, my);
+            return;
+        }
+        if (e.touches.length === 0 && !tapMoved && e.changedTouches && e.changedTouches.length === 1) {
+            if (e.target && e.target.closest && e.target.closest('#sollo-pdf-zoom-pill')) return;
+            const box = getBox(e.target);
+            if (!box) return;
             const now = Date.now();
-            const tx = e.touches[0].clientX;
-            const ty = e.touches[0].clientY;
+            const tx = e.changedTouches[0].clientX;
+            const ty = e.changedTouches[0].clientY;
             if (now - lastTapTime < 280 && Math.hypot(tx - lastTapX, ty - lastTapY) < 28) {
                 lastTapTime = 0;
                 const cur = (box._pdfZoom && box._pdfZoom.scale) ? box._pdfZoom.scale : 1;
-                applyZoom(box, cur > 1.1 ? 1 : 2.1, tx, ty);
+                animateZoomTo(box, cur > 1.15 ? 1 : 2.2, tx, ty);
             } else {
                 lastTapTime = now;
                 lastTapX = tx;
                 lastTapY = ty;
             }
         }
-    }, { passive: true });
-    document.addEventListener('touchmove', (e) => {
-        if (!activeBox || e.touches.length !== 2) return;
-        e.preventDefault();
-        const dist = getDist(e.touches);
-        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        applyZoom(activeBox, startScale * (dist / startDist), midX, midY);
-    }, { passive: false });
-    document.addEventListener('touchend', (e) => {
-        if (e.touches.length < 2) activeBox = null;
     }, { passive: true });
 })();
 (function() {
@@ -10913,49 +11166,177 @@ document.addEventListener('click', function(e) {
     window._solloExcelPinchZoomBound = true;
     const getBox = (t) => (t && t.closest) ? t.closest('#excel-preview-content') : null;
     const getDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    const applyExcelZoom = (box, nextScale) => {
-        const target = box.firstElementChild;
-        if (!target) return;
-        const clamped = Math.max(0.7, Math.min(2.8, nextScale));
-        box._excelZoomScale = clamped;
-        target.style.zoom = String(clamped);
+    const updateExcelPill = (box) => {
+        const viewer = box ? box.closest('#in-app-excel-viewer') : null;
+        const lbl = viewer ? viewer.querySelector('#sollo-excel-zoom-pct') : null;
+        const sc = (box && box._excelZoomScale) ? box._excelZoomScale : 1;
+        if (lbl) lbl.textContent = Math.round(sc * 100) + '%';
     };
+    const commitExcelZoom = (box, nextScale, focalX, focalY) => {
+        const target = box ? box.firstElementChild : null;
+        if (!target) return;
+        const oldScale = box._excelZoomScale || 1;
+        const clamped = Math.max(0.7, Math.min(2.8, nextScale));
+        const rect = box.getBoundingClientRect();
+        const fx = typeof focalX === 'number' ? focalX : (rect.left + rect.width / 2);
+        const fy = typeof focalY === 'number' ? focalY : (rect.top + rect.height / 2);
+        const relX = (fx - rect.left) + box.scrollLeft;
+        const relY = (fy - rect.top) + box.scrollTop;
+        const ratio = clamped / oldScale;
+        box._excelZoomScale = clamped;
+        target.style.transition = 'none';
+        target.style.transform = '';
+        target.style.zoom = String(clamped);
+        box.scrollLeft = Math.max(0, relX * ratio - (fx - rect.left));
+        box.scrollTop = Math.max(0, relY * ratio - (fy - rect.top));
+        updateExcelPill(box);
+    };
+    const animateExcelZoomTo = (box, targetScale, focalX, focalY) => {
+        const target = box ? box.firstElementChild : null;
+        if (!target) return;
+        const cur = box._excelZoomScale || 1;
+        const clamped = Math.max(0.7, Math.min(2.8, targetScale));
+        if (Math.abs(clamped - cur) < 0.01) return;
+        if (box._excelZoomTimer) { clearTimeout(box._excelZoomTimer); box._excelZoomTimer = null; }
+        const rect = box.getBoundingClientRect();
+        const fx = typeof focalX === 'number' ? focalX : (rect.left + rect.width / 2);
+        const fy = typeof focalY === 'number' ? focalY : (rect.top + rect.height / 2);
+        const tRect = target.getBoundingClientRect();
+        const ox = fx - tRect.left;
+        const oy = fy - tRect.top;
+        const ratio = clamped / cur;
+        const tx = ox * (1 - ratio);
+        const ty = oy * (1 - ratio);
+        target.style.transformOrigin = '0 0';
+        target.style.transition = 'none';
+        target.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+        void target.offsetWidth;
+        target.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
+        target.style.transform = 'translate3d(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px, 0) scale(' + ratio.toFixed(4) + ')';
+        box._excelZoomTimer = setTimeout(() => {
+            box._excelZoomTimer = null;
+            commitExcelZoom(box, clamped, fx, fy);
+        }, 225);
+    };
+    const ensureExcelPill = (viewer) => {
+        if (!viewer || viewer.querySelector('#sollo-excel-zoom-pill')) return;
+        const pill = document.createElement('div');
+        pill.id = 'sollo-excel-zoom-pill';
+        pill.style.cssText = 'position:fixed; right:16px; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); z-index:999999; display:flex; align-items:center; gap:2px; padding:4px 6px; border-radius:999px; background:rgba(15, 23, 42, 0.84); color:#ffffff; box-shadow:0 8px 24px rgba(0, 0, 0, 0.32); font-family:var(--app-font, sans-serif); user-select:none;';
+        pill.innerHTML = '<button type="button" id="sollo-excel-zoom-out" style="width:32px; height:32px; border:none; border-radius:50%; background:transparent; color:#ffffff; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer;">&#8722;</button><button type="button" id="sollo-excel-zoom-pct" style="min-width:48px; height:30px; border:none; border-radius:999px; background:rgba(255,255,255,0.12); color:#ffffff; font-size:12px; font-weight:700; padding:0 8px; cursor:pointer;">100%</button><button type="button" id="sollo-excel-zoom-in" style="width:32px; height:32px; border:none; border-radius:50%; background:transparent; color:#ffffff; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer;">+</button>';
+        pill.onclick = (e) => e.stopPropagation();
+        const stepZoom = (delta) => {
+            const box = viewer.querySelector('#excel-preview-content');
+            if (!box) return;
+            const cur = box._excelZoomScale || 1;
+            animateExcelZoomTo(box, delta === 0 ? 1 : (cur + delta));
+        };
+        pill.querySelector('#sollo-excel-zoom-out').onclick = (e) => { e.stopPropagation(); stepZoom(-0.35); };
+        pill.querySelector('#sollo-excel-zoom-in').onclick = (e) => { e.stopPropagation(); stepZoom(0.35); };
+        pill.querySelector('#sollo-excel-zoom-pct').onclick = (e) => { e.stopPropagation(); stepZoom(0); };
+        viewer.appendChild(pill);
+    };
+    if (typeof MutationObserver !== 'undefined') {
+        const xlObs = new MutationObserver(() => {
+            const v = document.getElementById('in-app-excel-viewer');
+            if (v && v.querySelector('#excel-preview-content > *')) ensureExcelPill(v);
+        });
+        if (document.body) xlObs.observe(document.body, { childList: true, subtree: true });
+        else document.addEventListener('DOMContentLoaded', () => { if (document.body) xlObs.observe(document.body, { childList: true, subtree: true }); });
+    }
     let activeBox = null;
+    let activeTarget = null;
     let startDist = 0;
     let startScale = 1;
+    let liveScale = 1;
+    let startMidX = 0;
+    let startMidY = 0;
+    let startOx = 0;
+    let startOy = 0;
+    let lastMidX = 0;
+    let lastMidY = 0;
+    let tapStartX = 0;
+    let tapStartY = 0;
+    let tapMoved = false;
     let lastTapTime = 0;
     let lastTapX = 0;
     let lastTapY = 0;
     document.addEventListener('touchstart', (e) => {
+        if (e.target && e.target.closest && e.target.closest('#sollo-excel-zoom-pill')) return;
         const box = getBox(e.target);
         if (!box) return;
+        const viewer = box.closest('#in-app-excel-viewer');
+        if (viewer) ensureExcelPill(viewer);
         if (e.touches.length === 2) {
+            const target = box.firstElementChild;
+            if (!target) return;
+            if (box._excelZoomTimer) { clearTimeout(box._excelZoomTimer); box._excelZoomTimer = null; }
             activeBox = box;
+            activeTarget = target;
             startDist = getDist(e.touches) || 1;
             startScale = box._excelZoomScale || 1;
+            liveScale = startScale;
+            startMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+            startMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            lastMidX = startMidX;
+            lastMidY = startMidY;
+            const tRect = target.getBoundingClientRect();
+            startOx = startMidX - tRect.left;
+            startOy = startMidY - tRect.top;
+            target.style.transformOrigin = '0 0';
+            target.style.transition = 'none';
             lastTapTime = 0;
         } else if (e.touches.length === 1) {
+            tapStartX = e.touches[0].clientX;
+            tapStartY = e.touches[0].clientY;
+            tapMoved = false;
+        }
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+        if (activeBox && activeTarget && e.touches.length === 2) {
+            e.preventDefault();
+            lastMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+            lastMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            liveScale = Math.max(0.7, Math.min(2.8, startScale * (getDist(e.touches) / startDist)));
+            const ratio = liveScale / startScale;
+            const tx = (lastMidX - startMidX) + startOx * (1 - ratio);
+            const ty = (lastMidY - startMidY) + startOy * (1 - ratio);
+            activeTarget.style.transform = 'translate3d(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px, 0) scale(' + ratio.toFixed(4) + ')';
+            const viewer = activeBox.closest('#in-app-excel-viewer');
+            const lbl = viewer ? viewer.querySelector('#sollo-excel-zoom-pct') : null;
+            if (lbl) lbl.textContent = Math.round(liveScale * 100) + '%';
+        } else if (e.touches.length === 1 && !tapMoved) {
+            if (Math.hypot(e.touches[0].clientX - tapStartX, e.touches[0].clientY - tapStartY) > 12) tapMoved = true;
+        }
+    }, { passive: false });
+    document.addEventListener('touchend', (e) => {
+        if (activeBox && e.touches.length < 2) {
+            const b = activeBox;
+            const target = liveScale;
+            const mx = lastMidX;
+            const my = lastMidY;
+            activeBox = null;
+            activeTarget = null;
+            commitExcelZoom(b, target, mx, my);
+            return;
+        }
+        if (e.touches.length === 0 && !tapMoved && e.changedTouches && e.changedTouches.length === 1) {
+            if (e.target && e.target.closest && e.target.closest('#sollo-excel-zoom-pill')) return;
+            const box = getBox(e.target);
+            if (!box) return;
             const now = Date.now();
-            const tx = e.touches[0].clientX;
-            const ty = e.touches[0].clientY;
+            const tx = e.changedTouches[0].clientX;
+            const ty = e.changedTouches[0].clientY;
             if (now - lastTapTime < 280 && Math.hypot(tx - lastTapX, ty - lastTapY) < 28) {
                 lastTapTime = 0;
                 const cur = box._excelZoomScale || 1;
-                applyExcelZoom(box, cur > 1.1 ? 1 : 1.75);
+                animateExcelZoomTo(box, cur > 1.15 ? 1 : 1.75, tx, ty);
             } else {
                 lastTapTime = now;
                 lastTapX = tx;
                 lastTapY = ty;
             }
         }
-    }, { passive: true });
-    document.addEventListener('touchmove', (e) => {
-        if (!activeBox || e.touches.length !== 2) return;
-        e.preventDefault();
-        applyExcelZoom(activeBox, startScale * (getDist(e.touches) / startDist));
-    }, { passive: false });
-    document.addEventListener('touchend', (e) => {
-        if (e.touches.length < 2) activeBox = null;
     }, { passive: true });
 })();
 (function() {

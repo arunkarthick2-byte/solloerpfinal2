@@ -14984,3 +14984,35 @@ html body #purchase-items-body .item-entry-card:not(.drag-placeholder):not(#_) {
     transform-origin: left center;
     animation: solloTotalPulse 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
+#in-app-pdf-viewer #pdf-header-actions span[id^="preview-action-"] {
+    transition: opacity 0.25s ease !important;
+}
+#in-app-pdf-viewer #pdf-header-actions span[id^="preview-action-"][style*="display:none"],
+#in-app-pdf-viewer #pdf-header-actions span[id^="preview-action-"][style*="display: none"] {
+    display: inline-block !important;
+    opacity: 0.32 !important;
+    pointer-events: none !important;
+}
+#excel-preview-content {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+}
+body.dark-mode #in-app-excel-viewer > div:first-child > div:first-child > div:first-child {
+    color: #f8fafc !important;
+}
+body.dark-mode #in-app-excel-viewer #excel-action-print,
+body.dark-mode #in-app-excel-viewer #excel-action-download {
+    color: #e2e8f0 !important;
+}
+body.dark-mode #in-app-excel-viewer #excel-action-share {
+    color: #38bdf8 !important;
+}
+body.dark-mode #in-app-excel-viewer #excel-sheet-tabs {
+    background: #0f172a !important;
+    border-bottom-color: #1e293b !important;
+}
+body.dark-mode #in-app-pdf-viewer #pdf-header-actions {
+    color: #cbd5e1 !important;
+}
+body.dark-mode #in-app-pdf-viewer #pdf-preview-content > div > div {
+    color: #e2e8f0 !important;
+}
