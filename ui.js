@@ -170,7 +170,7 @@ const UI = {
             if (!target) return;
 
             // 1. Dirty Form Tracker (ignore synthetic events from Ghost Render Shield)
-            if (e.isTrusted && target.closest('form') && !target.closest('.search-bar')) window.isFormDirty = true;
+            if (e.isTrusted && target.closest('form, #sheet-document-formats') && !target.closest('.search-bar')) window.isFormDirty = true;
 
             // 2. Auto-Expanding Notes & Textareas
             if (target.tagName === 'TEXTAREA') {
@@ -1046,11 +1046,11 @@ const UI = {
             document.querySelectorAll('.flatpickr-calendar.open').forEach(p => p.classList.remove('open'));
         }
 
-        if (activityId.includes('-form') && window.isFormDirty) {
-            // 🚨 ENTERPRISE UPGRADE: Beautiful Custom Confirm Dialog
-            const isConfirmed = await window.Utils.confirmModal("Discard this document? All unsaved items will be permanently lost.", "Discard", true);
+        if ((activityId.includes('-form') || activityId === 'activity-business-profile') && window.isFormDirty) {
+            const isInvoice = activityId === 'activity-sales-form' || activityId === 'activity-purchase-form';
+            const msg = isInvoice ? "Discard this document? All unsaved items will be permanently lost." : "Discard unsaved changes?";
+            const isConfirmed = await window.Utils.confirmModal(msg, "Discard", true);
             if (!isConfirmed) {
-                // 🚨 CRITICAL FIX: Restore the consumed history state!
                 window.history.pushState({ internalRoute: true }, '');
                 return;
             }
@@ -5373,6 +5373,7 @@ const UI = {
     // 6. BOTTOM SHEETS & PRODUCT CRUD
     // ==========================================
     openBottomSheet: (sheetId, morphSource) => {
+        if (sheetId === 'sheet-contra-transfer' || sheetId === 'sheet-stock-adjustment' || sheetId === 'sheet-document-formats') window.isFormDirty = false;
         const bttSheet = document.getElementById('sollo-back-to-top');
         if (bttSheet) bttSheet.classList.remove('visible');
         const sheet = document.getElementById(sheetId);
@@ -5640,11 +5641,19 @@ const UI = {
         }
     },
 
-    closeBottomSheet: (sheetId) => {
-        window.softwareBackLock = true;
+    closeBottomSheet: async (sheetId) => {
         const sheet = document.getElementById(sheetId);
-        // ENTERPRISE FIX: Prevent double-tapping from popping multiple history states and crashing the main form!
         if (!sheet || !sheet.classList.contains('open')) { window.softwareBackLock = false; return; }
+        const isFormSheet = sheetId === 'sheet-contra-transfer' || sheetId === 'sheet-stock-adjustment' || sheetId === 'sheet-document-formats';
+        if (isFormSheet && window.isFormDirty && window.Utils && typeof window.Utils.confirmModal === 'function') {
+            const isConfirmed = await window.Utils.confirmModal("Discard unsaved changes?", "Discard", true);
+            if (!isConfirmed) {
+                window.history.pushState({ internalRoute: true }, '');
+                return;
+            }
+            window.isFormDirty = false;
+        }
+        window.softwareBackLock = true;
         
         if (typeof UI !== 'undefined' && UI.closeNumpad) {
             UI.closeNumpad();
@@ -9960,8 +9969,8 @@ window.removeInvoiceItemCard = function(btn, prefix) {
 };
 window._solloFlipOpen = function(overlay, card, fromEl, swapFromOverlay) {
     const isSwap = !!(swapFromOverlay && swapFromOverlay.isConnected);
-    const inFloating = !!(fromEl && fromEl.closest && fromEl.closest('.centered-modal, .bottom-sheet.open, .flatpickr-calendar'));
-    const canVt = !!(card && fromEl && fromEl.isConnected && fromEl.offsetParent !== null && !inFloating && document.startViewTransition);
+    const inFloating = !!(fromEl && fromEl.closest && fromEl.closest('.centered-modal, .bottom-sheet.open, .flatpickr-calendar, #sales-order-status, #sales-invoice-type, #purchase-order-status, #purchase-invoice-type'));
+    const canVt = false;
     if (canVt) {
         try {
             document.querySelectorAll('[style*="view-transition-name"]').forEach(el => {
@@ -10062,8 +10071,8 @@ window.closeSolloModalWithMorph = function(overlay, onAfterClose) {
         if (onAfterClose) onAfterClose();
         return;
     }
-    const inFloating = !!(src && src.closest && src.closest('.centered-modal, .bottom-sheet.open, .flatpickr-calendar'));
-    const canVt = !!(src && src.isConnected && src.offsetParent !== null && !inFloating && document.startViewTransition);
+    const inFloating = !!(src && src.closest && src.closest('.centered-modal, .bottom-sheet.open, .flatpickr-calendar, #sales-order-status, #sales-invoice-type, #purchase-order-status, #purchase-invoice-type'));
+    const canVt = false;
     if (canVt) {
         try {
             document.querySelectorAll('[style*="view-transition-name"]').forEach(el => {

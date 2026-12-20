@@ -312,20 +312,44 @@
                     
                     <div class="dashboard-filter-group" style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0;">
                         <div style="display: flex; align-items: center; gap: 6px;">
-                            <button id="btn-privacy-toggle" type="button" onclick="window.toggleDashPrivacy()" title="Hide/Show Figures" style="display: flex; align-items: center; justify-content: center; width: 34px; height: 32px; border: none; border-radius: 8px; background: var(--md-surface-variant); color: var(--md-on-surface); cursor: pointer; padding: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.05); flex-shrink: 0;">
-                                <span id="privacy-eye-icon" class="material-symbols-outlined" style="font-size: 18px;">visibility</span>
+                            <button id="btn-privacy-toggle" type="button" onclick="window.toggleDashPrivacy()" title="Hide/Show Figures">
+                                <span id="privacy-eye-icon" class="material-symbols-outlined">visibility</span>
                             </button>
-                            <select id="dashboard-date-filter" class="dashboard-date-select" style="width: auto !important; max-width: 145px !important; margin-bottom: 0 !important;" onchange="const cm = document.getElementById('dashboard-custom-month'); if(this.value==='custom') { if(!cm.value) cm.value = (window.Utils && window.Utils.getLocalDate ? window.Utils.getLocalDate() : new Date().toISOString().split('T')[0]).slice(0, 7); cm.style.display='block'; UI.renderDashboard(); cm.showPicker ? cm.showPicker() : cm.focus(); } else { cm.style.display='none'; UI.renderDashboard(); }">
-                                <option value="today">Today</option>
-                                <option value="month" selected>This Month</option>
-                                <option value="last_month">Last Month</option>
-                                <option value="year">This Year</option>
-                                <option value="all">All Time</option>
-                                <option value="custom">Specific Month...</option>
-                            </select>
+                            <div id="dash-period-pill" class="dash-period-pill">
+                                <span id="dash-period-label">This Month</span>
+                                <span class="material-symbols-outlined dash-period-arrow">expand_more</span>
+                                <select id="dashboard-date-filter" class="dashboard-date-select" onchange="window.syncDashPeriod(true)">
+                                    <option value="today">Today</option>
+                                    <option value="month" selected>This Month</option>
+                                    <option value="last_month">Last Month</option>
+                                    <option value="year">This Year</option>
+                                    <option value="all">All Time</option>
+                                    <option value="custom">Custom Month</option>
+                                </select>
+                            </div>
                         </div>
-                        <input type="month" id="dashboard-custom-month" class="dashboard-custom-month-input" style="display: none; width: auto !important; max-width: 165px !important; min-height: 32px !important; padding: 4px 10px !important; margin-bottom: 0 !important; font-size: 12px !important; border-radius: 16px !important;" onchange="UI.renderDashboard()">
+                        <input type="month" id="dashboard-custom-month" style="display: none !important;" onchange="window.syncDashPeriod(false); UI.renderDashboard();">
                     </div>
+                    <script>
+                        window.syncDashPeriod = function(fromSelect) {
+                            const sel = document.getElementById('dashboard-date-filter');
+                            const lbl = document.getElementById('dash-period-label');
+                            const cm = document.getElementById('dashboard-custom-month');
+                            if (!sel || !lbl) return;
+                            const opt = sel.options[sel.selectedIndex];
+                            if (opt) lbl.textContent = opt.textContent;
+                            if (!fromSelect) return;
+                            if (sel.value === 'custom' && cm) {
+                                if (!cm.value) cm.value = (window.Utils && window.Utils.getLocalDate ? window.Utils.getLocalDate() : new Date().toISOString().split('T')[0]).slice(0, 7);
+                                if (typeof UI !== 'undefined' && UI.renderDashboard) UI.renderDashboard();
+                                if (cm.showPicker) cm.showPicker();
+                                else cm.click();
+                            } else if (typeof UI !== 'undefined' && UI.renderDashboard) {
+                                UI.renderDashboard();
+                            }
+                        };
+                        window.syncDashPeriod(false);
+                    </script>
                     <script>
                         window.toggleDashPrivacy = function(initOnly) {
                             const dash = document.getElementById('tab-dashboard');
@@ -2622,7 +2646,7 @@ Data & Security</strong>
                         </div>
                     </div>
                     <div class="sf-card">
-                        <div class="sf-row-2">
+                        <div class="sf-grid-2">
                             <div class="sf-cell">
                                 <label class="sf-lbl" for="expense-no">Expense No<span class="required-star">*</span></label>
                                 <input type="text" id="expense-no" name="expenseNo" required class="sf-input" placeholder="Auto">
@@ -2647,21 +2671,21 @@ Data & Security</strong>
                                 <option value="cash" data-cash-drawer="1">Cash Drawer</option>
                             </select>
                         </div>
+                        <div class="sf-row tap-target" style="cursor: pointer;" onclick="if(window.UI) window.UI.openBottomSheet('sheet-linked-docs')">
+                            <span class="sf-lbl">Link Invoice</span>
+                            <div class="sf-field-flex">
+                                <span id="expense-linked-display" style="font-size: 15px; font-weight: 600; color: var(--md-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">General Expense</span>
+                                <span class="material-symbols-outlined" style="color: var(--md-outline); font-size: 20px;">chevron_right</span>
+                                <input type="hidden" id="expense-linked-invoice" name="linkedInvoice">
+                            </div>
+                        </div>
                     </div>
                     <details class="sf-accordion">
                         <summary class="sf-accordion-summary">
-                            <span>Optional: Link Invoice &amp; Notes</span>
+                            <span>Optional: Notes</span>
                             <span class="material-symbols-outlined sf-accordion-chevron">expand_more</span>
                         </summary>
                         <div class="sf-accordion-body">
-                            <div class="sf-row tap-target" style="cursor: pointer;" onclick="if(window.UI) window.UI.openBottomSheet('sheet-linked-docs')">
-                                <span class="sf-lbl">Link Invoice</span>
-                                <div class="sf-field-flex">
-                                    <span id="expense-linked-display" style="font-size: 15px; font-weight: 600; color: var(--md-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">General Expense</span>
-                                    <span class="material-symbols-outlined" style="color: var(--md-outline); font-size: 20px;">chevron_right</span>
-                                    <input type="hidden" id="expense-linked-invoice" name="linkedInvoice">
-                                </div>
-                            </div>
                             <div class="sf-row">
                                 <label class="sf-lbl">Notes</label>
                                 <input type="text" name="notes" class="sf-input" placeholder="Add notes..." style="font-weight: 500 !important;">
@@ -2741,7 +2765,7 @@ Data & Security</strong>
                     </div>
                     <div class="sf-sec-label">Stock &amp; Units</div>
                     <div class="sf-card">
-                        <div class="sf-row-2">
+                        <div class="sf-grid-2">
                             <div class="sf-cell">
                                 <label class="sf-lbl" for="prod-stock-gst">GST Stock</label>
                                 <input type="text" id="prod-stock-gst" inputmode="decimal" name="stockGst" value="0" class="sf-input" style="color: var(--md-primary) !important;">
@@ -2862,7 +2886,7 @@ Data & Security</strong>
                     </div>
                     <div class="sf-sec-label">Address</div>
                     <div class="sf-card">
-                        <div class="sf-row-2">
+                        <div class="sf-grid-2">
                             <div class="sf-cell">
                                 <label class="sf-lbl" for="ledger-pincode">Pincode</label>
                                 <input type="tel" inputmode="numeric" maxlength="6" name="pincode" id="ledger-pincode" oninput="this.value = this.value.replace(/[^0-9]/g, ''); if(this.value.length===6) app.fetchPincode(this.value, 'ledger');" class="sf-input">
@@ -2883,7 +2907,7 @@ Data & Security</strong>
                     </div>
                     <div class="sf-sec-label">Opening Balance</div>
                     <div class="sf-card">
-                        <div class="sf-row-2">
+                        <div class="sf-grid-2">
                             <div class="sf-cell">
                                 <label class="sf-lbl">Amount (₹)</label>
                                 <input type="text" inputmode="decimal" name="openingBalance" value="0" min="0" step="any" class="sf-input" style="color: var(--md-primary) !important;">
