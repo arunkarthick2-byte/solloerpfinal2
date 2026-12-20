@@ -8858,27 +8858,22 @@ scrollContainers.forEach(container => {
 document.addEventListener('visibilitychange', () => {
     const lockScreen = document.getElementById('app-lock-screen');
     const appShell = document.getElementById('app-shell');
+    const hasPin = Boolean(localStorage.getItem('sollo_app_pin'));
     if (document.visibilityState === 'hidden') {
         if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
             document.activeElement.blur();
         }
         if (window.UI && window.UI.closeNumpad) window.UI.closeNumpad();
         window.solloAppHiddenTime = Date.now();
-        window.solloWasLockedBeforeHide = Boolean(lockScreen && window.getComputedStyle(lockScreen).display !== 'none');
-        if (appShell) appShell.style.visibility = 'hidden';
-        if (lockScreen) {
-            if (window.resetLockPinPad) window.resetLockPinPad();
-            lockScreen.style.transition = 'none';
-            lockScreen.style.opacity = '1';
-            lockScreen.style.display = 'flex';
-        }
+        window.solloWasLockedBeforeHide = Boolean(hasPin && lockScreen && window.getComputedStyle(lockScreen).display !== 'none');
     } else if (document.visibilityState === 'visible') {
+        if (appShell && appShell.style.visibility === 'hidden') appShell.style.visibility = 'visible';
         const bgLockLimit = 30 * 1000;
         const idleLockLimit = 5 * 60 * 1000;
         const hiddenAt = window.solloAppHiddenTime || Date.now();
         const timeAway = Date.now() - hiddenAt;
         const totalIdle = Date.now() - (window.solloLastActivityAt || hiddenAt);
-        const shouldLock = Boolean(window.solloWasLockedBeforeHide || timeAway >= bgLockLimit || totalIdle >= idleLockLimit);
+        const shouldLock = Boolean(hasPin && (window.solloWasLockedBeforeHide || timeAway >= bgLockLimit || totalIdle >= idleLockLimit));
         if (shouldLock && lockScreen) {
             if (window.resetLockPinPad) window.resetLockPinPad();
             lockScreen.style.transition = 'none';
@@ -8887,30 +8882,23 @@ document.addEventListener('visibilitychange', () => {
             void lockScreen.offsetWidth;
             return;
         }
-        if (lockScreen) {
+        if (lockScreen && window.getComputedStyle(lockScreen).display !== 'none') {
             lockScreen.style.transition = 'none';
             lockScreen.style.opacity = '0';
             lockScreen.style.display = 'none';
-            if (window.resetSolloInactivityTimer) window.resetSolloInactivityTimer();
         }
-        if (appShell) appShell.style.visibility = 'visible';
+        if (window.resetSolloInactivityTimer) window.resetSolloInactivityTimer();
         if (window.UI) {
-            if (window.UI._lastChartData) window.UI._pendingChartData = window.UI._lastChartData;
             const hasOverlayOpen = document.querySelector('.activity-screen.open, .bottom-sheet.open, #sheet-party-due-aging');
             if (!hasOverlayOpen) {
                 window.UI.resetStatusBarColor();
                 const isDashboardActive = document.getElementById('tab-dashboard')?.classList.contains('active-screen');
-                if (isDashboardActive) {
-                    setTimeout(() => { window.UI.renderDashboard(); }, 150);
-                    setTimeout(() => { if (window.UI.safeResizeChart) window.UI.safeResizeChart(true); }, 450);
+                if (isDashboardActive && window.UI.safeResizeChart) {
+                    requestAnimationFrame(() => window.UI.safeResizeChart(false));
                 }
             }
         }
     }
-});
-window.addEventListener('pagehide', () => {
-    const appShell = document.getElementById('app-shell');
-    if (appShell) appShell.style.visibility = 'hidden';
 });
 if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
     window.Capacitor.Plugins.App.addListener('appStateChange', ({ isActive }) => {
