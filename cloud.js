@@ -80,7 +80,10 @@ const compressBackupBlob = async (jsonBlob) => {
 const parseBackupResponse = async (res) => {
     const buf = await res.arrayBuffer();
     const bytes = new Uint8Array(buf);
-    if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
+    if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+        if (typeof DecompressionStream === 'undefined') {
+            throw new Error('This backup is Gzip-compressed and requires a newer browser or Android System WebView to restore.');
+        }
         const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
         const text = await new Response(stream).text();
         return JSON.parse(text);
@@ -625,8 +628,6 @@ const Cloud = {
                     try {
                         if (window.getRecordById) localActive = await window.getRecordById(trashedRecord._module, trashedRecord.id);
                     } catch (e) {}
-                    const maxAllowedIso = new Date(Date.now() + 300000).toISOString();
-                    const clampIso = (ts) => (ts && ts > maxAllowedIso) ? maxAllowedIso : (ts || '');
                     const deletedAt = clampIso(trashedRecord._deletedAt || trashedRecord._lastModified || '');
                     const localMod = clampIso((localActive && localActive._lastModified) ? localActive._lastModified : '');
                     if (localActive && localMod && deletedAt && localMod > deletedAt) continue;

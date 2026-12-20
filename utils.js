@@ -541,7 +541,8 @@ const Utils = {
             });
             const allDocs = (window.UI?.state?.rawData?.[storeName]) || (await window.getAllRecords(storeName, 'firmId', doc.firmId).catch(() => [])) || [];
             allDocs.forEach(d => {
-                if (d.documentType === 'return' && d.status !== 'Open' && d.status !== 'Cancelled' && d.orderNo && uniqueRefs.includes(String(d.orderNo))) {
+                const retPartyId = type === 'sales' ? d.customerId : d.supplierId;
+                if (d.documentType === 'return' && d.status !== 'Open' && d.status !== 'Cancelled' && (!partyId || String(retPartyId) === String(partyId)) && d.orderNo && uniqueRefs.includes(String(d.orderNo))) {
                     totalPaid += Math.abs(parseFloat(d.grandTotal) || 0);
                 }
             });
@@ -671,7 +672,11 @@ Please process this accordingly. Thank you!`;
                     const buffer = e.target.result;
                     const bytes = new Uint8Array(buffer);
                     let jsonText = '';
-                    if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
+                    if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+                        if (typeof DecompressionStream === 'undefined') {
+                            await window.Utils.alertModal("This backup is Gzip-compressed and requires an updated Chrome or Android System WebView to restore.", "Update Required");
+                            return;
+                        }
                         const ds = new DecompressionStream('gzip');
                         const decompressedStream = new Blob([bytes]).stream().pipeThrough(ds);
                         jsonText = await new Response(decompressedStream).text();
@@ -679,6 +684,15 @@ Please process this accordingly. Thank you!`;
                         jsonText = new TextDecoder('utf-8').decode(bytes);
                     }
                     const data = JSON.parse(jsonText);
+                    const expectedStores = ['sales', 'purchases', 'ledgers', 'items', 'receipts', 'expenses', 'businessProfile', 'accounts'];
+                    const isValidSolloBackup = data && typeof data === 'object' && !Array.isArray(data) && expectedStores.some(k => Array.isArray(data[k]));
+                    if (!isValidSolloBackup) {
+                        await window.Utils.alertModal("This file is not a valid SOLLO ERP backup. No existing data was changed.", "Invalid Backup File");
+                        return;
+                    }
+                    const totalRecs = expectedStores.reduce((sum, k) => sum + (Array.isArray(data[k]) ? data[k].length : 0), 0);
+                    const confirmed = await window.Utils.confirmModal(`Restore backup "${file.name}" (${totalRecs} records)? This will replace all current data on this device.`, "Restore Backup", true);
+                    if (!confirmed) return;
                     if (typeof window.importDatabase === 'function') {
                         await window.importDatabase(data);
                         if (window.Utils) await window.Utils.alertModal("Database imported successfully! The app will now restart to apply changes.", "Import Complete");
@@ -721,9 +735,10 @@ Please process this accordingly. Thank you!`;
             });
 
             try {
+                const isCapNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
                 await Promise.all([
-                    loadScript('script-h2c', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
-                    loadScript('script-h2p', 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js')
+                    loadScript('script-h2c', isCapNative ? './libs/html2canvas.min.js' : 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+                    loadScript('script-h2p', isCapNative ? './libs/html2pdf.bundle.min.js' : 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js')
                 ]);
                 return window.Utils.processPDFExport(elementId, filename, customMsg);
             } catch (error) {
@@ -1267,7 +1282,7 @@ Please process this accordingly. Thank you!`;
         }
         
         let exactTotalBeforeRound = totalTaxableValue + totalCgstAmount + totalSgstAmount + totalIgstAmount + freightVal - (isPostTaxDiscount ? discountAmt : 0);
-        let roundOffAmt = (parseFloat(doc.grandTotal) || 0) - exactTotalBeforeRound;
+        let roundOffAmt = (isReturn ? absGrandTotal : (parseFloat(doc.grandTotal) || 0)) - exactTotalBeforeRound;
 
         if (Math.abs(roundOffAmt) > 0.01) {
             itemsBody.push([ '', {text: 'Round Off', alignment: 'right', ...tdStyle}, ...(isNonGST ? [] : ['']), '', '', '', {text: roundOffAmt.toLocaleString('en-IN', {minimumFractionDigits: 2}), alignment: 'right', ...tdStyle} ]);
@@ -1298,7 +1313,7 @@ Please process this accordingly. Thank you!`;
 
         // Debt tracking was moved to the top of the function to support dynamic dates!
         let partyBalance = 0;
-        if (window.UI && window.UI.state && window.UI.state.rawData) {
+        if (safeParty.id && window.UI && window.UI.state && window.UI.state.rawData) {
             let tDocs = 0, tReceipts = 0, tReturns = 0;
             const targetDocs = isSales ? window.UI.state.rawData.sales : window.UI.state.rawData.purchases;
             const partyKey = isSales ? 'customerId' : 'supplierId';
@@ -1318,7 +1333,7 @@ Please process this accordingly. Thank you!`;
                         isNonGstReceipt = true;
                         if (legacyRef) {
                             const firstRef = String(legacyRef).split(',')[0].trim();
-                            const linkedDoc = targetDocs.find(d => d.id === firstRef || d.invoiceNo === firstRef || d.poNo === firstRef || d.orderNo === firstRef || String(d.id).endsWith(firstRef));
+                            const linkedDoc = targetDocs.find(d => String(d[partyKey]) === String(safeParty.id) && (String(d.id) === firstRef || String(d.invoiceNo || '') === firstRef || String(d.poNo || '') === firstRef || String(d.orderNo || '') === firstRef || (firstRef.length >= 6 && String(d.id).endsWith(firstRef))));
                             if (linkedDoc && linkedDoc.invoiceType !== 'Non-GST') isNonGstReceipt = false;
                         }
                     }
@@ -2061,7 +2076,7 @@ Please process this accordingly. Thank you!`;
         }
 
         const safeDocNo = window.Utils.getLocalDate();
-        let balSuffix = 'Available';
+        let balSuffix = isAccount ? (Math.abs(finalBal) < 0.01 ? 'Zero Balance' : (finalBal > 0 ? 'Available' : 'Overdrawn')) : 'Available';
         let splitStack = [];
 
         if (!isAccount) {
@@ -2100,7 +2115,7 @@ Please process this accordingly. Thank you!`;
                             isNonGstReceipt = true;
                             if (legacyRef) {
                                 const firstRef = String(legacyRef).split(',')[0].trim();
-                                const linkedDoc = pDocs.find(d => String(d.id) === firstRef || String(d.invoiceNo || '') === firstRef || String(d.poNo || '') === firstRef || String(d.orderNo || '') === firstRef || String(d.id).endsWith(firstRef));
+                                const linkedDoc = pDocs.find(d => String(isCust ? d.customerId : d.supplierId) === String(party.id) && (String(d.id) === firstRef || String(d.invoiceNo || '') === firstRef || String(d.poNo || '') === firstRef || String(d.orderNo || '') === firstRef || (firstRef.length >= 6 && String(d.id).endsWith(firstRef))));
                                 if (linkedDoc && linkedDoc.invoiceType !== 'Non-GST') isNonGstReceipt = false;
                             }
                         }
@@ -2239,14 +2254,21 @@ Please process this accordingly. Thank you!`;
         const safeFilename = `${docTitle}_${cleanPartyName}_${safeDocNo}.pdf`;
         
         // 🚨 COMMUNICATIONS UPGRADE: Inject the live balance directly into the WhatsApp message!
+        const nl2 = String.fromCharCode(10, 10);
         let smartBalanceText = '';
-        if (Math.abs(finalBal) > 0.01) {
+        if (isAccount) {
+            smartBalanceText = Math.abs(finalBal) > 0.01
+                ? `${nl2}🏦 *Closing Balance:* ₹${Math.abs(finalBal).toFixed(2)} (${finalBal > 0 ? 'Available' : 'Overdrawn'})`
+                : `${nl2}✅ *Closing Balance:* ₹0.00`;
+        } else if (Math.abs(finalBal) > 0.01) {
             const isOwed = party.type === 'Customer' ? finalBal > 0 : finalBal < 0;
-            smartBalanceText = isOwed ? `\n\n📌 *Pending Balance:* ₹${Math.abs(finalBal).toFixed(2)}` : `\n\n✅ *Advance Balance:* ₹${Math.abs(finalBal).toFixed(2)}`;
+            smartBalanceText = isOwed ? `${nl2}📌 *Pending Balance:* ₹${Math.abs(finalBal).toFixed(2)}` : `${nl2}✅ *Advance Balance:* ₹${Math.abs(finalBal).toFixed(2)}`;
         } else {
-            smartBalanceText = `\n\n✅ *Account Settled (Zero Balance)*`;
+            smartBalanceText = `${nl2}✅ *Account Settled (Zero Balance)*`;
         }
-        const shareText = `Dear ${partyName},\n\nPlease find attached your ledger statement.${smartBalanceText}\n\nThank you!`;
+        const shareText = isAccount
+            ? `Please find attached the account statement for ${partyName}.${smartBalanceText}`
+            : `Dear ${partyName},${nl2}Please find attached your ledger statement.${smartBalanceText}${nl2}Thank you!`;
 
         let pdfDocGenerator;
         try {
@@ -2461,8 +2483,9 @@ const pdf = window.currentActivePDF;
                 if (d && d < drFrom) bfStock = t.trueRunningBalance;
             });
         }
+        const normSearch = String(searchText || '').trim().toLowerCase();
         timeline = timeline.filter(t => {
-            if (searchText && !String(t.ref || '').toLowerCase().includes(searchText) && !String(t.type || '').toLowerCase().includes(searchText)) return false;
+            if (normSearch && !String(t.ref || '').toLowerCase().includes(normSearch) && !String(t.type || '').toLowerCase().includes(normSearch) && !String(t.desc || '').toLowerCase().includes(normSearch)) return false;
             const impact = (t.inQty || 0) - (t.outQty || 0);
             if (typeFilter === 'IN' && impact <= 0) return false;
             if (typeFilter === 'OUT' && impact >= 0) return false;
@@ -2620,6 +2643,20 @@ const pdf = window.currentActivePDF;
                 }
             ]
         };
+        
+                if (actionType === 'share') {
+            const sItem = itemName ? String(itemName).replace(/[^a-zA-Z0-9]/g, '_') : 'Unknown_Item';
+            const sParty = partyName ? `_${String(partyName).replace(/[^a-zA-Z0-9]/g, '_')}` : '';
+            const sFile = `Stock_Ledger_${sItem}${sParty}.pdf`;
+            const sText = `Please find attached the Stock Ledger for ${itemName}.`;
+            let sPdf;
+            try { sPdf = pdfMake.createPdf(docDefinition); } catch (e) { window.Utils.showToast("❌ Error generating PDF structure."); return; }
+            sPdf.getBlob(async (blob) => {
+                if (window.SolloPdfActions) await window.SolloPdfActions.share(blob, sFile, sFile, sText, sPdf);
+                else sPdf.download(sFile);
+            });
+            return;
+        }
 
         if (window.currentActivePDF) {
             window.currentActivePDF.destroy();
@@ -3073,9 +3110,10 @@ const pdf = window.currentActivePDF;
                 });
 
                 try {
+                    const isCapNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
                     await Promise.all([
-                        loadScript('script-h2c', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
-                        loadScript('script-h2p', 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js')
+                        loadScript('script-h2c', isCapNative ? './libs/html2canvas.min.js' : 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+                        loadScript('script-h2p', isCapNative ? './libs/html2pdf.bundle.min.js' : 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js')
                     ]);
                     // Re-run the function safely now that scripts are definitively loaded
                     return window.Utils.sharePDF(elementId, filename, shareText, forceDownload);
@@ -3252,8 +3290,9 @@ const pdf = window.currentActivePDF;
 
         const activeFirmId = expense.firmId || (window.app && window.app.state ? window.app.state.firmId : 'firm1');
         const biz = await window.getRecordById('businessProfile', activeFirmId) || {};
-        const accounts = await window.getAllRecords('accounts');
-        const payAccount = accounts.find(a => String(a.id) === String(expense.accountId)) || { name: 'Cash Drawer' };
+        const accounts = (await window.getAllRecords('accounts').catch(() => [])) || [];
+        const isExpCash = window.isCashAccountId ? window.isCashAccountId(expense.accountId) : (!expense.accountId || expense.accountId === 'cash');
+        const payAccount = isExpCash ? { name: 'Cash Drawer' } : (accounts.find(a => String(a.id) === String(expense.accountId)) || { name: 'Bank Account' });
         
         const safeDate = window.Utils.formatDateDisplay(expense.date);
         const bizLocationStr = [biz.city, biz.state].filter(Boolean).join(', ') + (biz.pincode ? ' - ' + biz.pincode : '');
@@ -3273,8 +3312,15 @@ const pdf = window.currentActivePDF;
         ];
 
         const fmtIn = (n) => (parseFloat(n) || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        const liveAmtVal = parseFloat(expense.amount) || 0;
+        const syncedItems = itemsToProcess.map(it => ({ ...it }));
+        if (syncedItems.length === 1 && liveAmtVal > 0) {
+            const singleQty = parseFloat(syncedItems[0].qty) || 1;
+            const singleTotal = singleQty * (parseFloat(syncedItems[0].rate) || 0);
+            if (Math.abs(singleTotal - liveAmtVal) > 0.01) syncedItems[0].rate = liveAmtVal / singleQty;
+        }
         let totalAmt = 0;
-        itemsToProcess.forEach((item, index) => {
+        syncedItems.forEach((item, index) => {
             const qty = parseFloat(item.qty) || 1;
             const rate = parseFloat(item.rate) || 0;
             const total = qty * rate;
@@ -3420,7 +3466,7 @@ const pdf = window.currentActivePDF;
                                     {
                                         width: '66%',
                                         columns: [
-                                            ...(biz.logo && biz.logo.startsWith('data:image') ? [{ image: biz.logo, fit: [52, 52], width: 60, margin: [0, 2, 8, 0] }] : []),
+                                            ...(biz.logo && String(biz.logo).startsWith('data:image') ? [{ image: biz.logo, fit: [52, 52], width: 60, margin: [0, 2, 8, 0] }] : []),
                                             {
                                                 width: '*',
                                                 stack: [
@@ -3796,6 +3842,19 @@ const pdf = window.currentActivePDF;
             document.body.style.overflow = 'hidden'; 
             document.body.appendChild(viewer);
             
+            let activeVectorPdfDoc = null;
+            const closeVectorViewer = () => {
+                if (activeVectorPdfDoc) {
+                    try { activeVectorPdfDoc.destroy(); } catch (e) {}
+                    if (window.currentActivePDF === activeVectorPdfDoc) window.currentActivePDF = null;
+                    activeVectorPdfDoc = null;
+                }
+                const v = document.getElementById('in-app-pdf-viewer');
+                if (v) v.remove();
+                document.body.style.overflow = '';
+            };
+            const earlyCloseBtn = document.getElementById('btn-close-pdf-loaded');
+            if (earlyCloseBtn) earlyCloseBtn.onclick = closeVectorViewer;
             const polishPdfTables = (node) => {
                 if (!node || typeof node !== 'object') return;
                 if (Array.isArray(node)) { node.forEach(polishPdfTables); return; }
@@ -3829,12 +3888,20 @@ const pdf = window.currentActivePDF;
                     ]
                 });
             }
-            const pdfGenerator = pdfMake.createPdf(docDefinition);
+            let pdfGenerator;
+            try {
+                pdfGenerator = pdfMake.createPdf(docDefinition);
+            } catch (createErr) {
+                console.error("pdfMake createPdf failed:", createErr);
+                closeVectorViewer();
+                window.Utils.showToast("Failed to generate PDF.");
+                return;
+            }
             pdfGenerator.getBlob(async (pdfBlob) => {
                 const readyPdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
                 const blobUrl = URL.createObjectURL(pdfBlob);
 
-                let activeVectorPdfDoc = null;
+                activeVectorPdfDoc = null;
                 try {
                     if (window.currentActivePDF) {
                         try { window.currentActivePDF.destroy(); } catch (e) {}
@@ -3895,6 +3962,9 @@ const pdf = window.currentActivePDF;
 
         } catch (err) {
             console.error("Vector Generation Failed", err);
+            const v = document.getElementById('in-app-pdf-viewer');
+            if (v) v.remove();
+            document.body.style.overflow = '';
             window.Utils.showToast("Failed to generate PDF.");
         }
     }
@@ -4046,7 +4116,7 @@ window.executeKhataReport = async (partyId, partyName, partyType) => {
                     isNonGstReceipt = true;
                     if (legacyRef) {
                         const firstRef = String(legacyRef).split(',')[0].trim();
-                        const linkedDoc = pDocs.find(d => String(d.id) === firstRef || String(d.invoiceNo || '') === firstRef || String(d.poNo || '') === firstRef || String(d.orderNo || '') === firstRef || String(d.id).endsWith(firstRef));
+                        const linkedDoc = pDocs.find(d => String(isCust ? d.customerId : d.supplierId) === String(party.id) && (String(d.id) === firstRef || String(d.invoiceNo || '') === firstRef || String(d.poNo || '') === firstRef || String(d.orderNo || '') === firstRef || (firstRef.length >= 6 && String(d.id).endsWith(firstRef))));
                         if (linkedDoc && linkedDoc.invoiceType !== 'Non-GST') isNonGstReceipt = false;
                     }
                 }
@@ -4368,8 +4438,9 @@ window.executeExpenseLedgerPDF = async () => {
         const allExpenses = (await window.getAllRecords('expenses', 'firmId', firmId).catch(() => [])) || [];
         const filtered = allExpenses.filter(e => {
             if (firmId && e.firmId && e.firmId !== firmId) return false;
-            if (range.from && (!e.date || e.date < range.from)) return false;
-            if (range.to && (!e.date || e.date > range.to)) return false;
+            const eDay = String(e.date || '').slice(0, 10);
+            if (range.from && (!eDay || eDay < range.from)) return false;
+            if (range.to && (!eDay || eDay > range.to)) return false;
             return true;
         });
         if (filtered.length === 0) {
@@ -4476,7 +4547,7 @@ window.executeExpenseLedgerPDF = async () => {
                         {
                             width: '*',
                             stack: [
-                                (biz.logo && biz.logo.startsWith('data:image')) ? { image: biz.logo, fit: [120, 48], margin: [0, 0, 0, 8] } : null,
+                                (biz.logo && String(biz.logo).startsWith('data:image')) ? { image: biz.logo, fit: [120, 48], margin: [0, 0, 0, 8] } : null,
                                 { text: biz.name || 'Company Name', style: 'header' },
                                 bizLoc ? { text: bizLoc, fontSize: 8.5, color: '#64748b', margin: [0, 2, 0, 0] } : null,
                                 biz.gst ? { text: 'GSTIN: ' + biz.gst, fontSize: 8.5, bold: true, color: '#334155', margin: [0, 2, 0, 0] } : null
@@ -4561,27 +4632,35 @@ window.computeBillAllocations = ({ docs = [], receipts = [], isSales = true }) =
         let rem = Math.abs(impact);
         const lId = String(r.ledgerId);
 
+        const resolvedRefs = [];
         refs.forEach(ref => {
             const linkedDoc = regularDocs.find(d => String(d[partyField]) === lId && (String(d.id) === ref || String(d.invoiceNo || '') === ref || String(d.poNo || '') === ref || String(d.orderNo || '') === ref || (ref.length >= 6 && String(d.id).endsWith(ref))));
+            const canonicalRef = linkedDoc ? String(linkedDoc.id) : ref;
+            resolvedRefs.push(canonicalRef);
             const uRefs = [...new Set([linkedDoc?.orderNo, linkedDoc?.invoiceNo, linkedDoc?.poNo, linkedDoc?.id, ref].filter(Boolean).map(String))];
             const retAmt = uRefs.reduce((s, k) => s + (returnMap[`${lId}_${k}`] || 0), 0);
             let applyAmt = 0;
             if (r.allocationMap && r.allocationMap[ref] !== undefined) {
                 applyAmt = Math.abs(parseFloat(r.allocationMap[ref]) || 0);
                 rem = mAdd(rem, -applyAmt);
+            } else if (linkedDoc && r.allocationMap && r.allocationMap[String(linkedDoc.id)] !== undefined) {
+                applyAmt = Math.abs(parseFloat(r.allocationMap[String(linkedDoc.id)]) || 0);
+                rem = mAdd(rem, -applyAmt);
             } else {
                 const alreadyPaid = uRefs.reduce((s, k) => mAdd(s, paymentMap[`${lId}_${k}`] || 0), 0);
-                const docTotal = linkedDoc ? Math.max(0, mAdd(mAdd(Math.abs(parseFloat(linkedDoc.grandTotal) || 0), -retAmt), -Math.max(0, alreadyPaid))) : (Math.abs(impact) / refs.length);
-                applyAmt = Math.min(docTotal, Math.max(0, rem));
+                const capAmt = sign < 0
+                    ? (alreadyPaid > 0 ? alreadyPaid : (Math.abs(impact) / refs.length))
+                    : (linkedDoc ? Math.max(0, mAdd(mAdd(Math.abs(parseFloat(linkedDoc.grandTotal) || 0), -retAmt), -Math.max(0, alreadyPaid))) : (Math.abs(impact) / refs.length));
+                applyAmt = Math.min(capAmt, Math.max(0, rem));
                 if (applyAmt > 0) rem = mAdd(rem, -applyAmt);
             }
             if (applyAmt > 0) {
-                paymentMap[`${lId}_${ref}`] = mAdd(paymentMap[`${lId}_${ref}`] || 0, applyAmt * sign);
+                paymentMap[`${lId}_${canonicalRef}`] = mAdd(paymentMap[`${lId}_${canonicalRef}`] || 0, applyAmt * sign);
             }
         });
 
-        if (rem > 0.01 && refs[0] && !(r.allocationMap && Object.keys(r.allocationMap).length > 0)) {
-            paymentMap[`${lId}_${refs[0]}`] = mAdd(paymentMap[`${lId}_${refs[0]}`] || 0, rem * sign);
+        if (rem > 0.01 && resolvedRefs[0] && !(r.allocationMap && Object.keys(r.allocationMap).length > 0)) {
+            paymentMap[`${lId}_${resolvedRefs[0]}`] = mAdd(paymentMap[`${lId}_${resolvedRefs[0]}`] || 0, rem * sign);
         }
     });
 

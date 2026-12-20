@@ -774,7 +774,7 @@ const getNextDocumentNumber = async (storeName, docType, targetField = null, doc
     const firmRecords = await getAllRecords(storeName, 'firmId', firmId);
     
     // 1. Calculate Current Financial Year (April 1st to March 31st)
-    const parsedDocDate = docDate ? new Date(docDate) : null;
+    const parsedDocDate = docDate ? ((window.Utils && typeof window.Utils.safeDate === 'function') ? window.Utils.safeDate(docDate) : new Date(docDate)) : null;
     const today = (parsedDocDate && !isNaN(parsedDocDate.getTime())) ? parsedDocDate : new Date();
     const month = today.getMonth() + 1;
     const year = today.getFullYear();
@@ -1096,7 +1096,7 @@ const exportDatabase = async () => {
                         if (!record.firmId || record.firmId === activeFirmId || String(record.id || '').startsWith(activeFirmId + '_')) {
                             backupData[storeName].push(record);
                         }
-                    } else if (record.firmId === activeFirmId || record.id === activeFirmId) {
+                    } else if (record.firmId === activeFirmId || record.id === activeFirmId || (!record.firmId && activeFirmId === 'firm1')) {
                         backupData[storeName].push(record);
                     }
                     cursor.continue();
@@ -1354,8 +1354,9 @@ async function generateGSTReport(periodSpec, firmId) {
         }
         const posState = String(s.placeOfSupply || s.customerState || (customer && customer.state) || bizState).trim() || bizState;
         const supplyType = split.isIgst ? 'Inter-State' : 'Intra-State';
-        const isB2cl = !isReg && !isReturn && split.isIgst && taxable > 100000;
-        const isCdnur = !isReg && isReturn && split.isIgst && taxable > 100000;
+        const invVal = Math.abs(parseFloat(s.grandTotal) || 0);
+        const isB2cl = !isReg && !isReturn && split.isIgst && invVal > 100000;
+        const isCdnur = !isReg && isReturn && split.isIgst && invVal > 100000;
         if (tax > 0.001) {
             if (isReg) {
                 gstr1.b2bTaxable += taxable * mult;

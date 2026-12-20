@@ -970,7 +970,7 @@ const UI = {
         };
 
         const rawTap = (UI.state.lastTappedTrigger && (Date.now() - (UI.state.lastTappedAt || 0) < 2500)) ? UI.state.lastTappedTrigger : null;
-        const recentTap = (rawTap && (!rawTap.closest('.activity-header, .sheet-header') || rawTap.closest('#btn-edit-ledger, #action-edit-item-ledger, #overview-top-actions'))) ? rawTap : null;
+        const recentTap = (rawTap && !rawTap.closest('.drilldown-close-btn, [onclick*="closeActivity"], [onclick*="closeBottomSheet"]')) ? rawTap : null;
         const morphCard = (UI.state.lastClickedCard && UI.state.lastClickedCard.isConnected && UI.state.lastClickedCard.offsetParent !== null) ? UI.state.lastClickedCard : ((recentTap && recentTap.isConnected && recentTap.offsetParent !== null) ? recentTap : null);
         UI.state.lastClickedCard = null;
         UI.state.lastTappedTrigger = null;
@@ -2215,7 +2215,8 @@ const UI = {
             const purchaseReturnMap = {};
             UI.state.rawData.purchases.forEach(d => {
                 if (d.documentType === 'return' && d.status !== 'Open' && d.status !== 'Cancelled' && d.orderNo) {
-                    purchaseReturnMap[d.orderNo] = (purchaseReturnMap[d.orderNo] || 0) + Math.abs(parseFloat(d.grandTotal) || 0);
+                    const rk = `${String(d.supplierId || '')}_${String(d.orderNo)}`;
+                    purchaseReturnMap[rk] = (purchaseReturnMap[rk] || 0) + Math.abs(parseFloat(d.grandTotal) || 0);
                 }
             });
 
@@ -2230,7 +2231,7 @@ const UI = {
                 let matchFilter = true;
                 const uniqueRefs = [...new Set([p.orderNo, p.poNo, p.invoiceNo, p.id].filter(Boolean))];
                 const paid = uniqueRefs.reduce((sum, ref) => sum + (paymentMap[`${p.supplierId}_${ref}`] || 0), 0);
-                const returnTotal = uniqueRefs.reduce((sum, ref) => sum + (purchaseReturnMap[ref] || 0), 0);
+                const returnTotal = uniqueRefs.reduce((sum, ref) => sum + (purchaseReturnMap[`${String(p.supplierId || '')}_${ref}`] || 0), 0);
                 const balance = Math.max(0, Math.abs(parseFloat(p.grandTotal) || 0) - paid - returnTotal);
 
                 // ENTERPRISE FIX: The "Ghost Penny" Shield for Purchases!
@@ -2321,7 +2322,7 @@ const UI = {
                     const uniqueRefs = [...new Set([p.orderNo, p.poNo, p.invoiceNo, p.id].filter(Boolean))];
                     const explicitPaid = uniqueRefs.reduce((sum, ref) => sum + (paymentMap[`${p.supplierId}_${ref}`] || 0), 0);
                     // 🚨 NEW: Include returns to calculate correct raw balance!
-                    const returned = uniqueRefs.reduce((sum, ref) => sum + (purchaseReturnMap[ref] || 0), 0);
+                    const returned = uniqueRefs.reduce((sum, ref) => sum + (purchaseReturnMap[`${String(p.supplierId || '')}_${ref}`] || 0), 0);
                     
                     const paid = explicitPaid + returned;
                     // 🚨 NEW: Calculate the raw balance to detect Overpayments / Advances!
@@ -4214,7 +4215,8 @@ const UI = {
             const pRetMap = {};
             purchases.forEach(d => {
                 if (d.documentType === 'return' && d.status !== 'Open' && d.status !== 'Cancelled' && d.orderNo) {
-                    pRetMap[d.orderNo] = (pRetMap[d.orderNo] || 0) + Math.abs(parseFloat(d.grandTotal) || 0);
+                    const rk = `${String(d.supplierId || '')}_${String(d.orderNo)}`;
+                    pRetMap[rk] = (pRetMap[rk] || 0) + Math.abs(parseFloat(d.grandTotal) || 0);
                 }
             });
             const pBySuppRef = new Map();
@@ -4239,7 +4241,7 @@ const UI = {
                     refs.forEach(ref => {
                         const ld = pBySuppRef.get(`${r.ledgerId || ''}_${ref}`) || pByAnyRef.get(ref) || purchases.find(d => String(d.id).endsWith(ref));
                         const uniquePRetRefs = [...new Set([ld?.orderNo, ld?.invoiceNo, ld?.poNo, ld?.id, ref].filter(Boolean).map(String))];
-                        const retA = uniquePRetRefs.reduce((s, x) => s + (pRetMap[x] || 0), 0);
+                        const retA = uniquePRetRefs.reduce((s, x) => s + (pRetMap[`${String(ld?.supplierId || r.ledgerId || '')}_${x}`] || 0), 0);
                         let ap = 0;
                         if (r.allocationMap && r.allocationMap[ref] !== undefined) {
                             ap = parseFloat(r.allocationMap[ref]) || 0;
@@ -4259,7 +4261,7 @@ const UI = {
                 if (p.status !== 'Unpaid' || p.documentType === 'return') return;
                 const uRefs = [...new Set([p.orderNo, p.invoiceNo, p.poNo, p.id].filter(Boolean).map(String))];
                 const paidAmt = uRefs.reduce((s, ref) => s + (pPayMap[`${p.supplierId}_${ref}`] || 0), 0);
-                const retAmt = uRefs.reduce((s, ref) => s + (pRetMap[ref] || 0), 0);
+                const retAmt = uRefs.reduce((s, ref) => s + (pRetMap[`${String(p.supplierId || '')}_${ref}`] || 0), 0);
                 const bal = Math.max(0, (parseFloat(p.grandTotal) || 0) - paidAmt - retAmt);
                 if (bal <= 0.01) {
                     window._awaitingDeliveryList.push(p);
@@ -5167,27 +5169,23 @@ const UI = {
                 retMap = {};
                 payMap = {};
                 if (!isExp) {
-                    (liveRaw[key] || []).forEach(d => {
-                        if (d.documentType === 'return' && d.status !== 'Open' && d.status !== 'Cancelled' && d.orderNo) {
-                            retMap[d.orderNo] = (retMap[d.orderNo] || 0) + Math.abs(parseFloat(d.grandTotal) || 0);
-                        }
-                    });
-                    (liveRaw.cashbook || []).forEach(c => {
-                        if (!c.ledgerId) return;
-                        const amt = (isSales ? (c.type === 'in' ? 1 : -1) : (c.type === 'out' ? 1 : -1)) * (parseFloat(c.amount) || 0);
-                        if (c.allocationMap && typeof c.allocationMap === 'object') {
-                            Object.keys(c.allocationMap).forEach(k => {
-                                const v = parseFloat(c.allocationMap[k]) || 0;
-                                if (Math.abs(v) > 0) payMap[`${c.ledgerId}_${k}`] = (payMap[`${c.ledgerId}_${k}`] || 0) + v;
-                            });
-                        } else {
-                            const refStr = c.invoiceRef || c.linkedInvoice || '';
-                            if (refStr) {
-                                const firstRef = String(refStr).split(',')[0].trim();
-                                if (firstRef) payMap[`${c.ledgerId}_${firstRef}`] = (payMap[`${c.ledgerId}_${firstRef}`] || 0) + amt;
+                    if (typeof window.computeBillAllocations === 'function') {
+                        const sharedAlloc = window.computeBillAllocations({
+                            docs: (liveRaw[key] || []).filter(matchFirm),
+                            receipts: (liveRaw.cashbook || []).filter(matchFirm),
+                            isSales
+                        });
+                        retMap = sharedAlloc.returnMap || {};
+                        payMap = sharedAlloc.paymentMap || {};
+                    } else {
+                        const pField = isSales ? 'customerId' : 'supplierId';
+                        (liveRaw[key] || []).forEach(d => {
+                            if (d.documentType === 'return' && d.status !== 'Open' && d.status !== 'Cancelled' && d.orderNo) {
+                                const rk = `${String(d[pField] || '')}_${String(d.orderNo)}`;
+                                retMap[rk] = (retMap[rk] || 0) + Math.abs(parseFloat(d.grandTotal) || 0);
                             }
-                        }
-                    });
+                        });
+                    }
                 }
                 listData = isExp
                     ? (liveRaw.expenses || []).filter(e => matchFirm(e) && inPeriod(e.date)).sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
@@ -5223,7 +5221,7 @@ const UI = {
                 const partyKey = isSales ? d.customerId : d.supplierId;
                 const partyName = isSales ? (d.customerName || 'Walk-in Customer') : (d.supplierName || 'Unknown Supplier');
                 const refs = [...new Set([d.orderNo, d.poNo, d.invoiceNo, d.id].filter(Boolean))];
-                const paid = refs.reduce((s, r) => s + (payMap[`${partyKey}_${r}`] || 0), 0) + refs.reduce((s, r) => s + (retMap[r] || 0), 0);
+                const paid = refs.reduce((s, r) => s + (payMap[`${partyKey}_${r}`] || 0), 0) + refs.reduce((s, r) => s + (retMap[`${partyKey}_${r}`] || 0), 0);
                 const rawBal = (parseFloat(d.grandTotal) || 0) - paid;
                 const bal = Math.max(0, rawBal);
                 let stText = 'Paid', stColor = '#146c2e', stBg = 'rgba(20, 108, 46, 0.1)';
@@ -5412,13 +5410,87 @@ const UI = {
         }
         const skipMorph = sheetId === 'sheet-install-app';
         const rawSheetTap = (!morphSource && !skipMorph && UI.state.lastTappedTrigger && (Date.now() - (UI.state.lastTappedAt || 0) < 2500)) ? UI.state.lastTappedTrigger : null;
-        const autoSrc = (rawSheetTap && (!rawSheetTap.closest('.activity-header, .sheet-header') || rawSheetTap.closest('#deep-analytics-period-badge'))) ? rawSheetTap : null;
+        const autoSrc = (rawSheetTap && !rawSheetTap.closest('.drilldown-close-btn, [onclick*="closeActivity"], [onclick*="closeBottomSheet"]')) ? rawSheetTap : null;
         const activeMorphSource = morphSource || autoSrc;
         UI.state.lastTappedTrigger = null;
         const activeToast = document.getElementById('sollo-premium-toast');
         if (activeToast) activeToast.remove();
-        const canMorph = !!(sheet && !skipMorph && activeMorphSource && activeMorphSource.isConnected && activeMorphSource.offsetParent !== null && document.startViewTransition);
-        if (canMorph) {
+        const useZoomMorph = !!(sheet && (sheet.classList.contains('drilldown-sheet') || sheetId === 'sheet-settle-bills' || sheetId === 'sheet-linked-docs' || sheetId === 'sheet-smart-search' || sheetId === 'sheet-document-formats' || sheetId === 'sheet-products' || sheetId === 'sheet-simple-master'));
+        const canMorph = !!(sheet && !skipMorph && !useZoomMorph && activeMorphSource && activeMorphSource.isConnected && activeMorphSource.offsetParent !== null && document.startViewTransition);
+        if (sheet && useZoomMorph) {
+            if (sheet._zoomCloseTimer) { clearTimeout(sheet._zoomCloseTimer); sheet._zoomCloseTimer = null; }
+            sheet._zoomClosing = false;
+            sheet._morphSource = null;
+            sheet._zoomMorphSource = activeMorphSource || null;
+            let highestZ = 5100;
+            const openSheets = Array.from(document.querySelectorAll('.bottom-sheet.open')).filter(el => el.id !== sheetId);
+            document.querySelectorAll('.bottom-sheet.open, .activity-screen.open, #sheet-party-due-aging').forEach(el => {
+                const z = parseInt(window.getComputedStyle(el).zIndex, 10);
+                if (!isNaN(z) && z > highestZ) highestZ = z;
+            });
+            const isStackedZoom = openSheets.length > 0;
+            const animateOverlay = !!(overlay && (!isStackedZoom || !overlay.classList.contains('open')));
+            if (isStackedZoom) {
+                openSheets.forEach(el => {
+                    el.classList.add('sheet-behind');
+                    el.style.pointerEvents = 'none';
+                });
+            }
+            sheet.classList.remove('sheet-behind', 'hidden');
+            sheet.style.visibility = '';
+            sheet.style.pointerEvents = '';
+            sheet.style.zIndex = highestZ + 10;
+            sheet.style.display = 'flex';
+            sheet.style.setProperty('animation', 'none', 'important');
+            sheet.style.setProperty('transition', 'none', 'important');
+            sheet.classList.add('open');
+            const sr = sheet.getBoundingClientRect();
+            const r = (activeMorphSource && activeMorphSource.isConnected && activeMorphSource.offsetParent !== null) ? activeMorphSource.getBoundingClientRect() : null;
+            const ox = (r && sr.width > 0) ? Math.round((r.left + r.width / 2) - sr.left) : Math.round((sr.width || window.innerWidth) / 2);
+            const oy = (r && sr.height > 0) ? Math.round((r.top + r.height / 2) - sr.top) : Math.round((sr.height || window.innerHeight) / 2);
+            sheet.style.setProperty('transform-origin', `${ox}px ${oy}px`, 'important');
+            sheet.style.setProperty('transform', 'translate3d(0, 0, 0) scale(0.18)', 'important');
+            sheet.style.setProperty('opacity', '0', 'important');
+            sheet.style.setProperty('backface-visibility', 'hidden', 'important');
+            sheet.style.setProperty('will-change', 'transform, opacity', 'important');
+            if (animateOverlay) {
+                overlay.style.zIndex = highestZ + 5;
+                overlay.style.setProperty('transition', 'none', 'important');
+                overlay.style.setProperty('opacity', '0', 'important');
+                overlay.classList.remove('hidden');
+                overlay.style.display = 'block';
+                overlay.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+            void sheet.offsetWidth;
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    if (!sheet.isConnected || !sheet.classList.contains('open') || sheet._zoomClosing) return;
+                    sheet.style.setProperty('transition', 'transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.24s ease-out', 'important');
+                    sheet.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1)', 'important');
+                    sheet.style.setProperty('opacity', '1', 'important');
+                    if (animateOverlay) {
+                        overlay.style.setProperty('transition', 'opacity 0.28s ease-out', 'important');
+                        overlay.style.setProperty('opacity', '1', 'important');
+                    }
+                    sheet.dispatchEvent(new CustomEvent('sollo-sheet-open'));
+                    setTimeout(() => {
+                        if (!sheet.isConnected || !sheet.classList.contains('open') || sheet._zoomClosing) return;
+                        sheet.style.removeProperty('transition');
+                        sheet.style.removeProperty('transform');
+                        sheet.style.removeProperty('transform-origin');
+                        sheet.style.removeProperty('opacity');
+                        sheet.style.removeProperty('animation');
+                        sheet.style.removeProperty('will-change');
+                        sheet.style.removeProperty('backface-visibility');
+                        if (animateOverlay) {
+                            overlay.style.removeProperty('transition');
+                            overlay.style.removeProperty('opacity');
+                        }
+                    }, 420);
+                });
+            });
+        } else if (canMorph) {
             let highestZ = 5100;
             let lowestSheetZ = Infinity;
             const openSheets = Array.from(document.querySelectorAll('.bottom-sheet.open')).filter(el => el.id !== sheetId);
@@ -5454,12 +5526,13 @@ const UI = {
                     if (isStackedSheet) {
                         openSheets.forEach(el => {
                             el.classList.add('sheet-behind');
-                            el.style.visibility = 'hidden';
                             el.style.pointerEvents = 'none';
                         });
                     }
-                    if (overlay) overlay.style.zIndex = highestZ + 5;
-                    if (overlay) {
+                    if (overlay && (!isStackedSheet || sheet.classList.contains('centered-modal') || !overlay.classList.contains('open'))) {
+                        overlay.style.zIndex = highestZ + 5;
+                    }
+                    if (overlay && !overlay.classList.contains('open')) {
                         overlay.style.setProperty('transition', 'none', 'important');
                         overlay.classList.remove('hidden');
                         overlay.style.display = 'block';
@@ -5500,11 +5573,12 @@ const UI = {
                 if (isStackedNonMorph) {
                     openSheets.forEach(el => {
                         el.classList.add('sheet-behind');
-                        el.style.visibility = 'hidden';
                         el.style.pointerEvents = 'none';
                     });
                 }
-                if (overlay) overlay.style.zIndex = highestZ + 5;
+                if (overlay && (!isStackedNonMorph || sheet.classList.contains('centered-modal') || !overlay.classList.contains('open'))) {
+                    overlay.style.zIndex = highestZ + 5;
+                }
                 sheet.classList.remove('hidden');
                 sheet.style.display = 'flex';
                 void sheet.offsetWidth;
@@ -5513,7 +5587,7 @@ const UI = {
                     sheet.dispatchEvent(new CustomEvent('sollo-sheet-open'));
                 });
             }
-            if (overlay) {
+            if (overlay && !overlay.classList.contains('open')) {
                 overlay.classList.remove('hidden');
                 overlay.style.display = 'block';
                 document.body.style.overflow = 'hidden';
@@ -5591,6 +5665,78 @@ const UI = {
         const overlay = document.getElementById('sheet-overlay');
         const successAnimSheetEl = document.getElementById('success-animation');
         const isSuccessShowingSheet = !!(successAnimSheetEl && !successAnimSheetEl.classList.contains('hidden'));
+        if ((sheet.classList.contains('drilldown-sheet') || sheetId === 'sheet-settle-bills' || sheetId === 'sheet-linked-docs' || sheetId === 'sheet-smart-search' || sheetId === 'sheet-document-formats' || sheetId === 'sheet-products' || sheetId === 'sheet-simple-master') && !isSuccessShowingSheet) {
+            if (sheet._zoomClosing) { window.softwareBackLock = false; return; }
+            sheet._zoomClosing = true;
+            if (sheet._zoomCloseTimer) { clearTimeout(sheet._zoomCloseTimer); sheet._zoomCloseTimer = null; }
+            const src = sheet._zoomMorphSource;
+            sheet._zoomMorphSource = null;
+            const sr = sheet.getBoundingClientRect();
+            const r = (src && src.isConnected && src.offsetParent !== null) ? src.getBoundingClientRect() : null;
+            const ox = (r && sr.width > 0) ? Math.round((r.left + r.width / 2) - sr.left) : Math.round((sr.width || window.innerWidth) / 2);
+            const oy = (r && sr.height > 0) ? Math.round((r.top + r.height / 2) - sr.top) : Math.round((sr.height || window.innerHeight) / 2);
+            sheet.style.setProperty('animation', 'none', 'important');
+            sheet.style.setProperty('transform-origin', `${ox}px ${oy}px`, 'important');
+            sheet.style.setProperty('pointer-events', 'none', 'important');
+            sheet.style.setProperty('backface-visibility', 'hidden', 'important');
+            sheet.style.setProperty('will-change', 'transform, opacity', 'important');
+            void sheet.offsetWidth;
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    sheet.style.setProperty('transition', 'transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.26s ease-in 0.14s', 'important');
+                    sheet.style.setProperty('transform', 'translate3d(0, 0, 0) scale(0.18)', 'important');
+                    sheet.style.setProperty('opacity', '0', 'important');
+                    if (remainingSheets.length === 0 && overlay) {
+                        overlay.style.setProperty('transition', 'opacity 0.28s ease-out', 'important');
+                        overlay.style.setProperty('opacity', '0', 'important');
+                        UI.resetStatusBarColor();
+                    }
+                    sheet._zoomCloseTimer = setTimeout(() => {
+                        sheet._zoomCloseTimer = null;
+                        sheet._zoomClosing = false;
+                        sheet.classList.remove('open');
+                        sheet.classList.add('hidden');
+                        sheet.style.display = '';
+                        sheet.style.zIndex = '';
+                        sheet.style.removeProperty('transition');
+                        sheet.style.removeProperty('transform');
+                        sheet.style.removeProperty('transform-origin');
+                        sheet.style.removeProperty('opacity');
+                        sheet.style.removeProperty('animation');
+                        sheet.style.removeProperty('pointer-events');
+                        sheet.style.removeProperty('will-change');
+                        sheet.style.removeProperty('backface-visibility');
+                        if (remainingSheets.length > 0) {
+                            let highestZ = 5100;
+                            let lowestZ = Infinity;
+                            let topRemaining = null;
+                            remainingSheets.forEach(el => {
+                                const z = parseInt(window.getComputedStyle(el).zIndex, 10);
+                                if (!isNaN(z) && z >= highestZ) { highestZ = z; topRemaining = el; }
+                                if (!isNaN(z) && z < lowestZ) lowestZ = z;
+                            });
+                            if (topRemaining) {
+                                topRemaining.classList.remove('sheet-behind');
+                                topRemaining.style.visibility = '';
+                                topRemaining.style.pointerEvents = '';
+                            }
+                            if (overlay) overlay.style.zIndex = (lowestZ !== Infinity ? lowestZ : highestZ) - 5;
+                        } else if (overlay) {
+                            overlay.classList.remove('open');
+                            overlay.classList.add('hidden');
+                            overlay.style.display = '';
+                            overlay.style.zIndex = '';
+                            overlay.style.removeProperty('transition');
+                            overlay.style.removeProperty('opacity');
+                            UI._syncBodyOverflow();
+                        }
+                        if (sheet.dataset && sheet.dataset.removeOnClose === 'true') sheet.remove();
+                        window.softwareBackLock = false;
+                    }, 420);
+                });
+            });
+            return;
+        }
         if (sheet._morphSource && !isSuccessShowingSheet && document.startViewTransition) {
             const src = sheet._morphSource;
             sheet._morphSource = null;
@@ -5672,7 +5818,7 @@ const UI = {
         if (remainingSheets.length === 0 && overlay) {
             overlay.classList.remove('open');
             UI.resetStatusBarColor();
-            UI.awaitAnim(overlay, 100).then(() => { if (!overlay.classList.contains('open')) overlay.style.zIndex = ''; });
+            UI.awaitAnim(overlay, 220).then(() => { if (!overlay.classList.contains('open')) overlay.style.zIndex = ''; });
         } else if (remainingSheets.length > 0 && overlay) {
             let highestZ = 5100;
             let topRemaining = null;
@@ -5687,11 +5833,11 @@ const UI = {
                 topRemaining.style.visibility = '';
                 topRemaining.style.pointerEvents = '';
             }
-            overlay.style.zIndex = highestZ - 5;
+            overlay.style.zIndex = (lowestZ !== Infinity ? lowestZ : highestZ) - 5;
         }
 
         // Wait for the exact native CSS transition to finish before hiding!
-        UI.awaitAnim(sheet, 100).then(() => {
+        UI.awaitAnim(sheet, 220).then(() => {
             if (sheet && !sheet.classList.contains('open')) {
                 if (sheet.dataset && sheet.dataset.removeOnClose === 'true') {
                     sheet.remove();
@@ -6202,7 +6348,7 @@ const UI = {
                                 <input type="text" inputmode="decimal" class="row-rate" value="${item.finalRate}" oninput="UI.calc${prefix.charAt(0).toUpperCase() + prefix.slice(1)}Totals();" style="width: 85px; padding: 6px 4px; border: 1px solid var(--md-outline-variant); border-radius: 4px; font-size: 16px; background: var(--md-surface); outline: none;">
                                 <span class="row-gst-badge" style="display: inline-block; font-size: 10px; color: var(--md-text-muted); background: transparent; padding: 2px 4px; border-radius: 0; font-weight: 800; white-space: nowrap; line-height: 1.2; margin-top: 2px;">${item.gst || 0}% GST</span>
                                 <input type="hidden" class="row-gst" value="${item.gst || 0}">
-                                <input type="hidden" class="row-hsn" value="${item.hsn || ''}">
+                                <input type="hidden" class="row-hsn" value="${window.escHtml ? window.escHtml(item.hsn || '') : (item.hsn || '')}">
                             </div>
                         </div>
                         <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; align-self: stretch; flex-shrink: 0;">
@@ -6314,17 +6460,19 @@ const UI = {
         }
         else if (overlay && keptSheets.length > 0) {
             let maxKeptZ = 5110;
+            let minKeptZ = Infinity;
             let topKept = null;
             keptSheets.forEach(el => {
                 const z = parseInt(window.getComputedStyle(el).zIndex, 10);
                 if (!isNaN(z) && z >= maxKeptZ) { maxKeptZ = z; topKept = el; }
+                if (!isNaN(z) && z < minKeptZ) minKeptZ = z;
             });
             if (topKept) {
                 topKept.classList.remove('sheet-behind');
                 topKept.style.visibility = '';
                 topKept.style.pointerEvents = '';
             }
-            overlay.style.zIndex = maxKeptZ - 5;
+            overlay.style.zIndex = (minKeptZ !== Infinity ? minKeptZ : maxKeptZ) - 5;
         }
         
         // ENTERPRISE FIX: Removed manual history pop! index.html handles this automatically.
@@ -7449,6 +7597,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     case 'fyclose':
                         if (window.app) window.app.closeFinancialYear();
                         break;
+                    case 'timemachine':
+                        if (window.app && window.app.generateTimeMachineSnapshot) window.app.generateTimeMachineSnapshot();
+                        break;
                     case 'gstr1':
                         if (window.app) window.app.openGSTReport('gstr1');
                         break;
@@ -7943,7 +8094,7 @@ document.addEventListener('click', (e) => {
             const sheet = document.getElementById(sheetIdMatch[1]);
             if (sheet) {
                 const searchBox = sheet.querySelector('input[id*="search"]');
-                if (searchBox) {
+                if (searchBox && searchBox.value) {
                     searchBox.value = '';
                     searchBox.dispatchEvent(new Event('input', { bubbles: true }));
                 }
@@ -8634,26 +8785,36 @@ document.addEventListener('focusin', (e) => {
             if (!didDragMove) {
                 if (Math.abs(diffY) < 8) return;
                 didDragMove = true;
-                activeDragSheet.style.transition = 'none';
+                activeDragSheet.style.setProperty('transition', 'none', 'important');
             }
             if (diffY < 0) {
                 diffY = diffY * 0.15;
             }
-            activeDragSheet.style.transform = `translateY(${diffY}px) translateZ(0)`;
+            activeDragSheet.style.setProperty('transform', `translate3d(0, ${diffY}px, 0)`, 'important');
         }, { passive: true });
         document.addEventListener('touchend', (e) => {
             if (!isDraggingSheet || !activeDragSheet) return;
+            const draggedSheet = activeDragSheet;
             const diffY = dragCurrentY - dragStartY;
             const timeElapsed = Math.max(1, Date.now() - dragStartTime);
-            const sheetId = activeDragSheet.id;
+            const sheetId = draggedSheet.id;
             const velocity = diffY / timeElapsed;
             if (didDragMove) {
-                activeDragSheet.style.transition = 'transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)';
-                activeDragSheet.style.transform = '';
                 if (diffY > 120 || (velocity > 0.6 && diffY > 20)) {
+                    draggedSheet.style.removeProperty('transition');
+                    draggedSheet.style.removeProperty('transform');
                     if (window.UI && window.UI.closeBottomSheet) {
                         window.UI.closeBottomSheet(sheetId);
                     }
+                } else {
+                    draggedSheet.style.setProperty('transition', 'transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)', 'important');
+                    draggedSheet.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+                    setTimeout(() => {
+                        if (draggedSheet && draggedSheet.classList.contains('open')) {
+                            draggedSheet.style.removeProperty('transition');
+                            draggedSheet.style.removeProperty('transform');
+                        }
+                    }, 310);
                 }
             }
             isDraggingSheet = false;
@@ -9026,7 +9187,8 @@ window.openInvoiceOverview = function(type, id) {
         });
         let returnTotal = 0;
         (dataList || []).forEach(d => {
-            if (d.documentType === 'return' && d.status !== 'Open' && d.status !== 'Cancelled' && d.orderNo && uniqueRefs.includes(String(d.orderNo))) {
+            const retPartyId = isSales ? d.customerId : d.supplierId;
+            if (d.documentType === 'return' && d.status !== 'Open' && d.status !== 'Cancelled' && (!partyId || String(retPartyId) === String(partyId)) && d.orderNo && uniqueRefs.includes(String(d.orderNo))) {
                 returnTotal += Math.abs(parseFloat(d.grandTotal) || 0);
             }
         });
@@ -9486,11 +9648,16 @@ window.openInvoiceOverview = function(type, id) {
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16"><path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c-.003 1.396.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c.003-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.626-2.957 6.584-6.592 6.584z"/><path d="M11.606 10.605c-.204-.582-1.083-1.235-1.229-1.235-.145 0-.348-.09-.504.145-.157.235-.582.726-.708.871-.126.145-.252.181-.456.091-.204-.09-.769-.283-1.464-.897-.542-.48-1.033-1.15-1.161-1.396-.126-.246.046-.33.155-.429.098-.088.204-.236.31-.354.105-.118.156-.199.251-.336.096-.135.048-.255 0-.344-.047-.09-.456-1.102-.624-1.51-.164-.396-.328-.344-.456-.344-.127 0-.274-.004-.421-.004-.147 0-.387.054-.591.29-.204.236-.779.761-.779 1.854 0 1.094.799 2.15 1.954 3.69 1.405 2.016 3.42 2.825 5.568 3.518.528.17 1.05.295 1.488.375.52.096 1.007.069 1.391-.019.43-.097 1.229-.502 1.401-.987.172-.485.172-.897.121-.987-.05-.09-.176-.145-.38-.235z"/></svg>
             </div>
             
-            <!-- 2. Record Payment (Primary Action) -->
+            <!-- 2. Record Payment (Primary Action — hidden when Paid, Draft, Return, or Cancelled) -->
+            ${(balance > 0.01 && doc.status !== 'Open' && doc.status !== 'Cancelled' && doc.documentType !== 'return') ? `
             <div class="tap-target" style="flex: 1; height: 52px; border-radius: 14px; background: ${payType === 'in' ? 'var(--md-primary)' : 'var(--md-error)'}; color: #ffffff; display: flex; justify-content: center; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; cursor: pointer; box-shadow: 0 4px 14px ${payType === 'in' ? 'rgba(0,97,164,0.3)' : 'rgba(186,26,26,0.3)'};" onclick="${payAction}">
                 <span class="material-symbols-outlined" style="font-size: 22px;">${payType === 'in' ? 'payments' : 'outbox'}</span>
                 ${payText}
-            </div>
+            </div>` : `
+            <div style="flex: 1; height: 52px; border-radius: 14px; background: ${sBg}; color: ${sColor}; display: flex; justify-content: center; align-items: center; gap: 8px; font-weight: 800; font-size: 14px;">
+                <span class="material-symbols-outlined" style="font-size: 20px;">${doc.status === 'Cancelled' ? 'cancel' : (doc.status === 'Open' ? 'draft' : 'check_circle')}</span>
+                ${statusText}
+            </div>`}
 
             <!-- 3. More Actions -->
             <div class="tap-target" style="width: 52px; height: 52px; border-radius: 14px; background: var(--md-surface-variant); color: var(--md-on-surface); display: flex; justify-content: center; align-items: center; cursor: pointer; flex-shrink: 0;" onclick="if(window.UI) window.UI.openBottomSheet('sheet-invoice-more-options')">
@@ -9768,20 +9935,25 @@ window.removeInvoiceItemCard = function(btn, prefix) {
     if (!card || card.dataset.removing === '1') return;
     card.dataset.removing = '1';
     if (window.solloHaptic) window.solloHaptic(10);
-    card.style.boxSizing = 'border-box';
-    card.style.height = card.offsetHeight + 'px';
-    card.style.overflow = 'hidden';
-    card.style.pointerEvents = 'none';
-    card.style.willChange = 'transform, opacity, height, margin';
+    card.style.setProperty('animation', 'none', 'important');
+    card.style.setProperty('transition', 'none', 'important');
+    card.style.setProperty('box-sizing', 'border-box', 'important');
+    card.style.setProperty('height', card.offsetHeight + 'px', 'important');
+    card.style.setProperty('overflow', 'hidden', 'important');
+    card.style.setProperty('pointer-events', 'none', 'important');
+    card.style.setProperty('transform-origin', 'center center', 'important');
+    card.style.setProperty('will-change', 'transform, opacity, height', 'important');
     void card.offsetHeight;
-    card.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease-out, height 0.24s cubic-bezier(0.22, 1, 0.36, 1), margin-bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1), padding-top 0.24s cubic-bezier(0.22, 1, 0.36, 1), padding-bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-width 0.24s ease';
-    card.style.transform = 'translate3d(20px, 0, 0) scale(0.96)';
-    card.style.opacity = '0';
-    card.style.height = '0px';
-    card.style.marginBottom = '0px';
-    card.style.paddingTop = '0px';
-    card.style.paddingBottom = '0px';
-    card.style.borderWidth = '0px';
+    requestAnimationFrame(() => {
+        card.style.setProperty('transition', 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease-out, height 0.24s cubic-bezier(0.22, 1, 0.36, 1), margin-bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1), padding-top 0.24s cubic-bezier(0.22, 1, 0.36, 1), padding-bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-bottom-width 0.24s ease', 'important');
+        card.style.setProperty('transform', 'translate3d(24px, 0, 0) scale(0.95)', 'important');
+        card.style.setProperty('opacity', '0', 'important');
+        card.style.setProperty('height', '0px', 'important');
+        card.style.setProperty('margin-bottom', '0px', 'important');
+        card.style.setProperty('padding-top', '0px', 'important');
+        card.style.setProperty('padding-bottom', '0px', 'important');
+        card.style.setProperty('border-bottom-width', '0px', 'important');
+    });
     setTimeout(() => {
         const parent = card.parentNode;
         if (parent) {
@@ -9796,7 +9968,7 @@ window.removeInvoiceItemCard = function(btn, prefix) {
         }
         const fn = 'calc' + prefix.charAt(0).toUpperCase() + prefix.slice(1) + 'Totals';
         if (window.UI && typeof UI[fn] === 'function') UI[fn]();
-    }, 250);
+    }, 260);
 };
 window._solloFlipOpen = function(overlay, card, fromEl, swapFromOverlay) {
     const isSwap = !!(swapFromOverlay && swapFromOverlay.isConnected);
@@ -10007,7 +10179,7 @@ window.closeSolloViewerWithMorph = function(viewer, doClose) {
             const res = origAppend.call(this, node);
             if (node && node.nodeType === 1) {
                 const isViewer = node.id === 'in-app-pdf-viewer' || node.id === 'in-app-excel-viewer';
-                const isDateModal = node.id === 'sollo-pdf-date-modal' || node.id === 'sollo-item-date-modal';
+                const isDateModal = node.id === 'sollo-pdf-date-modal';
                 if (isViewer || isDateModal) {
                     const activeToast = document.getElementById('sollo-premium-toast');
                     if (activeToast) activeToast.remove();
@@ -10485,19 +10657,9 @@ document.addEventListener('click', function(e) {
     if (!document.getElementById('sollo-edge-save-bar')) {
         const st = document.createElement('style');
         st.id = 'sollo-edge-save-bar';
-        st.textContent = '#activity-payment-in-form.open .activity-content,#activity-payment-out-form.open .activity-content,#activity-expense-form.open .activity-content,#activity-product-form.open .activity-content,#activity-ledger-form.open .activity-content,#activity-business-profile.open .activity-content{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px)) !important;}#sheet-contra-transfer.open,#sheet-stock-adjustment.open{padding-bottom:56px !important;}#activity-payment-in-form.open button[type="submit"],#activity-payment-out-form.open button[type="submit"],#activity-expense-form.open button[type="submit"],#activity-product-form.open button[type="submit"],#activity-ledger-form.open button[type="submit"],#activity-account-form.open button[type="submit"],#activity-business-profile.open button[type="submit"],#sheet-contra-transfer.open #btn-save-contra,#sheet-stock-adjustment.open button[type="submit"]{position:fixed !important;left:0 !important;right:0 !important;bottom:0 !important;width:100% !important;max-width:100% !important;margin:0 !important;border-radius:0 !important;border-top-left-radius:0 !important;border-top-right-radius:0 !important;border-bottom-left-radius:0 !important;border-bottom-right-radius:0 !important;min-height:56px !important;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px)) 16px !important;box-sizing:border-box !important;display:flex !important;align-items:center !important;justify-content:center !important;transform:none !important;z-index:45 !important;box-shadow:none !important;border:none !important;border-top:1px solid rgba(0,0,0,0.08) !important;}body.sollo-keypad-open #activity-payment-in-form.open button[type="submit"],body.sollo-keypad-open #activity-payment-out-form.open button[type="submit"],body.sollo-keypad-open #activity-expense-form.open button[type="submit"],body.sollo-keypad-open #activity-product-form.open button[type="submit"],body.sollo-keypad-open #activity-ledger-form.open button[type="submit"],body.sollo-keypad-open #activity-account-form.open button[type="submit"],body.sollo-keypad-open #activity-business-profile.open button[type="submit"],body.sollo-keypad-open #sheet-contra-transfer.open #btn-save-contra,body.sollo-keypad-open #sheet-stock-adjustment.open button[type="submit"]{display:none !important;}';
+        st.textContent = '#activity-payment-in-form.open .activity-content,#activity-payment-out-form.open .activity-content,#activity-expense-form.open .activity-content,#activity-product-form.open .activity-content,#activity-ledger-form.open .activity-content,#activity-business-profile.open .activity-content{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px)) !important;}body.sollo-keypad-open #activity-payment-in-form.open button[type="submit"],body.sollo-keypad-open #activity-payment-out-form.open button[type="submit"],body.sollo-keypad-open #activity-expense-form.open button[type="submit"],body.sollo-keypad-open #activity-product-form.open button[type="submit"],body.sollo-keypad-open #activity-ledger-form.open button[type="submit"],body.sollo-keypad-open #activity-account-form.open button[type="submit"],body.sollo-keypad-open #activity-business-profile.open button[type="submit"],body.sollo-keypad-open #sheet-contra-transfer.open #btn-save-contra,body.sollo-keypad-open #sheet-stock-adjustment.open button[type="submit"]{display:none !important;}';
         document.head.appendChild(st);
     }
-    const forceEdgeSaveBtns = () => {
-        document.querySelectorAll('#activity-payment-in-form button[type="submit"],#activity-payment-out-form button[type="submit"],#activity-expense-form button[type="submit"],#activity-product-form button[type="submit"],#activity-ledger-form button[type="submit"],#activity-account-form button[type="submit"],#activity-business-profile button[type="submit"],#btn-save-contra,#sheet-stock-adjustment button[type="submit"]').forEach(btn => {
-            btn.style.setProperty('border-radius', '0px', 'important');
-            btn.style.setProperty('margin', '0px', 'important');
-            btn.style.setProperty('width', '100%', 'important');
-            btn.style.setProperty('max-width', '100%', 'important');
-        });
-    };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', forceEdgeSaveBtns);
-    else forceEdgeSaveBtns();
     const nonKbTypes = ['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'date', 'range', 'color'];
     const isKbField = (el) => {
         if (!el || el.disabled || el.hasAttribute('readonly')) return false;
@@ -10821,7 +10983,7 @@ document.addEventListener('click', function(e) {
         document.body._solloDateModalMorphPatched = true;
         // Date-modal morphing is handled by the unified appendChild patch above
         document.addEventListener('click', (e) => {
-            const modal = e.target && e.target.closest ? e.target.closest('#sollo-pdf-date-modal, #sollo-item-date-modal') : null;
+            const modal = e.target && e.target.closest ? e.target.closest('#sollo-pdf-date-modal') : null;
             if (!modal || modal._morphClosing) return;
             const isBackdrop = (e.target === modal);
             const closeBtn = e.target.closest ? e.target.closest('#pdf-dr-cancel, #pdf-dr-close, #item-dr-cancel, #item-dr-close, #item-dr-apply, #item-dr-reset') : null;
@@ -10879,23 +11041,8 @@ document.addEventListener('click', function(e) {
     }, { passive: true, capture: true });
     const style = document.createElement('style');
     style.id = 'sollo-flagship-fx-style';
-    style.textContent = 'html.sollo-theme-ripple::view-transition-old(root),html.sollo-theme-ripple::view-transition-new(root){animation:none !important;mix-blend-mode:normal !important;}html.sollo-theme-ripple::view-transition-new(root){z-index:9999;}#app-shell{transition:transform 0.36s cubic-bezier(0.32,0.72,0,1),border-radius 0.36s cubic-bezier(0.32,0.72,0,1),filter 0.36s ease !important;transform-origin:center top;}#app-shell.sollo-depth-back{transform:scale(0.965) translate3d(0,6px,0) !important;border-radius:18px !important;overflow:hidden !important;filter:brightness(0.92) !important;}body.dark-mode #app-shell.sollo-depth-back{filter:brightness(0.84) !important;}#main-bottom-nav.sollo-pill-ready{position:relative;}html body #main-bottom-nav.sollo-pill-ready .nav-item.active > .material-symbols-outlined:not(#_):not(#__):not(#___),html body.dark-mode #main-bottom-nav.sollo-pill-ready .nav-item.active > .material-symbols-outlined:not(#_):not(#__):not(#___){background:transparent !important;}#sollo-nav-pill{position:absolute;top:0;left:0;border-radius:999px;background:rgba(0,97,164,0.13);pointer-events:none;z-index:0;opacity:0;transition:transform 0.36s cubic-bezier(0.34,1.35,0.64,1),width 0.28s ease,height 0.28s ease,opacity 0.2s ease;}body.dark-mode #sollo-nav-pill{background:rgba(96,165,250,0.2);}#main-bottom-nav.sollo-pill-ready .nav-item{position:relative;z-index:1;}';
+    style.textContent = 'html.sollo-theme-ripple::view-transition-old(root),html.sollo-theme-ripple::view-transition-new(root){animation:none !important;mix-blend-mode:normal !important;}html.sollo-theme-ripple::view-transition-new(root){z-index:9999;}#main-bottom-nav.sollo-pill-ready{position:relative;}html body #main-bottom-nav.sollo-pill-ready .nav-item.active > .material-symbols-outlined:not(#_):not(#__):not(#___),html body.dark-mode #main-bottom-nav.sollo-pill-ready .nav-item.active > .material-symbols-outlined:not(#_):not(#__):not(#___){background:transparent !important;}#sollo-nav-pill{position:absolute;top:0;left:0;border-radius:999px;background:rgba(0,97,164,0.13);pointer-events:none;z-index:0;opacity:0;transition:transform 0.36s cubic-bezier(0.34,1.35,0.64,1),width 0.28s ease,height 0.28s ease,opacity 0.2s ease;}body.dark-mode #sollo-nav-pill{background:rgba(96,165,250,0.2);}#main-bottom-nav.sollo-pill-ready .nav-item{position:relative;z-index:1;}';
     document.head.appendChild(style);
-    let depthRaf = false;
-    const syncDepthBack = () => {
-        if (depthRaf) return;
-        depthRaf = true;
-        requestAnimationFrame(() => {
-            depthRaf = false;
-            const shell = document.getElementById('app-shell');
-            if (!shell) return;
-            const hasSheet = !!document.querySelector('.bottom-sheet.open');
-            const hasActivity = !!document.querySelector('.activity-screen.open');
-            shell.classList.toggle('sollo-depth-back', hasSheet && !hasActivity);
-        });
-    };
-    const depthObs = new MutationObserver(syncDepthBack);
-    depthObs.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
     const nav = document.getElementById('main-bottom-nav');
     if (nav) {
         const pill = document.createElement('div');
@@ -11053,12 +11200,34 @@ document.addEventListener('click', function(e) {
         viewer.appendChild(pill);
     };
     if (typeof MutationObserver !== 'undefined') {
-        const pdfObs = new MutationObserver(() => {
-            const v = document.getElementById('in-app-pdf-viewer');
-            if (v && v.querySelector('#pdf-preview-content canvas')) ensureZoomPill(v);
+        const watchPdfViewer = (v) => {
+            if (!v || v._solloPdfWatched) return;
+            v._solloPdfWatched = true;
+            if (v.querySelector('#pdf-preview-content canvas')) { ensureZoomPill(v); return; }
+            const innerObs = new MutationObserver(() => {
+                if (v.querySelector('#pdf-preview-content canvas')) {
+                    ensureZoomPill(v);
+                    innerObs.disconnect();
+                }
+            });
+            innerObs.observe(v, { childList: true, subtree: true });
+        };
+        const pdfObs = new MutationObserver((mutations) => {
+            for (let i = 0; i < mutations.length; i++) {
+                const added = mutations[i].addedNodes;
+                for (let j = 0; j < added.length; j++) {
+                    if (added[j] && added[j].id === 'in-app-pdf-viewer') watchPdfViewer(added[j]);
+                }
+            }
         });
-        if (document.body) pdfObs.observe(document.body, { childList: true, subtree: true });
-        else document.addEventListener('DOMContentLoaded', () => { if (document.body) pdfObs.observe(document.body, { childList: true, subtree: true }); });
+        const startPdfObs = () => {
+            if (!document.body) return;
+            pdfObs.observe(document.body, { childList: true });
+            const existing = document.getElementById('in-app-pdf-viewer');
+            if (existing) watchPdfViewer(existing);
+        };
+        if (document.body) startPdfObs();
+        else document.addEventListener('DOMContentLoaded', startPdfObs);
     }
     let activeBox = null;
     let activeStage = null;
@@ -11237,12 +11406,34 @@ document.addEventListener('click', function(e) {
         viewer.appendChild(pill);
     };
     if (typeof MutationObserver !== 'undefined') {
-        const xlObs = new MutationObserver(() => {
-            const v = document.getElementById('in-app-excel-viewer');
-            if (v && v.querySelector('#excel-preview-content > *')) ensureExcelPill(v);
+        const watchXlViewer = (v) => {
+            if (!v || v._solloXlWatched) return;
+            v._solloXlWatched = true;
+            if (v.querySelector('#excel-preview-content > *')) { ensureExcelPill(v); return; }
+            const innerObs = new MutationObserver(() => {
+                if (v.querySelector('#excel-preview-content > *')) {
+                    ensureExcelPill(v);
+                    innerObs.disconnect();
+                }
+            });
+            innerObs.observe(v, { childList: true, subtree: true });
+        };
+        const xlObs = new MutationObserver((mutations) => {
+            for (let i = 0; i < mutations.length; i++) {
+                const added = mutations[i].addedNodes;
+                for (let j = 0; j < added.length; j++) {
+                    if (added[j] && added[j].id === 'in-app-excel-viewer') watchXlViewer(added[j]);
+                }
+            }
         });
-        if (document.body) xlObs.observe(document.body, { childList: true, subtree: true });
-        else document.addEventListener('DOMContentLoaded', () => { if (document.body) xlObs.observe(document.body, { childList: true, subtree: true }); });
+        const startXlObs = () => {
+            if (!document.body) return;
+            xlObs.observe(document.body, { childList: true });
+            const existing = document.getElementById('in-app-excel-viewer');
+            if (existing) watchXlViewer(existing);
+        };
+        if (document.body) startXlObs();
+        else document.addEventListener('DOMContentLoaded', startXlObs);
     }
     let activeBox = null;
     let activeTarget = null;
