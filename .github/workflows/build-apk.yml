@@ -5,6 +5,10 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -44,6 +48,8 @@ jobs:
           curl -fsSL "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js" -o www/libs/vfs_fonts.js
           curl -fsSL "https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.5.0/browser.js" -o www/libs/html-to-pdfmake.js
           cp www/libs/html-to-pdfmake.js www/libs/browser.js
+          curl -fsSL "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" -o www/libs/html2canvas.min.js
+          curl -fsSL "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" -o www/libs/html2pdf.bundle.min.js
           curl -fsSL "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js" -o www/libs/pdf.min.js
           curl -fsSL "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js" -o www/libs/pdf.worker.min.js
           curl -fsSL "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" -o www/libs/xlsx.full.min.js
@@ -54,16 +60,22 @@ jobs:
           curl -fsSL -A "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36" \
             "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" \
             -o www/libs/material-symbols.css
+          curl -fsSL -A "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36" \
+            "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" \
+            -o www/libs/inter.css
           python3 - << 'PYEOF'
           import re, urllib.request
-          css_path = 'www/libs/material-symbols.css'
-          css = open(css_path, 'r', encoding='utf-8').read()
-          urls = re.findall(r'url\((https://[^)]+)\)', css)
-          for idx, u in enumerate(urls):
-              fname = f'material-symbols-{idx}.woff2'
-              urllib.request.urlretrieve(u, f'www/libs/{fname}')
-              css = css.replace(u, f'./{fname}')
-          open(css_path, 'w', encoding='utf-8').write(css)
+          for css_path, prefix in [
+              ('www/libs/material-symbols.css', 'material-symbols'),
+              ('www/libs/inter.css', 'inter'),
+          ]:
+              css = open(css_path, 'r', encoding='utf-8').read()
+              urls = re.findall(r'url\((https://[^)]+)\)', css)
+              for idx, u in enumerate(urls):
+                  fname = f'{prefix}-{idx}.woff2'
+                  urllib.request.urlretrieve(u, f'www/libs/{fname}')
+                  css = css.replace(u, f'./{fname}')
+              open(css_path, 'w', encoding='utf-8').write(css)
           PYEOF
 
           python3 - << 'PYEOF'
@@ -72,9 +84,12 @@ jobs:
               ('https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js', './libs/flatpickr.min.js'),
               ('https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css', './libs/flatpickr.min.css'),
               ('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap', './libs/material-symbols.css'),
+              ('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap', './libs/inter.css'),
               ('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js', './libs/pdfmake.min.js'),
               ('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js', './libs/vfs_fonts.js'),
               ('https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.5.0/browser.js', './libs/html-to-pdfmake.js'),
+              ('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', './libs/html2canvas.min.js'),
+              ('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js', './libs/html2pdf.bundle.min.js'),
               ('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js', './libs/pdf.min.js'),
               ('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js', './libs/pdf.worker.min.js'),
               ('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', './libs/xlsx.full.min.js'),
@@ -128,6 +143,41 @@ jobs:
           entry = '    <string name="server_client_id">965559909950-a9g92ipjvdof9s38r4g4c9avkj86lphf.apps.googleusercontent.com</string>\n'
           if 'server_client_id' not in txt:
               txt = txt.replace('</resources>', entry + '</resources>', 1)
+          open(p, 'w', encoding='utf-8').write(txt)
+          PYEOF
+
+      - name: Configure AndroidManifest (largeHeap, allowBackup=false, WhatsApp/Phone Queries)
+        run: |
+          python3 - << 'PYEOF'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          txt = open(p, 'r', encoding='utf-8').read()
+          if 'android:allowBackup=' in txt:
+              txt = re.sub(r'android:allowBackup="(true|false)"', 'android:allowBackup="false"', txt, count=1)
+          else:
+              txt = txt.replace('<application', '<application android:allowBackup="false"', 1)
+          if 'android:largeHeap=' not in txt:
+              txt = txt.replace('<application', '<application android:largeHeap="true"', 1)
+          queries_block = """
+              <queries>
+                  <package android:name="com.whatsapp" />
+                  <package android:name="com.whatsapp.w4b" />
+                  <intent>
+                      <action android:name="android.intent.action.VIEW" />
+                      <data android:scheme="https" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.DIAL" />
+                      <data android:scheme="tel" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.SENDTO" />
+                      <data android:scheme="mailto" />
+                  </intent>
+              </queries>
+          """
+          if 'com.whatsapp' not in txt:
+              txt = txt.replace('</manifest>', queries_block + '\n</manifest>', 1)
           open(p, 'w', encoding='utf-8').write(txt)
           PYEOF
 
@@ -235,51 +285,23 @@ jobs:
               canvas.save(os.path.join(out_dir, 'ic_launcher_foreground.png'))
           PYEOF
 
-      - name: Configure Native FLAG_SECURE, GoogleAuth, Smooth Privacy Cover & NavBar Sync in MainActivity.java
+      - name: Configure Native FLAG_SECURE, GoogleAuth, WebView Polish & NavBar Sync in MainActivity.java
         run: |
           cat << 'EOF' > android/app/src/main/java/com/sollo/erp/MainActivity.java
           package com.sollo.erp;
 
           import android.graphics.Color;
           import android.os.Bundle;
-          import android.os.Handler;
-          import android.os.Looper;
           import android.view.View;
-          import android.view.ViewGroup;
           import android.view.WindowManager;
           import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsControllerCompat;
           import com.codetrixstudio.capacitor.GoogleAuth.GoogleAuth;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
-              private View privacyCover;
-              private boolean wasPaused = false;
-              private final Handler mainHandler = new Handler(Looper.getMainLooper());
-              private final Runnable hideCoverRunnable = new Runnable() {
-                  @Override
-                  public void run() {
-                      if (privacyCover != null && !wasPaused) {
-                          privacyCover.animate().cancel();
-                          privacyCover.setClickable(false);
-                          privacyCover.animate()
-                              .alpha(0f)
-                              .setDuration(140)
-                              .withEndAction(new Runnable() {
-                                  @Override
-                                  public void run() {
-                                      if (privacyCover != null && !wasPaused) {
-                                          privacyCover.setVisibility(View.GONE);
-                                          privacyCover.setAlpha(1f);
-                                      }
-                                  }
-                              })
-                              .start();
-                      }
-                  }
-              };
-
               public class SystemBarBridge {
                   @JavascriptInterface
                   public void setNavBar(final String hex, final boolean isLight) {
@@ -311,42 +333,11 @@ jobs:
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
                   getWindow().getDecorView().setBackgroundColor(darkBg);
                   if (getBridge() != null && getBridge().getWebView() != null) {
-                      getBridge().getWebView().setBackgroundColor(darkBg);
-                      getBridge().getWebView().addJavascriptInterface(new SystemBarBridge(), "SolloNativeBars");
-                  }
-                  privacyCover = new View(this);
-                  privacyCover.setBackgroundColor(darkBg);
-                  privacyCover.setVisibility(View.GONE);
-                  privacyCover.setClickable(true);
-                  privacyCover.setFocusable(true);
-                  ViewGroup root = (ViewGroup) getWindow().getDecorView();
-                  root.addView(privacyCover, new ViewGroup.LayoutParams(
-                      ViewGroup.LayoutParams.MATCH_PARENT,
-                      ViewGroup.LayoutParams.MATCH_PARENT
-                  ));
-              }
-
-              @Override
-              public void onPause() {
-                  super.onPause();
-                  wasPaused = true;
-                  mainHandler.removeCallbacks(hideCoverRunnable);
-                  if (privacyCover != null) {
-                      privacyCover.animate().cancel();
-                      privacyCover.setAlpha(1f);
-                      privacyCover.setClickable(true);
-                      privacyCover.bringToFront();
-                      privacyCover.setVisibility(View.VISIBLE);
-                  }
-              }
-
-              @Override
-              public void onResume() {
-                  super.onResume();
-                  if (wasPaused && privacyCover != null) {
-                      wasPaused = false;
-                      mainHandler.removeCallbacks(hideCoverRunnable);
-                      mainHandler.postDelayed(hideCoverRunnable, 150);
+                      WebView webView = getBridge().getWebView();
+                      webView.setBackgroundColor(darkBg);
+                      webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                      webView.getSettings().setTextZoom(100);
+                      webView.addJavascriptInterface(new SystemBarBridge(), "SolloNativeBars");
                   }
               }
           }
