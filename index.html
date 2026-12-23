@@ -1056,7 +1056,7 @@
                 
 
                 <!-- THE HERO HEADER (Minimalist & Clean) -->
-<div class="hero-header-container">
+<div class="hero-header-container" style="position: sticky !important; top: 0 !important; background: var(--md-surface, #ffffff) !important; margin: 0 -16px 16px -16px !important; padding: 14px 16px !important; border-bottom: 1px solid var(--md-outline-variant) !important; z-index: 50 !important;">
     <div class="icon-circle hero-icon">
                         <span class="material-symbols-outlined" style="font-size: 28px;">settings_suggest</span>
                     </div>
@@ -1257,37 +1257,52 @@ App Experience</strong>
                 </div>
 
                 <!-- ZONE 4: DATA & CLOUD SECURITY -->
-                <strong class="report-section-title">
-Data & Security</strong>
+                <strong class="report-section-title">Cloud Backup</strong>
                 <div class="report-section-list">
                     
                     <div style="padding: 16px; background: var(--md-surface); border: 1px solid var(--md-outline-variant); border-radius: 8px 8px 0 0; border-bottom: none;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                            <strong style="font-size: 15px; color: var(--md-on-surface); display: flex; align-items: center; gap: 8px;"><span class="material-symbols-outlined" style="font-size: 19px; color: var(--md-primary);">cloud</span> Google Drive Sync</strong>
-                            <span id="cloud-status-tab" style="display: inline-block; font-size: 11px; font-weight: 800; color: var(--md-primary); background: rgba(0, 97, 164, 0.12); padding: 4px 8px; border-radius: 999px; line-height: 1.2;">Checking...</span>
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+                            <strong style="font-size: 15px; color: var(--md-on-surface); display: flex; align-items: center; gap: 10px;"><span style="width: 34px; height: 34px; border-radius: 10px; background: rgba(0, 97, 164, 0.1); color: var(--md-primary); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;"><span class="material-symbols-outlined" style="font-size: 19px;">cloud</span></span> Google Drive Sync</strong>
+                            <span id="cloud-status-tab" style="display: inline-block; font-size: 11px; font-weight: 800; color: var(--md-primary); background: rgba(0, 97, 164, 0.12); padding: 4px 10px; border-radius: 999px; line-height: 1.2; white-space: nowrap; flex-shrink: 0;">Checking...</span>
                         </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 11.5px; color: var(--md-text-muted); font-variant-numeric: tabular-nums;">
-                            <span id="settings-backup-age" style="font-weight: 700;">Last Backup: Checking...</span>
-                            <span id="settings-db-summary" style="font-weight: 600; text-align: right;"></span>
+                        <div style="background: var(--md-surface-variant); border: 1px solid var(--md-outline-variant); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: var(--md-text-muted); font-variant-numeric: tabular-nums;">
+                                <span id="settings-backup-age" style="font-weight: 700;">Last Backup: Checking...</span>
+                                <span id="settings-db-summary" style="font-weight: 600; text-align: right;"></span>
+                            </div>
+                            <div style="height: 1px; background: var(--md-outline-variant); opacity: 0.55; margin: 9px 0;"></div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                                <div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
+                                    <span class="material-symbols-outlined" style="font-size: 16px; color: var(--md-primary); flex-shrink: 0;">account_circle</span>
+                                    <span id="settings-google-account" style="font-size: 12px; font-weight: 600; color: var(--md-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Not connected</span>
+                                </div>
+                                <button type="button" id="btn-cloud-disconnect" class="setting-btn hidden" data-action="cloud-disconnect" style="width: auto !important; min-height: 26px !important; height: 26px !important; padding: 0 10px !important; margin: 0 !important; background: rgba(186, 26, 26, 0.1); color: var(--md-error); border: none; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1; flex-shrink: 0; white-space: nowrap; cursor: pointer;">Disconnect</button>
+                            </div>
                         </div>
-                        <div style="display: flex; gap: 8px;">
-                            <button class="btn-primary-small tap-target setting-btn" data-action="backup" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; font-size: 13px;">
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn-primary-small tap-target setting-btn" data-action="backup" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 12px; font-size: 13px; font-weight: 700; border-radius: 10px; margin: 0; background: var(--md-primary); color: #ffffff; border: 1px solid var(--md-primary) !important;">
                                 <span class="material-symbols-outlined" style="font-size: 18px;">cloud_upload</span> Backup
                             </button>
-                            <button class="btn-primary-small tap-target setting-btn" data-action="restore" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; font-size: 13px;">
+                            <button class="btn-primary-small tap-target setting-btn" data-action="restore" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 12px; font-size: 13px; font-weight: 700; border-radius: 10px; margin: 0; background: var(--md-surface) !important; color: var(--md-primary) !important; border: 1px solid var(--md-outline-variant) !important;">
                                 <span class="material-symbols-outlined" style="font-size: 18px;">cloud_download</span> Restore
                             </button>
                         </div>
                     </div>
+                </div>
+                <strong class="report-section-title">Device & Storage</strong>
+                <div class="report-section-list">
 
-                    <div style="padding: 16px; background: var(--md-surface); border: 1px solid var(--md-outline-variant); border-bottom: none; display: flex; gap: 8px;">
-                        <div class="m3-card tap-target setting-btn" data-action="export" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; margin: 0; background: var(--md-surface-variant); border: none;">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">save</span> <span style="font-size: 13px; font-weight: bold;">Manual Backup</span>
+                    <div style="padding: 14px 16px 16px 16px; background: var(--md-surface); border: 1px solid var(--md-outline-variant); border-bottom: none;">
+                        <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--md-text-muted); margin-bottom: 10px;">Local Device Backup</div>
+                        <div style="display: flex; gap: 10px;">
+                            <div class="m3-card tap-target setting-btn" data-action="export" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 12px; margin: 0; background: var(--md-surface-variant); border: 1px solid var(--md-outline-variant); border-radius: 10px; box-shadow: none;">
+                                <span class="material-symbols-outlined" style="font-size: 19px;">save</span> <span style="font-size: 13px; font-weight: 700;">Manual Backup</span>
+                            </div>
+                            <div class="m3-card tap-target setting-btn" data-action="import" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 12px; margin: 0; background: var(--md-surface-variant); border: 1px solid var(--md-outline-variant); border-radius: 10px; box-shadow: none;">
+                                <span class="material-symbols-outlined" style="font-size: 19px;">restore_page</span> <span style="font-size: 13px; font-weight: 700;">Local Restore</span>
+                            </div>
                         </div>
-                        <div class="m3-card tap-target setting-btn" data-action="import" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; margin: 0; background: var(--md-surface-variant); border: none;">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">restore_page</span> <span style="font-size: 13px; font-weight: bold;">Local Restore</span>
-                        </div>
-                        <input type="file" id="import-file-tab" style="display:none;" accept=".json" onchange="if(window.Utils) window.Utils.importData(event); this.value='';">
+                        <input type="file" id="import-file-tab" style="display:none;" accept=".json,application/json,application/octet-stream,*/*" onchange="if(window.Utils) window.Utils.importData(event); this.value='';">
                     </div>
 
                     <div class="m3-card tap-target setting-btn" data-action="trash" style="display: flex; align-items: center; gap: 16px; padding: 16px; margin: 0; border: 1px solid var(--md-outline-variant); border-radius: 0; border-bottom: none;">
@@ -1326,7 +1341,8 @@ Data & Security</strong>
                 </div>
                 
 <!-- 🚨 ENTERPRISE: PIN LOCK SETTINGS TOGGLE -->
-<div class="m3-card" style="padding: 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--md-outline-variant);">
+<strong class="report-section-title">Security & System</strong>
+<div class="m3-card" style="padding: 16px; margin: 0 -16px 0 -16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--md-surface); border: none; border-top: 1px solid var(--md-outline-variant); border-bottom: 1px solid var(--md-outline-variant); border-radius: 0; box-shadow: none;">
     <div style="display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0;">
         <div class="icon-circle" style="background: rgba(0, 97, 164, 0.1); color: var(--md-primary); width: 44px; height: 44px; flex-shrink: 0; box-shadow: none;">
             <span class="material-symbols-outlined" style="font-size: 22px;">lock</span>
@@ -1923,8 +1939,10 @@ Data & Security</strong>
 </script>
 
                 <!-- ZONE 5: SYSTEM UPDATES -->
-                <div class="m3-card tap-target setting-btn" data-action="update" style="display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 24px; background: var(--md-surface-variant); border: 1px solid var(--md-outline-variant);">
-                    <span class="material-symbols-outlined" style="color: var(--md-success); font-size: 28px;">system_update</span>
+                <div class="m3-card tap-target setting-btn" data-action="update" style="display: flex; align-items: center; gap: 16px; padding: 16px; margin: 0 -16px 24px -16px !important; background: var(--md-surface); border: none; border-top: none !important; border-bottom: 1px solid var(--md-outline-variant); border-radius: 0; box-shadow: none;">
+                    <div class="icon-circle" style="background: rgba(20, 108, 46, 0.1); color: var(--md-success); width: 44px; height: 44px; flex-shrink: 0; box-shadow: none;">
+                        <span class="material-symbols-outlined" style="font-size: 22px;">system_update</span>
+                    </div>
                     <div style="flex: 1;">
                         <strong style="font-size:15px; color: var(--md-on-surface);">Run Update Manager</strong>
                         <small style="display:block; color: var(--md-text-muted); margin-top: 2px;">Force install the latest version</small>

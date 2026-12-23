@@ -1068,7 +1068,7 @@ const exportDatabase = async () => {
         stores.forEach(s => backupData[s] = []);
         
         const appSettings = {};
-        const excludedDeviceKeys = new Set(['sollo_sync_lock', 'sollo_last_backup', 'sollo_app_pin', 'sollo_pin_fails', 'sollo_pin_cooldown', 'sollo_biometric_enabled', 'sollo_gst_api_key', 'sollo_active_firm']);
+        const excludedDeviceKeys = new Set(['sollo_sync_lock', 'sollo_last_backup', 'sollo_app_pin', 'sollo_pin_fails', 'sollo_pin_cooldown', 'sollo_biometric_enabled', 'sollo_gst_api_key', 'sollo_active_firm', 'sollo_native_google_connected', 'sollo_google_email']);
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
             if (key && key.startsWith('sollo_') && !key.includes('auto_backup') && !excludedDeviceKeys.has(key) && !key.startsWith('sollo_drive_file_id_') && !key.startsWith('sollo_drive_remote_mtime_') && !key.startsWith('sollo_last_backup_') && !key.startsWith('sollo_data_dirty_')) {
@@ -1138,7 +1138,7 @@ const importDatabase = async (parsedData) => {
         transaction.oncomplete = () => {
             if (parsedData.appSettings && parsedData.appSettings.length > 0 && parsedData.appSettings[0] && typeof parsedData.appSettings[0] === 'object') {
                 const settings = parsedData.appSettings[0];
-                const deviceKeys = new Set(['sollo_sync_lock', 'sollo_last_backup', 'sollo_app_pin', 'sollo_pin_fails', 'sollo_pin_cooldown', 'sollo_biometric_enabled', 'sollo_gst_api_key', 'sollo_active_firm']);
+                const deviceKeys = new Set(['sollo_sync_lock', 'sollo_last_backup', 'sollo_app_pin', 'sollo_pin_fails', 'sollo_pin_cooldown', 'sollo_biometric_enabled', 'sollo_gst_api_key', 'sollo_active_firm', 'sollo_native_google_connected', 'sollo_google_email']);
                 Object.keys(settings).forEach(key => {
                     if (!deviceKeys.has(key) && !key.startsWith('sollo_drive_file_id_') && !key.startsWith('sollo_drive_remote_mtime_') && !key.startsWith('sollo_last_backup_') && !key.startsWith('sollo_data_dirty_')) {
                         try { localStorage.setItem(key, settings[key]); } catch (e) {}

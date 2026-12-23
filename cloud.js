@@ -152,15 +152,57 @@ window.addEventListener('load', () => {
         if (!(gapiInited && gisInited)) {
             const statusEl = document.getElementById('cloud-status-tab');
             if (statusEl && statusEl.innerText === 'Checking...') {
-                statusEl.innerText = navigator.onLine ? 'Tap Backup to Connect' : 'Offline (Local)';
-                statusEl.style.color = 'var(--md-text-muted)';
-                statusEl.style.background = 'rgba(100, 116, 139, 0.14)';
+                const isNative = localStorage.getItem('sollo_native_google_connected') === '1';
+                statusEl.innerText = navigator.onLine ? (isNative ? 'Auto-Sync Active' : 'Tap Backup to Connect') : (isNative ? 'Offline (Up to Date)' : 'Offline (Local)');
+                statusEl.style.color = (navigator.onLine && isNative) ? 'var(--md-success)' : 'var(--md-text-muted)';
+                statusEl.style.background = (navigator.onLine && isNative) ? 'rgba(20, 108, 46, 0.1)' : 'rgba(100, 116, 139, 0.14)';
             }
         }
     }, 6000);
 });
 
 const Cloud = {
+    ensureNativeSilentAuth: async (forceRefresh = false) => {
+        if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth)) return false;
+        if (!navigator.onLine || localStorage.getItem('sollo_native_google_connected') !== '1') return false;
+        try {
+            if (typeof gapi === 'undefined') {
+                await new Promise((res) => {
+                    const s = document.createElement('script');
+                    s.src = 'https://apis.google.com/js/api.js';
+                    s.async = true;
+                    s.onload = () => res();
+                    s.onerror = () => res();
+                    document.head.appendChild(s);
+                });
+            }
+            if (!gapiInited && typeof gapi !== 'undefined') {
+                await new Promise((res) => gapi.load('client', async () => {
+                    try { await gapi.client.init({ discoveryDocs: [DISCOVERY_DOC] }); gapiInited = true; } catch (e) {}
+                    res();
+                }));
+            }
+            if (typeof gapi === 'undefined' || !gapi.client) return false;
+            const existing = gapi.client.getToken();
+            if (!forceRefresh && existing && existing.access_token) {
+                gisInited = true;
+                return true;
+            }
+            try { await window.Capacitor.Plugins.GoogleAuth.initialize(); } catch (e) {}
+            const ref = await window.Capacitor.Plugins.GoogleAuth.refresh();
+            const token = (ref && (ref.accessToken || (ref.authentication && ref.authentication.accessToken))) || '';
+            if (!token) return false;
+            gapi.client.setToken({ access_token: token });
+            if (ref && ref.email) localStorage.setItem('sollo_google_email', ref.email);
+            gisInited = true;
+            if (typeof Cloud.fetchConnectedEmail === 'function') Cloud.fetchConnectedEmail();
+            if (window.UI && typeof window.UI.updateSettingsHealth === 'function') window.UI.updateSettingsHealth();
+            return true;
+        } catch (err) {
+            console.warn('Silent native Google refresh skipped:', err);
+            return false;
+        }
+    },
     authenticate: async (callback) => {
         if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth) {
             if (!navigator.onLine) {
@@ -191,11 +233,18 @@ const Cloud = {
                 }
                 const existing = gapi.client.getToken();
                 if (!existing || !existing.access_token) {
-                    try { await window.Capacitor.Plugins.GoogleAuth.initialize(); } catch (e) {}
-                    const user = await window.Capacitor.Plugins.GoogleAuth.signIn();
-                    const token = user && user.authentication && user.authentication.accessToken;
-                    if (!token) throw new Error('No access token returned');
-                    gapi.client.setToken({ access_token: token });
+                    const silentOk = await Cloud.ensureNativeSilentAuth(false);
+                    if (!silentOk) {
+                        try { await window.Capacitor.Plugins.GoogleAuth.initialize(); } catch (e) {}
+                        const user = await window.Capacitor.Plugins.GoogleAuth.signIn();
+                        const token = user && user.authentication && user.authentication.accessToken;
+                        if (!token) throw new Error('No access token returned');
+                        gapi.client.setToken({ access_token: token });
+                        localStorage.setItem('sollo_native_google_connected', '1');
+                        if (user && user.email) localStorage.setItem('sollo_google_email', user.email);
+                        if (typeof Cloud.fetchConnectedEmail === 'function') Cloud.fetchConnectedEmail();
+                        if (window.UI && typeof window.UI.updateSettingsHealth === 'function') window.UI.updateSettingsHealth();
+                    }
                 }
                 gisInited = true;
                 callback();
@@ -239,6 +288,7 @@ const Cloud = {
                     if (window.Utils) window.Utils.alertModal("Google Drive login was cancelled or failed.", "Auth Failed");
                     return; 
                 }
+                if (typeof Cloud.fetchConnectedEmail === 'function') Cloud.fetchConnectedEmail();
                 callback();
             };
             tokenClient.requestAccessToken({ prompt: 'consent' });
@@ -250,6 +300,52 @@ const Cloud = {
         }
     },
 
+    fetchConnectedEmail: async () => {
+        if (localStorage.getItem('sollo_google_email')) return;
+        try {
+            if (typeof gapi === 'undefined' || !gapi.client || !gapi.client.drive || !gapi.client.getToken()) return;
+            const aboutRes = await gapi.client.drive.about.get({ fields: 'user(emailAddress)' });
+            const email = aboutRes && aboutRes.result && aboutRes.result.user && aboutRes.result.user.emailAddress;
+            if (email) {
+                localStorage.setItem('sollo_google_email', email);
+                if (window.UI && typeof window.UI.updateSettingsHealth === 'function') window.UI.updateSettingsHealth();
+            }
+        } catch (e) {}
+    },
+    disconnect: async () => {
+        if (window.isCloudSyncing) {
+            if (window.Utils) window.Utils.showToast('Cloud sync in progress. Please wait...');
+            return;
+        }
+        if (window.Utils && typeof window.Utils.confirmModal === 'function') {
+            const ok = await window.Utils.confirmModal('Disconnect your Google Drive account from this device? Your existing backups on Google Drive will NOT be deleted, and you can sign in with another account anytime.', 'Disconnect', true);
+            if (!ok) return;
+        }
+        try {
+            if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth) {
+                try { await window.Capacitor.Plugins.GoogleAuth.initialize(); } catch (e) {}
+                await window.Capacitor.Plugins.GoogleAuth.signOut().catch(() => {});
+            } else if (typeof google !== 'undefined' && google.accounts && google.accounts.oauth2 && typeof gapi !== 'undefined' && gapi.client && gapi.client.getToken()) {
+                const tok = gapi.client.getToken();
+                if (tok && tok.access_token) google.accounts.oauth2.revoke(tok.access_token, () => {});
+            }
+        } catch (e) {}
+        if (typeof gapi !== 'undefined' && gapi.client && typeof gapi.client.setToken === 'function') {
+            gapi.client.setToken(null);
+        }
+        localStorage.removeItem('sollo_native_google_connected');
+        localStorage.removeItem('sollo_google_email');
+        const statusEl = document.getElementById('cloud-status-tab');
+        if (statusEl) {
+            statusEl.innerText = 'Tap Backup to Connect';
+            statusEl.style.color = 'var(--md-text-muted)';
+            statusEl.style.background = 'rgba(100, 116, 139, 0.14)';
+        }
+        if (window.UI && typeof window.UI.updateSettingsHealth === 'function') window.UI.updateSettingsHealth();
+        if (window.Utils && typeof window.Utils.alertModal === 'function') {
+            await window.Utils.alertModal('Google Drive account disconnected. Tap Backup anytime to sign in with the same or a different Google account.', 'Account Disconnected');
+        }
+    },
     autoBackup: async () => {
         // Halt if API isn't loaded
         if (!gapiInited || !gisInited) return;
@@ -273,7 +369,25 @@ const Cloud = {
         const isDirty = localStorage.getItem(`sollo_data_dirty_${activeFirmId}`) === '1' || localStorage.getItem('sollo_data_dirty') === '1';
         const elapsed = lastBackup ? (Date.now() - parseInt(lastBackup, 10)) : Infinity;
         if (lastBackup && !isDirty) return false;
-        const triggerSilentRenew = () => {
+        const triggerSilentRenew = async () => {
+            if (!Cloud._autoBackup401Retried && typeof Cloud.ensureNativeSilentAuth === 'function') {
+                Cloud._autoBackup401Retried = true;
+                const ok = await Cloud.ensureNativeSilentAuth(true);
+                if (ok) {
+                    return await window.Cloud.autoBackup();
+                } else {
+                    Cloud._autoBackup401Retried = false;
+                    gapi.client.setToken(null);
+                    if (window.Utils) window.Utils.showToast("⚠️ Cloud Sync Paused. Tap Backup to reconnect.");
+                    const statusEl = document.getElementById('cloud-status-tab');
+                    if (statusEl) {
+                        statusEl.innerText = 'Sync Paused (Tap Backup)';
+                        statusEl.style.color = 'var(--md-error)';
+                        statusEl.style.background = 'rgba(186, 26, 26, 0.1)';
+                    }
+                    return false;
+                }
+            }
             console.warn("⚠️ Cloud token expired during background sync. Pausing cleanly without popup.");
             Cloud._autoBackup401Retried = false;
             gapi.client.setToken(null);
@@ -310,7 +424,7 @@ const Cloud = {
                             finalFileId = null;
                         }
                     } catch (metaErr) {
-                        if (isAuth401Error(metaErr)) { triggerSilentRenew(); return false; }
+                        if (isAuth401Error(metaErr)) { return await triggerSilentRenew(); }
                         const errCode = metaErr && (metaErr.status || (metaErr.result && metaErr.result.error && metaErr.result.error.code));
                         if (errCode === 404) {
                             localStorage.removeItem(`sollo_drive_file_id_${activeFirmId}`);
@@ -350,7 +464,7 @@ const Cloud = {
                             }),
                             body: JSON.stringify(metadata)
                         });
-                        if (metaRes.status === 401) { triggerSilentRenew(); return false; }
+                        if (metaRes.status === 401) { return await triggerSilentRenew(); }
                         if (!metaRes.ok) throw new Error('Drive file creation failed (' + metaRes.status + ')');
                         const metaData = await metaRes.json();
                         finalFileId = metaData.id;
@@ -405,12 +519,11 @@ const Cloud = {
                     }
                     Cloud._autoBackup404Retried = false;
                 } else if (uploadRes.status === 401) {
-                    triggerSilentRenew();
+                    return await triggerSilentRenew();
                 }
             } catch (e) {
                 if (isAuth401Error(e)) {
-                    triggerSilentRenew();
-                    return false;
+                    return await triggerSilentRenew();
                 }
                 console.error("Auto backup failed quietly", e);
             }
@@ -428,6 +541,10 @@ const Cloud = {
         if (window.isCloudSyncing) {
             if (window.Utils) window.Utils.showToast("Cloud sync already in progress. Please wait...");
             return;
+        }
+        if (!Cloud._backup404Retried && window.Utils && typeof window.Utils.confirmModal === 'function') {
+            const allowBackup = await window.Utils.confirmModal('Upload your latest business data to Google Drive now?', 'Backup Now', false);
+            if (!allowBackup) return;
         }
         Cloud.authenticate(async () => {
             if (window.isCloudSyncing) return;
@@ -699,7 +816,7 @@ const Cloud = {
         }
         if (cloudData.appSettings && cloudData.appSettings.length > 0 && cloudData.appSettings[0] && typeof cloudData.appSettings[0] === 'object') {
             const settings = cloudData.appSettings[0];
-            const deviceKeys = new Set(['sollo_sync_lock', 'sollo_last_backup', 'sollo_app_pin', 'sollo_pin_fails', 'sollo_pin_cooldown', 'sollo_biometric_enabled', 'sollo_gst_api_key', 'sollo_active_firm']);
+            const deviceKeys = new Set(['sollo_sync_lock', 'sollo_last_backup', 'sollo_app_pin', 'sollo_pin_fails', 'sollo_pin_cooldown', 'sollo_biometric_enabled', 'sollo_gst_api_key', 'sollo_active_firm', 'sollo_native_google_connected', 'sollo_google_email']);
             Object.keys(settings).forEach(key => {
                 if (!deviceKeys.has(key) && !key.startsWith('sollo_drive_file_id_') && !key.startsWith('sollo_drive_remote_mtime_') && !key.startsWith('sollo_last_backup_') && !key.startsWith('sollo_data_dirty_')) {
                     try { localStorage.setItem(key, settings[key]); } catch (e) {}
@@ -805,8 +922,13 @@ const Cloud = {
                         localStorage.setItem('sollo_last_backup', doneTs);
                         localStorage.removeItem('sollo_data_dirty');
                     }
-                    window.Utils.showToast("✅ Restore Successful! Reloading...");
-                    setTimeout(() => window.location.reload(), 1500);
+                    if (window.Utils && typeof window.Utils.alertModal === 'function') {
+                        const modeLabel = usedSmartMerge ? 'Smart Merge' : 'Full Replace';
+                        await window.Utils.alertModal('Your Google Drive backup has been restored successfully using ' + modeLabel + '. The app will now restart to apply changes.', '✅ Restore Complete');
+                    } else if (window.Utils) {
+                        window.Utils.showToast('✅ Restore Successful! Reloading...');
+                    }
+                    window.location.reload();
                 } else {
                     if (fileRes.status === 401) {
                         gapi.client.setToken(null);
@@ -857,7 +979,10 @@ const executeBackgroundBackup = async (bypassLock = false) => {
     // 🚨 STABILITY FIX: The Cross-Tab Sync Shield!
     // If you have multiple tabs open, this prevents them all from attacking Google Drive at the exact same millisecond!
     if (window.isCloudSyncing) return;
-    if (typeof gapi === 'undefined' || !gapi.client || gapi.client.getToken() === null) return;
+    if (typeof gapi === 'undefined' || !gapi.client || gapi.client.getToken() === null) {
+        const silentOk = window.Cloud && typeof window.Cloud.ensureNativeSilentAuth === 'function' ? await window.Cloud.ensureNativeSilentAuth(false) : false;
+        if (!silentOk) return;
+    }
     const lastSyncAttempt = parseInt(localStorage.getItem('sollo_sync_lock')) || 0;
     if (!bypassLock && Date.now() - lastSyncAttempt < 15000) {
         console.log("☁️ Another tab is already syncing. Yielding to prevent API crash.");

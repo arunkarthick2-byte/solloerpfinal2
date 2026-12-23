@@ -604,15 +604,13 @@ Please process this accordingly. Thank you!`;
             
             const data = await window.exportDatabase();
             
-            // 🚨 ENTERPRISE UPGRADE: Log the successful backup timestamp per firm + globally!
-            const backupDoneTs = Date.now().toString();
-            const exportFirmId = (window.app && window.app.state && window.app.state.firmId) ? window.app.state.firmId : 'firm1';
-            localStorage.setItem(`sollo_last_backup_${exportFirmId}`, backupDoneTs);
-            localStorage.removeItem(`sollo_data_dirty_${exportFirmId}`);
-            localStorage.setItem('sollo_last_backup', backupDoneTs);
-            localStorage.removeItem('sollo_data_dirty');
-            if (window.app && typeof window.app.checkPendingSyncs === 'function') window.app.checkPendingSyncs();
-            if (window.UI && typeof window.UI.updateSettingsHealth === 'function') window.UI.updateSettingsHealth();
+            const markLocalBackupDone = () => {
+                const backupDoneTs = Date.now().toString();
+                const exportFirmId = (window.app && window.app.state && window.app.state.firmId) ? window.app.state.firmId : 'firm1';
+                localStorage.setItem(`sollo_last_backup_${exportFirmId}`, backupDoneTs);
+                localStorage.setItem('sollo_last_backup', backupDoneTs);
+                if (window.UI && typeof window.UI.updateSettingsHealth === 'function') window.UI.updateSettingsHealth();
+            };
             
             // ENTERPRISE FIX: Dynamically stream ALL database tables safely without missing any schemas!
             const blobParts = ['{'];
@@ -639,6 +637,7 @@ Please process this accordingly. Thank you!`;
             const blob = new Blob(blobParts, { type: "application/json" });
             if (window.SolloPdfActions && typeof window.SolloPdfActions.download === "function") {
                 await window.SolloPdfActions.download(blob, fileName);
+                markLocalBackupDone();
                 return;
             }
 
@@ -649,6 +648,7 @@ Please process this accordingly. Thank you!`;
             a.download = fileName;
             document.body.appendChild(a);
             a.click();
+            markLocalBackupDone();
             if (window.Utils) window.Utils.showToast("✅ Backup downloaded!");
             
             // Clean up memory safely without throwing DOMExceptions
@@ -691,14 +691,35 @@ Please process this accordingly. Thank you!`;
                         return;
                     }
                     const totalRecs = expectedStores.reduce((sum, k) => sum + (Array.isArray(data[k]) ? data[k].length : 0), 0);
-                    const confirmed = await window.Utils.confirmModal(`Restore backup "${file.name}" (${totalRecs} records)? This will replace all current data on this device.`, "Restore Backup", true);
-                    if (!confirmed) return;
-                    if (typeof window.importDatabase === 'function') {
-                        await window.importDatabase(data);
-                        if (window.Utils) await window.Utils.alertModal("Database imported successfully! The app will now restart to apply changes.", "Import Complete");
-                        // 🚨 FIX: Restore the hard reload! Soft refreshes fail to update the Web Worker for Cash Recovery & Aging!
-                        window.location.reload();
+                    let usedSmartMerge = false;
+                    if (window.Cloud && typeof window.Cloud.smartMerge === 'function') {
+                        const useSmartMerge = await window.Utils.confirmModal(`Found backup "${file.name}" (${totalRecs} records). Use Smart Merge (recommended) to keep newer local edits and sync deletions? Tap Cancel to choose Full Replace or Abort.`, 'Smart Merge', false);
+                        if (useSmartMerge) {
+                            usedSmartMerge = true;
+                            await window.Cloud.smartMerge(data);
+                            const activeFirmId = (window.app && window.app.state && window.app.state.firmId) ? window.app.state.firmId : 'firm1';
+                            localStorage.setItem(`sollo_data_dirty_${activeFirmId}`, '1');
+                            localStorage.setItem('sollo_data_dirty', '1');
+                        } else {
+                            const confirmFullReplace = await window.Utils.confirmModal(`Do you want to FULL REPLACE all data on this device with "${file.name}" (${totalRecs} records)? WARNING: This permanently overwrites all current local data. Tap Cancel to abort safely.`, 'Full Replace', true);
+                            if (!confirmFullReplace) {
+                                window.Utils.showToast('Restore cancelled.');
+                                return;
+                            }
+                            if (typeof window.importDatabase === 'function') {
+                                await window.importDatabase(data);
+                            }
+                        }
+                    } else {
+                        const confirmed = await window.Utils.confirmModal(`Restore backup "${file.name}" (${totalRecs} records)? This will replace all current data on this device.`, 'Restore Backup', true);
+                        if (!confirmed) return;
+                        if (typeof window.importDatabase === 'function') {
+                            await window.importDatabase(data);
+                        }
                     }
+                    const modeLabel = usedSmartMerge ? 'Smart Merge' : 'Full Replace';
+                    if (window.Utils) await window.Utils.alertModal('Your local backup has been restored successfully using ' + modeLabel + '. The app will now restart to apply changes.', '✅ Restore Complete');
+                    window.location.reload();
                 } catch (err) {
                     window.Utils.showToast("Invalid backup file. Make sure it is a valid SOLLO JSON backup.");
                 }

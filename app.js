@@ -3196,7 +3196,8 @@ const app = {
             const dirtyFirmId = (app && app.state && app.state.firmId) ? app.state.firmId : 'firm1';
             localStorage.setItem(`sollo_data_dirty_${dirtyFirmId}`, '1');
             localStorage.setItem('sollo_data_dirty', '1');
-            if (typeof Cloud !== 'undefined' && typeof gapi !== 'undefined' && gapi.client && gapi.client.getToken() !== null) {
+            const hasNativeDrive = localStorage.getItem('sollo_native_google_connected') === '1';
+            if (typeof Cloud !== 'undefined' && (hasNativeDrive || (typeof gapi !== 'undefined' && gapi.client && gapi.client.getToken() !== null))) {
                 if (typeof Cloud.safeAutoSync === 'function') Cloud.safeAutoSync();
                 else if (typeof Cloud.autoBackup === 'function') Cloud.autoBackup();
             }
@@ -3239,16 +3240,17 @@ const app = {
 
             const statusEl = document.getElementById('cloud-status-tab');
             if (statusEl) {
-                const hasDriveToken = typeof gapi !== 'undefined' && gapi.client && gapi.client.getToken() !== null;
+                const hasNativeDrive = localStorage.getItem('sollo_native_google_connected') === '1';
+                const hasDriveToken = hasNativeDrive || (typeof gapi !== 'undefined' && gapi.client && gapi.client.getToken() !== null);
                 if (pendingCount > 0) {
                     statusEl.innerText = hasDriveToken ? `${pendingCount} Pending Syncs` : `${pendingCount} Pending · Tap Backup`;
                     statusEl.style.color = 'var(--md-error)';
                     statusEl.style.background = 'rgba(186, 26, 26, 0.1)';
                 } else {
-                    if (typeof gapiInited !== 'undefined' && gapiInited && typeof gisInited !== 'undefined' && gisInited) {
-                        statusEl.innerText = hasDriveToken ? 'Sync Up to Date' : 'Up to Date · Tap Backup to Auto-Sync';
-                        statusEl.style.color = hasDriveToken ? 'var(--md-success)' : 'var(--md-text-muted)';
-                        statusEl.style.background = hasDriveToken ? 'rgba(20, 108, 46, 0.1)' : 'rgba(100, 116, 139, 0.14)';
+                    if (hasDriveToken) {
+                        statusEl.innerText = navigator.onLine ? 'Auto-Sync Active' : 'Offline (Up to Date)';
+                        statusEl.style.color = navigator.onLine ? 'var(--md-success)' : 'var(--md-text-muted)';
+                        statusEl.style.background = navigator.onLine ? 'rgba(20, 108, 46, 0.1)' : 'rgba(100, 116, 139, 0.14)';
                     } else if (!navigator.onLine) {
                         statusEl.innerText = 'Offline (Local)';
                         statusEl.style.color = 'var(--md-text-muted)';
@@ -3399,7 +3401,9 @@ const app = {
                 });
             });
             for (let i of allItems) {
-                if (!hadPurchaseMap[i.id]) i.buyPrice = origBuyPriceMap[i.id];
+                if (!hadPurchaseMap[i.id]) {
+                    i.buyPrice = (i.openingBuyPrice !== undefined) ? safeMoney(i.openingBuyPrice) : origBuyPriceMap[i.id];
+                }
             }
             
             // 3. Adjustments processed chronologically in Step 2 above
@@ -5413,9 +5417,9 @@ const app = {
                     if (window.UI && typeof window.UI.addSmartItemRow === 'function') {
                         // Safely maps legacy database keys to the new smart row engine
                         window.UI.addSmartItemRow(
-                            type, 
-                            item.itemId, 
-                            item.name, 
+                            type,
+                            item.itemId || item.id,
+                            item.name,
                             item.rate || item.price || 0, 
                             item.gstPercent || item.gst || 0, 
                             item.uom || 'Unit', 
@@ -5748,10 +5752,13 @@ const app = {
                         return;
                     }
                     const items = [];
-                    const rows = document.querySelectorAll(`#${type}-items-body .item-entry-card`);
+                    const rows = document.querySelectorAll(`#${type}-items-body .item-entry-card:not([data-removing="1"])`);
                     if (rows.length === 0) {
                         if (window.Utils) window.Utils.alertModal("Please add at least one item.", "Action Required");
                         return;
+                    }
+                    if (window.UI && typeof window.UI.calculateDocumentTotals === 'function') {
+                        window.UI.calculateDocumentTotals(type);
                     }
                     rows.forEach(tr => {
                         const qtyInput = tr.querySelector('.row-qty');
@@ -6261,7 +6268,7 @@ if (data.id && splitConfirmed) {
     }
 }
 await saveInvoiceTransaction(storeName, data, splitOps);
-if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalculateAllStock === 'function') {
+if ((storeName === 'sales' || storeName === 'purchases') && app.state.currentEditId && typeof app.recalculateAllStock === 'function') {
     await app.recalculateAllStock(true);
 }
 
@@ -6815,7 +6822,9 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
                     let impact = type === 'add' ? qty : -qty;
                     if (pool === 'gst') {
                         item.stockGst = safeMoney(stockGst + impact);
+                        item.stockNonGst = safeMoney(stockNonGst);
                     } else {
+                        item.stockGst = safeMoney(stockGst);
                         item.stockNonGst = safeMoney(stockNonGst + impact);
                     }
                     item.stock = safeMoney((parseFloat(item.stockGst) || 0) + (parseFloat(item.stockNonGst) || 0));
@@ -8008,7 +8017,7 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
             await saveRecord(storeName, record);
         }
 
-        if (storeName === 'purchases' && typeof app.recalculateAllStock === 'function') {
+        if ((storeName === 'sales' || storeName === 'purchases') && typeof app.recalculateAllStock === 'function') {
             await app.recalculateAllStock(true);
         }
         // Wipe RAM Cache so the UI refreshes perfectly
@@ -8229,7 +8238,7 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
                 }
             }
         }
-        if (storeName === 'purchases' && typeof app.recalculateAllStock === 'function') {
+        if ((storeName === 'sales' || storeName === 'purchases') && typeof app.recalculateAllStock === 'function') {
             await app.recalculateAllStock(true);
         }
 
@@ -8323,7 +8332,7 @@ if (storeName === 'purchases' && app.state.currentEditId && typeof app.recalcula
                 } else {
                     await saveRecord(storeName, record); // Failsafe fallback
                 }
-                if (storeName === 'purchases' && typeof app.recalculateAllStock === 'function') {
+                if ((storeName === 'sales' || storeName === 'purchases') && typeof app.recalculateAllStock === 'function') {
                     await app.recalculateAllStock(true);
                 }
             } else {

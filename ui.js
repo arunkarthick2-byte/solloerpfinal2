@@ -666,13 +666,26 @@ const UI = {
             const firmBackupKey = `sollo_last_backup_${activeFirmId || 'firm1'}`;
             const rawTs = parseInt(localStorage.getItem(firmBackupKey) || localStorage.getItem('sollo_last_backup') || '0', 10);
             if (!rawTs || isNaN(rawTs)) {
-                ageEl.textContent = 'Last Backup: Never';
-                ageEl.style.color = '#f57f17';
+                ageEl.textContent = 'Last Backup: Never (Overdue!)';
+                ageEl.style.color = 'var(--md-error)';
             } else {
                 const days = Math.max(0, Math.floor((Date.now() - rawTs) / 86400000));
-                ageEl.textContent = days === 0 ? 'Last Backup: Today' : (days === 1 ? 'Last Backup: Yesterday' : `Last Backup: ${days}d ago`);
-                ageEl.style.color = days <= 7 ? 'var(--md-success)' : (days <= 14 ? '#f57f17' : 'var(--md-error)');
+                ageEl.textContent = days === 0 ? 'Last Backup: Today' : (days === 1 ? 'Last Backup: Yesterday' : (days > 7 ? `Last Backup: ${days}d ago (Overdue!)` : `Last Backup: ${days}d ago`));
+                ageEl.style.color = days <= 7 ? 'var(--md-success)' : 'var(--md-error)';
             }
+        }
+        const gAccEl = document.getElementById('settings-google-account');
+        const gDiscBtn = document.getElementById('btn-cloud-disconnect');
+        const gEmail = localStorage.getItem('sollo_google_email') || '';
+        const gNativeOn = localStorage.getItem('sollo_native_google_connected') === '1';
+        const gHasToken = typeof gapi !== 'undefined' && gapi.client && gapi.client.getToken && gapi.client.getToken() !== null;
+        const gConnected = !!(gEmail || gNativeOn || gHasToken);
+        if (gAccEl) {
+            gAccEl.textContent = gEmail ? gEmail : (gConnected ? 'Google Drive Connected' : 'Not connected');
+            gAccEl.style.color = gConnected ? 'var(--md-on-surface)' : 'var(--md-text-muted)';
+        }
+        if (gDiscBtn) {
+            gDiscBtn.classList.toggle('hidden', !gConnected);
         }
         const sumEl = document.getElementById('settings-db-summary');
         if (sumEl) {
@@ -1423,7 +1436,7 @@ const UI = {
 
         const safeNum = (val) => (window.Utils && window.Utils.safeNumber) ? window.Utils.safeNumber(val) : (parseFloat(String(val || '0').replace(/,/g, '')) || 0);
 
-        const rows = document.querySelectorAll(`#${prefix}-items-body .item-entry-card`);
+        const rows = document.querySelectorAll(`#${prefix}-items-body .item-entry-card:not([data-removing="1"])`);
         
         // 1. Calculate Gross Subtotal
         const M = window.Money;
@@ -6301,7 +6314,7 @@ const UI = {
         
         // 🚨 POINT OF SALE UPGRADE: Auto-Merge Duplicate Items!
         if (container) {
-            const existingRows = Array.from(container.querySelectorAll('.item-entry-card'));
+            const existingRows = Array.from(container.querySelectorAll('.item-entry-card:not([data-removing="1"])'));
             const duplicateRow = existingRows.find(row => {
                 const rowIdInput = row.querySelector('.row-item-id');
                 return rowIdInput && String(rowIdInput.value) === String(id);
@@ -7745,12 +7758,32 @@ document.addEventListener('DOMContentLoaded', () => {
                     case 'restore':
                         if (window.Cloud) window.Cloud.restore();
                         break;
+                    case 'cloud-disconnect':
+                        if (window.Cloud && typeof window.Cloud.disconnect === 'function') window.Cloud.disconnect();
+                        break;
                     case 'export':
-                        if (window.Utils) window.Utils.exportData();
+                        (async () => {
+                            if (window.Utils && typeof window.Utils.confirmModal === 'function') {
+                                const allowExport = await window.Utils.confirmModal('Create and save a manual backup file of all your business data on this device?', 'Save Backup', false);
+                                if (!allowExport) return;
+                            }
+                            if (window.Utils && typeof window.Utils.exportData === 'function') {
+                                await window.Utils.exportData();
+                                if (typeof window.Utils.alertModal === 'function') {
+                                    await window.Utils.alertModal('Your manual backup file has been saved successfully to your device.', '✅ Backup Complete');
+                                }
+                            }
+                        })();
                         break;
                     case 'import':
-                        const importInput = document.getElementById('import-file-tab');
-                        if (importInput) importInput.click();
+                        (async () => {
+                            if (window.Utils && typeof window.Utils.confirmModal === 'function') {
+                                const allowImport = await window.Utils.confirmModal('Select a SOLLO JSON backup file from your device to restore your data?', 'Choose File', false);
+                                if (!allowImport) return;
+                            }
+                            const importInput = document.getElementById('import-file-tab');
+                            if (importInput) importInput.click();
+                        })();
                         break;
                     case 'trash':
                         if (window.UI) window.UI.openMasterView('trash', 'Recycle Bin');
@@ -9104,6 +9137,9 @@ window.quickUpdateStatus = async function(storeName, docId, newStatus) {
     } else {
         await window.saveRecord(storeName, doc);
     }
+    if ((storeName === 'sales' || storeName === 'purchases') && window.app && typeof window.app.recalculateAllStock === 'function') {
+        await window.app.recalculateAllStock(true);
+    }
 
     if (newStatus === 'Shipped' && window.app && typeof window.app.autoCompleteInvoices === 'function') {
         const pId = storeName === 'sales' ? doc.customerId : doc.supplierId;
@@ -9931,6 +9967,8 @@ window.removeInvoiceItemCard = function(btn, prefix) {
     const card = btn && btn.closest ? btn.closest('.item-entry-card') : null;
     if (!card || card.dataset.removing === '1') return;
     card.dataset.removing = '1';
+    const instantFn = 'calc' + prefix.charAt(0).toUpperCase() + prefix.slice(1) + 'Totals';
+    if (window.UI && typeof UI[instantFn] === 'function') UI[instantFn]();
     if (window.solloHaptic) window.solloHaptic(10);
     card.style.setProperty('animation', 'none', 'important');
     card.style.setProperty('transition', 'none', 'important');
